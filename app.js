@@ -575,8 +575,9 @@ function evTitle(v){if(v.w)return(L==='tr'&&v[7])||v[3];if(v.art)return artTitle
  let s=((L==='tr'&&(v[7]||trText(v)))||v[3]||'').replace(/^(Spring|Summer|Autumn|Winter)\s*[–—-]\s*/,'').replace(/^(By )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{1,2})?\s*[–—-]\s*/,'');
  const m=L==='en'&&s.match(/\b((?:Battle|Siege|War|Treaty|Rebellion|Revolt|Uprising|Conquest|Capture|Sack|Massacre|Peace)s? of [A-Z][\w'’\-]*(?: (?:of |de |the )?[A-Z][\w'’\-]*){0,3})/);
  if(m)return m[1];const w=s.split(/\s+/);return w.length>9?w.slice(0,9).join(' ').replace(/[,;:–—]$/,'')+'…':s}
+const evTx=v=>L==='tr'&&v[7]?esc(v[7]):L==='tr'?esc(trText(v)):esc(v[3]||'');
 function evRow(y,rec,i){const v=rec[1][i],t=esc(evTitle(v));
- const body=v.art?`<button class="rowArt" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}"><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${t}</b><span class="more">${ZT[L].moreInfo}${ico('caret-right')}</span></button>`
+ const body=v.art?`<details class="evd"><summary><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${t}</b></summary><div>${hasTx(v)&&!v.w&&evTx(v)!==t?evTx(v)+'<br>':''}<button class="rowArt evmore" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}"><span class="more">${L==='tr'?'Makalenin tamamı':'Full article'}${ico('caret-right')}</span></button></div></details>`
   :v.w?`<b>${t}</b>`:`<details class="evd"><summary><b>${t}</b></summary>${noteHTML(y,rec,i).replace(/^<li[^>]*>.*?<div>/s,'<div>').replace(/<\/div>.*$/s,'</div>')}</details>`;
  return `<li class="row2">${lead(v[1],v[2],rowEmoji(v))}<div>${body}</div>${noteGo(v)}</li>`}
 async function loadMarks(y){let list=[];
