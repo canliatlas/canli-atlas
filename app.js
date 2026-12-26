@@ -575,9 +575,13 @@ function evTitle(v){if(v.w)return(L==='tr'&&v[7])||v[3];if(v.art)return artTitle
  let s=((L==='tr'&&(v[7]||trText(v)))||v[3]||'').replace(/^(Spring|Summer|Autumn|Winter)\s*[–—-]\s*/,'').replace(/^(By )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{1,2})?\s*[–—-]\s*/,'');
  const m=L==='en'&&s.match(/\b((?:Battle|Siege|War|Treaty|Rebellion|Revolt|Uprising|Conquest|Capture|Sack|Massacre|Peace)s? of [A-Z][\w'’\-]*(?: (?:of |de |the )?[A-Z][\w'’\-]*){0,3})/);
  if(m)return m[1];const w=s.split(/\s+/);return w.length>9?w.slice(0,9).join(' ').replace(/[,;:–—]$/,'')+'…':s}
+const artSnip=a=>{if(!a)return'';const src=a.tr?a.tr[1]:a.en,f=a.tr?esc:(x=>L==='tr'?en(x):esc(x));let o='';for(const p of src.split('\n').filter(Boolean)){o+=(o?' ':'')+p;if(o.length>=300)break}
+ if(o.length>650){const c=o.slice(0,650),k=Math.max(c.lastIndexOf('. '),c.lastIndexOf('.\u201d'));o=k>200?c.slice(0,k+1):c.replace(/\s\S*$/,'')+'…'}return f(o)};
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.open||!d.dataset?.artb||d.dataset.done)return;d.dataset.done=1;const box=d.querySelector('.artb');
+ article(d.dataset.artb).then(a=>{const h=artSnip(a);if(h)box.innerHTML=h;else if(box.querySelector('.note'))box.innerHTML=''}).catch(()=>{d.dataset.done=''})},true);
 const evTx=v=>L==='tr'&&v[7]?esc(v[7]):L==='tr'?esc(trText(v)):esc(v[3]||'');
 function evRow(y,rec,i){const v=rec[1][i],t=esc(evTitle(v));
- const body=v.art?`<details class="evd"><summary><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${t}</b></summary><div>${hasTx(v)&&!v.w&&evTx(v)!==t?evTx(v)+'<br>':''}<button class="rowArt evmore" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}"><span class="more">${L==='tr'?'Makalenin tamamı':'Full article'}${ico('caret-right')}</span></button></div></details>`
+ const body=v.art?`<details class="evd" data-artb="${esc(v.art)}"><summary><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${t}</b></summary><div class="artb">${hasTx(v)&&!v.w&&evTx(v)!==t?evTx(v):'<span class="note">…</span>'}</div></details>`
   :v.w?`<b>${t}</b>`:`<details class="evd"><summary><b>${t}</b></summary>${noteHTML(y,rec,i).replace(/^<li[^>]*>.*?<div>/s,'<div>').replace(/<\/div>.*$/s,'</div>')}</details>`;
  return `<li class="row2">${lead(v[1],v[2],rowEmoji(v))}<div>${body}</div>${noteGo(v)}</li>`}
 async function loadMarks(y){let list=[];
