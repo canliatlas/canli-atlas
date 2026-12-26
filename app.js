@@ -547,13 +547,23 @@ const words=s=>fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 // satırın başındaki ad (ilk virgülden öncesi) karşılaştırılır; metinde adı yalnızca anılan başka kişiler elenmez
 function samePerson(p,text){const has=new Set(words(text.split(/[,(;]/)[0]));
  return [p.n.en,p.n.tr,(p.link||'').replace(/_/g,' ')].some(n=>{const w=words(String(n).replace(/\(.*?\)/g,''));return w.length&&w.join('').length>3&&w.every(x=>has.has(x))})}
+const lifeEng={};
 function lifeRows(y,rec,key){const t=T[L],born=key==='d';
  const people=PEOPLE.filter(p=>born?!p.nb&&p.b===y:p.d===y),lines=rec?rec[1].map((v,i)=>({v,i})).filter(o=>o.v[0]===key):[],used=new Set();
  const rows=people.map(p=>{const hit=lines.find(o=>!used.has(o.i)&&samePerson(p,o.v[3]));if(hit)used.add(hit.i);
   return `<li class="row2">${lead(hit?.v[1],hit?.v[2],personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)||(hit?noteGo(hit.v):'')}</li>`});
- return rows.concat(lines.filter(o=>!used.has(o.i)).map(o=>noteHTML(y,rec,o.i)))}
+ const rest=lines.filter(o=>!used.has(o.i)),good=rest.filter(o=>hasTr(o.v)),bad=rest.filter(o=>!hasTr(o.v));lifeEng[key]=bad.map(o=>noteHTML(y,rec,o.i));
+ return rows.concat(good.map(o=>noteHTML(y,rec,o.i)))}
 var IMP=null;const impP=()=>IMP?Promise.resolve(IMP):fetch('w/imp.json').then(r=>r.json()).catch(()=>({})).then(j=>IMP=j);
 const MK=['w','a','p','e','c','o'];
+// geniş savaş maddelerine yanlış bağlanan satırlar (ör. Mudros ateşkesi → I. Dünya Savaşı) eşlenmez
+const GENERIC_ART=/^(World War (I|II)|Cold War|Russian Revolution|Thirty Years' War|Napoleonic Wars|American Civil War|Vietnam War|Korean War|Crusades?|French Revolution)$/;
+const SUBJ=/\b(Armistice|Treaty|Battle|Siege|Peace|Conference|Declaration|Offensive|Uprising|Coup|Massacre|Agreement|Pact|Convention|Capture|Sack|Fall|Mutiny|Rebellion|Revolt)s? (?:of|at|between|in) [A-Z]/;
+const artOK=(text,art)=>!(GENERIC_ART.test(art)&&SUBJ.test(text||''));
+// Türkçe arayüzde satırın Türkçe karşılığı var mı (kayıtlı başlık, sabit çeviri, kayıtlı veya çevrimdışı çeviri)
+const trText=v=>{const f=FIXED_TR[v[3]]||saved('t'+hash(v[3]));return f&&/\p{L}{2}/u.test(f)&&!META.test(f)?f:(TRM[v[3]]||'')};
+const hasTx=v=>L!=='tr'||!!(v[7]||trText(v));
+const hasTr=v=>L!=='tr'||v.w||v.art||hasTx(v);
 function evScore(v){let s=(IMP&&(IMP[v.art]||IMP[v[4]]))||0;if(v.w)s+=25;if(/\b(fall of|conquest|capture[sd]?|siege|battle of|declares? war|revolution|treaty)\b/i.test(v[3]||''))s+=6;return s}
 function evList(rec,loc){const rows=rec[1],out={};
  const wd=rows.filter(v=>v.w&&v[5]!=null&&MK.includes(v[0]));
@@ -562,7 +572,7 @@ function evList(rec,loc){const rows=rec[1],out={};
   (out[v[0]]??=[]).push(i)});
  for(const k in out)out[k].sort((a,b)=>evScore(rows[b])-evScore(rows[a])||a-b);return out}
 function evTitle(v){if(v.w)return(L==='tr'&&v[7])||v[3];if(v.art)return artTitle(v);
- let s=((L==='tr'&&v[7])||v[3]||'').replace(/^(Spring|Summer|Autumn|Winter)\s*[–—-]\s*/,'').replace(/^(By )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{1,2})?\s*[–—-]\s*/,'');
+ let s=((L==='tr'&&(v[7]||trText(v)))||v[3]||'').replace(/^(Spring|Summer|Autumn|Winter)\s*[–—-]\s*/,'').replace(/^(By )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{1,2})?\s*[–—-]\s*/,'');
  const m=L==='en'&&s.match(/\b((?:Battle|Siege|War|Treaty|Rebellion|Revolt|Uprising|Conquest|Capture|Sack|Massacre|Peace)s? of [A-Z][\w'’\-]*(?: (?:of |de |the )?[A-Z][\w'’\-]*){0,3})/);
  if(m)return m[1];const w=s.split(/\s+/);return w.length>9?w.slice(0,9).join(' ').replace(/[,;:–—]$/,'')+'…':s}
 function evRow(y,rec,i){const v=rec[1][i],t=esc(evTitle(v));
@@ -570,7 +580,7 @@ function evRow(y,rec,i){const v=rec[1][i],t=esc(evTitle(v));
   :v.w?`<b>${t}</b>`:`<details class="evd"><summary><b>${t}</b></summary>${noteHTML(y,rec,i).replace(/^<li[^>]*>.*?<div>/s,'<div>').replace(/<\/div>.*$/s,'</div>')}</details>`;
  return `<li class="row2">${lead(v[1],v[2],rowEmoji(v))}<div>${body}</div>${noteGo(v)}</li>`}
 async function loadMarks(y){let list=[];
- try{const {rec}=await yearData(y);if(rec){const el=evList(rec);list=[];for(const k in el)for(const i of el[k]){const v=rec[1][i];list.push({k,x:v[5],y:v[6],i,em:rowEmoji(v)})}}
+ try{const {rec}=await yearData(y);if(rec){const el=evList(rec);list=[];for(const k in el)for(const i of el[k]){const v=rec[1][i];if(!hasTr(v))continue;list.push({k,x:v[5],y:v[6],i,em:rowEmoji(v)})}}
   else list=nearEvs(y).map(({e,i})=>({k:'c',x:e.x,y:e.y,ev:i,em:eventEmoji(null,e.n.en)}))}catch(e){}
  if(y!==year&&!playing)return;marks={y,list};dirty=true}
 function drawMarks(c){
@@ -610,7 +620,7 @@ const yearsList=()=>yIndex??=Promise.all([getJSON('y/index.json'),getJSON('w/ind
 const wCache={},wChunk=j=>wCache[j]??=getJSON(`w/c${j}.json`).catch(()=>{delete wCache[j];return{}});
 const yearChunk=k=>yCache[k]??=yearsList().then(()=>Promise.all([yParts.has(k)?withTr(getJSON(`y/${k}.json`),'y'+k):{},wChunk(Math.floor(k/4)).then(o=>Object.fromEntries(Object.entries(o).filter(([y])=>Math.floor(y/50)===k)))])).then(([a,b])=>{
  for(const [y,r] of Object.entries(b)){const rec=a[y]??=[0,[]];rec.w=r;
-  for(const [i,t] of r.a||[])if(rec[1][i])rec[1][i].art=t;
+  for(const [i,t] of r.a||[])if(rec[1][i]&&artOK(rec[1][i][3],t))rec[1][i].art=t;
   for(const v of r.e||[]){const o=[...v];o.w=1;if(String(o[8]||'').includes('a'))o.art=o[4];rec[1].push(o)}}
  return a}).catch(e=>{delete yCache[k];throw e});
 async function yearData(y){const list=await yearsList();if(!list.includes(y))return{rec:null,list};return{rec:(await yearChunk(Math.floor(y/50)))[y],list}}
@@ -714,7 +724,7 @@ function upTitles(){if(L!=='tr')return;const els=[...$('cardBody').querySelector
  for(const el of els){const t=el.dataset.at;article(t).then(a=>{const n=a?.tr?.[0]||t;ARTTR.set(t,n);for(const x of $('cardBody').querySelectorAll('b.at[data-at]'))if(x.dataset.at===t){x.textContent=n;x.removeAttribute('data-at')}}).catch(()=>ARTTR.set(t,t))}}
 function noteHTML(y,rec,i){const v=rec[1][i],[,m,d,text]=v;
  const tx=L==='tr'&&v[7]?`<span>${esc(v[7])}</span>`:en(text.replace(/^(Spring|Summer|Autumn|Winter)\s*[–—-]\s*/,'').replace(/^(By )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{1,2})?\s*[–—-]\s*/,''));
- const body=v.art?`<button class="rowArt" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}"><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${esc(artTitle(v))}</b>${v.w?'':`<span class="snip">${tx}</span>`}<span class="more">${ZT[L].moreInfo}${ico('caret-right')}</span></button>`:v.w?`<b>${tx}</b>`:tx;
+ const body=v.art?`<button class="rowArt" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}"><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${esc(artTitle(v))}</b>${v.w||!hasTx(v)?'':`<span class="snip">${tx}</span>`}<span class="more">${ZT[L].moreInfo}${ico('caret-right')}</span></button>`:v.w?`<b>${tx}</b>`:tx;
  return `<li class="row2">${lead(m,d,rowEmoji(v))}<div>${body}${spanNote(y,v)}</div>${noteGo(v)}</li>`}
 const noteAt=v=>v[5]!=null?[v[5],v[6],0]:v.w?null:(r=>r?[...r,1]:null)(roughAt(v[3],v[0]==='d'||v[0]==='x'));
 const noteGo=v=>{const a=noteAt(v);return a?goBtn('xy',a.join(','),a[2]):''};
@@ -853,13 +863,13 @@ async function yearCard(){
  const y=year,t=T[L];let rec=null,list=[],failed=false;
  const [D]=await Promise.all([dunya(),yearData(y).then(r=>({rec,list}=r)).catch(()=>{failed=true})]);
  if(y!==year||cardKey!=='year')return;
- const sec={},secX={};
+ const sec={},secX={},secE={};
  const woRows=[];
  // Vikipedi satırları ve Wikidata olayları tarih sırasıyla karışık listelenir (tarihsizler sonda)
  if(rec)rec[1].map((v,i)=>i).sort((a,b)=>{const x=rec[1][a],z=rec[1][b];return (x[1]||13)-(z[1]||13)||(x[2]||32)-(z[2]||32)||a-b}).forEach(i=>{const v=rec[1][i];if(v[0]==='wo')woRows.push({v,i});else if(v[0]!=='d'&&v[0]!=='x'&&!MK.includes(v[0]))(sec[v[0]]??=[]).push(noteHTML(y,rec,i))});
- if(rec){await impP();const el=evList(rec,0),eu=evList(rec,1);for(const k of MK){if(el[k])sec[k]=el[k].map(i=>evRow(y,rec,i));if(eu[k]){(sec[k]??=[]);secX[k]=eu[k].map(i=>evRow(y,rec,i))}}}
+ if(rec){await impP();const el=evList(rec,0),eu=evList(rec,1),okv=i=>hasTr(rec[1][i]);for(const k of MK){const a=el[k]||[],b=eu[k]||[],A=a.filter(okv),B=b.filter(okv),E=[...a,...b].filter(i=>!okv(i));if(A.length)sec[k]=A.map(i=>evRow(y,rec,i));if(B.length){(sec[k]??=[]);secX[k]=B.map(i=>evRow(y,rec,i))}if(E.length){(sec[k]??=[]);secE[k]=E.map(i=>evRow(y,rec,i))}}}
  else for(const {e,i} of nearEvs(y))(sec.ev??=[]).push(`<li class="row2">${lead(0,0,eventEmoji(null,e.n.en))}<div><b>${fmt(e.y0)}</b> <button class="link" data-ev="${i}">${e.n[L]}</button></div>${goBtn('xy',[e.x,e.y,0].join(','))}</li>`);
- for(const k of ['d','x']){const rows=lifeRows(y,rec,k);if(rows.length)sec[k]=rows}
+ for(const k of ['d','x']){const rows=lifeRows(y,rec,k);if(rows.length)sec[k]=rows;if(lifeEng[k]?.length){sec[k]??=[];secE[k]=lifeEng[k]}}
  const alive=PEOPLE.filter(p=>aliveAt(p,y));
  if(al.y!==y)al={y,n:40,q:'',all:[]};
  al.all=[...alive.filter(p=>y-p.b>=15),...alive.filter(p=>y-p.b<15)];
@@ -872,7 +882,7 @@ async function yearCard(){
   `${rec?'':`<p class="note">${failed?t.yFail:t.noRec}</p><p class="chips">${near.map(v=>`<button data-quick="${v}">${t.nearest}: ${yr(v)}</button>`).join('')}</p>`}
   ${yearSummary(y,rec,woRows,D)}
   <div class="tabs" role="tablist">${keys.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-pressed="${k===cur}" aria-selected="${k===cur}" style="--c:${TAB_C[k]}">${gsvg(TAB_EM[k])}${t.cat[k]}${k==='wo'?'':`<span class="n">${k==='al'?num(alive.length):sec[k].length}</span>`}</button>`).join('')}</div>
-  ${cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div><p class="note src">${ZT[L].srcAlive}</p>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
+  ${cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div><p class="note src">${ZT[L].srcAlive}</p>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${secE[cur]?.length?`<details class="evx"><summary>İngilizce kaynak (${secE[cur].length})</summary><p class="note">Bu satırların Türkçe karşılığı henüz yok; özgün İngilizce metin gösterilir.</p><ul>${secE[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
  const on=$('cardBody').querySelector('.tab[aria-pressed=true]');if(on){const b=on.parentNode;b.scrollLeft=Math.max(0,on.offsetLeft-b.clientWidth/2+on.offsetWidth/2)}
  const inp=$('alq');pfTick($('cardBody'));if(inp)inp.oninput=()=>{al.q=inp.value;al.n=40;$('alBox').innerHTML=aliveList();pfTick($('alBox'))}}
 const showYear=()=>{selected=null;person=null;openCard('year',yearCard)};
