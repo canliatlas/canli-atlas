@@ -1131,7 +1131,7 @@ function paperPat(c){const NIGHT=isDark();if(NIGHT?paperN:paper)return NIGHT?pap
  for(let i=0;i<d.data.length;i+=4){const v=r(),a=v<.5?0:Math.pow((v-.5)*2,3)*70;d.data[i]=NIGHT?200:110;d.data[i+1]=NIGHT?160:72;d.data[i+2]=NIGHT?100:28;d.data[i+3]=a}
  g.putImageData(d,0,0);for(let i=0;i<24;i++){g.fillStyle=`rgba(140,95,40,${.03+r()*.04})`;g.beginPath();g.arc(r()*256,r()*256,10+r()*40,0,7);g.fill()}
  const pt=c.createPattern(k,'repeat');if(NIGHT)paperN=pt;else paper=pt;return pt}
-const ROSES=[[-38,24,1],[72,-22,2],[-142,8,3],[168,-30,1],[18,-18,2]];
+const ROSES=[];
 const RH=['#B5382A','#2F6B5E','#3B2412'],RH2=['#2C5C8A','#B5382A','#3B2412'];
 function portoBack(c,px){if(!porto())return;
  c.save();c.setTransform(1,0,0,1,0,0);const f=c.fillStyle;c.fillStyle=paperPat(c);c.globalAlpha=isDark()?.28:.55;c.fillRect(0,0,W*dpr+4,H*dpr+4);c.restore();
@@ -2308,6 +2308,50 @@ function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(
 {const b=document.createElement('button');b.id='ek';b.innerHTML=ico('apps');const t=ekT('Atlas araçları','Atlas tools');b.title=t;b.setAttribute('aria-label',t);b.onclick=ekHub;const r=$('rec');r.after(b)}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 $('map').addEventListener('wheel',()=>{if(ekRoute){ekRoute.free=true;rtG=null}},{passive:true});
+
+/* ---------- Küre görünümü: tamamen uzaklaşınca harita dünya küresine dönüşür ---------- */
+const GL={on:false,lon:30,lat:20,tex:null,TW:1600,TH:800,key:'',raf:0,drag:null,cv:null};
+(function(){
+ const cv=document.createElement('canvas');cv.id='globe';cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .3s;touch-action:none;z-index:2';
+ $('map').appendChild(cv);GL.cv=cv;const g=cv.getContext('2d');
+ const wr=()=>{const s=scale();return {x:X(-180),y:Y(90),w:360*s,h:180*s}};
+ function grab(){const r=wr(),t=document.createElement('canvas');t.width=GL.TW;t.height=GL.TH;const c=t.getContext('2d');
+  c.fillStyle=getComputedStyle($('map')).backgroundColor;c.fillRect(0,0,t.width,t.height);
+  const sx=geoCv.width/W,sy=geoCv.height/H;
+  for(const src of [geoCv]){c.drawImage(src,r.x*sx,r.y*sy,r.w*sx,r.h*sy,0,0,t.width,t.height)}
+  GL.tex=c.getImageData(0,0,t.width,t.height);GL.bg=(()=>{const p=bx.getImageData(2,2,1,1).data;return `rgb(${p[0]},${p[1]},${p[2]})`})()}
+ function draw(q){if(!GL.tex)return;const dp=Math.min(devicePixelRatio||1,2)*(q||1),w=Math.round(W*dp),h=Math.round(H*dp);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const R=Math.round(Math.min(W*.88,H*.62)*.5*dp),cx=w>>1,cy=Math.round(h*.5),im=g.createImageData(2*R,2*R),d=im.data,T=GL.tex.data,TW=GL.TW,TH=GL.TH;
+  const la0=GL.lat*Math.PI/180,sl=Math.sin(la0),cl=Math.cos(la0),lo0=GL.lon*Math.PI/180,dark=isDark();
+  for(let j=0;j<2*R;j++){const Y=-(j-R+.5)/R;for(let i=0;i<2*R;i++){const Xx=(i-R+.5)/R,r2=Xx*Xx+Y*Y;if(r2>1)continue;
+   const Z=Math.sqrt(1-r2),lat=Math.asin(Math.max(-1,Math.min(1,Z*sl+Y*cl))),lon=lo0+Math.atan2(Xx,Z*cl-Y*sl);
+   let u=((lon*180/Math.PI+540)%360)/360,v=(90-lat*180/Math.PI)/180;const tx=Math.min(TW-1,u*TW|0),ty=Math.min(TH-1,v*TH|0),ti=(ty*TW+tx)*4,o=(j*2*R+i)*4;
+   const L=Math.max(.42,Math.min(1.05,.5+.55*(-.3*Xx+.4*Y+.85*Z)));const rim=r2>.85?1-.45*(r2-.85)/.15:1;const m=L*rim;
+   d[o]=T[ti]*m;d[o+1]=T[ti+1]*m;d[o+2]=T[ti+2]*m;d[o+3]=255}}
+  g.clearRect(0,0,w,h);g.fillStyle=GL.bg;g.fillRect(0,0,w,h);
+  g.save();g.shadowColor=dark?'rgba(0,0,0,.6)':'rgba(60,40,15,.35)';g.shadowBlur=40*dp;g.shadowOffsetY=18*dp;g.fillStyle='#000';g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.restore();
+  g.fillStyle=GL.bg;g.beginPath();g.arc(cx,cy,R+1,0,7);g.fill();
+  const t2=document.createElement('canvas');t2.width=t2.height=2*R;t2.getContext('2d').putImageData(im,0,0);g.drawImage(t2,cx-R,cy-R);
+  g.strokeStyle=dark?'#D8C08A':'#3B2412';g.lineWidth=2*dp;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();
+  GL.geo={cx:cx/dp,cy:cy/dp,R:R/dp}}
+ function inv(px,py){const o=GL.geo;if(!o)return null;const Xx=(px-o.cx)/o.R,Y=-(py-o.cy)/o.R,r2=Xx*Xx+Y*Y;if(r2>1)return null;const Z=Math.sqrt(1-r2),la0=GL.lat*Math.PI/180,sl=Math.sin(la0),cl=Math.cos(la0);
+  const lat=Math.asin(Math.max(-1,Math.min(1,Z*sl+Y*cl))),lon=GL.lon*Math.PI/180+Math.atan2(Xx,Z*cl-Y*sl);let ld=lon*180/Math.PI;ld=((ld+540)%360)-180;return [ld,lat*180/Math.PI]}
+ function enter(lon,lat,k){GL.on=false;cv.style.opacity=0;cv.style.pointerEvents='none';flyTo(lon,Math.max(-55,Math.min(70,lat)),k||2.2)}
+ let moved=0,pts=new Map(),pd=0;
+ cv.onpointerdown=e=>{e.stopPropagation();try{cv.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;pd=0;gestureAt=performance.now()};
+ cv.onpointermove=e=>{e.stopPropagation();const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];pts.set(e.pointerId,n);
+  if(pts.size===1){moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);const f=140/(GL.geo?GL.geo.R:150);GL.lon-=(n[0]-o[0])*f*.9;GL.lat=Math.max(-70,Math.min(70,GL.lat+(n[1]-o[1])*f*.7));GL.lon=((GL.lon+540)%360)-180;if(!GL.q){GL.q=requestAnimationFrame(()=>{GL.q=0;draw(.6)})}}
+  else{moved=99;const [a,b]=[...pts.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd&&dd/pd>1.25){pts.clear();enter(GL.lon,GL.lat,2.2)}else if(!pd)pd=dd}};
+ cv.onpointerup=e=>{e.stopPropagation();if(!pts.delete(e.pointerId))return;if(!pts.size){if(moved<6){const p=inv(e.clientX,e.clientY);if(p)enter(p[0],p[1],2.4)}else draw(1)}};
+ cv.onpointercancel=e=>{e.stopPropagation();pts.delete(e.pointerId)};
+ cv.addEventListener('wheel',e=>{e.preventDefault();if(e.deltaY<0)enter(GL.lon,GL.lat,2.2)},{passive:false});
+ const _db=drawBase;drawBase=function(){_db.apply(this,arguments);GL.tex=null};
+ function tick(){requestAnimationFrame(tick);
+  const want=view.k<=1.02&&!ekRoute&&W>0;
+  if(want&&!GL.on){if(dirty||!sharp)return;GL.lon=view.x;GL.lat=Math.max(-40,Math.min(50,view.y));grab();GL.on=true;draw(1);cv.style.opacity=1;cv.style.pointerEvents='auto'}
+  else if(want&&GL.on&&!GL.tex&&!dirty&&!ptr.size&&!pts.size&&performance.now()-gestureAt>400){grab();draw(1)}
+  else if(!want&&GL.on){GL.on=false;cv.style.opacity=0;cv.style.pointerEvents='none'}}
+ tick()})();
 /* ===== Alışkanlık modülü: günlük soru + seri, rozetler, bildirim, rota hikâyeleri, dünya panoraması, Atlasım, sesli anlatım ===== */
 Object.assign(ICON,{
  flame:'M128 16c8 40 56 64 56 120a56 56 0 01-112 0c0-24 12-40 24-52 4 20 16 28 24 28 0-32-8-56 8-96z',
