@@ -1195,7 +1195,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
- ['2026-12-28','Arayüz sadeleştirildi, kartlar sabitlendi, yakınlaşma takılması giderildi, Hakkında yenilendi (canlı istatistikler), bildirim tercihi hesaba bağlandı, devlet paylaşım kartında doğru harita gösteriliyor.','Simplified interface, steadier cards, fixed stuck zoom, refreshed About page (live statistics), notification preference tied to your account, state share cards now show the right map.'],
+ ['2026-12-28','Arayüz sadeleştirildi, kartlar sabitlendi, yakınlaşma takılması giderildi, Hakkında yenilendi (canlı istatistikler), bildirim tercihi hesaba bağlandı, devlet paylaşım kartında doğru harita gösteriliyor, günlük bildirim artık günün tüm olaylarını liste halinde gösteriyor.','Simplified interface, steadier cards, fixed stuck zoom, refreshed About page (live statistics), notification preference tied to your account, state share cards now show the right map, the daily notification now lists all of the day\'s events.'],
  ['2026-12-27','Yumuşak pastel karanlık mod, yeni uygulama simgesi, hata izleme ve anonim istatistik.','Soft pastel dark mode, new app icon, error monitoring and anonymous statistics.']];
 const abNum=n=>n==null?'…':n.toLocaleString(L==='tr'?'tr-TR':'en-US');
 const AB_STATS=[
@@ -2572,9 +2572,11 @@ function egFinish(ok,pick){const day=egDay(),g=EG.last?egDN(day)-egDN(EG.last):9
 const egNotifOK=()=>'Notification' in window&&Notification.permission==='granted';
 const egNotifS=()=>ekLoad('notif',{on:false,last:''});
 async function egOtdLine(){try{const D=await otdData(),dt=new Date(),k=egPad(dt.getMonth()+1)+'-'+egPad(dt.getDate()),d=D[k];if(!d)return null;
- const l=(L==='tr'&&d.tr.length?d.tr:d.en).filter(e=>e[1].length<160),r=egRng(egDN(egDay()));if(!l.length)return null;const [y,t]=l[Math.floor(r()*l.length)];return {title:ekT('Bugün tarihte · ','On this day · ')+ekYr(y),body:t,y}}catch(e){return null}}
-async function egShowNotif(n){try{const reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(n.title,{body:n.body,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd='+n.y,y:n.y}});return true}}catch(e){}
- try{const x=new Notification(n.title,{body:n.body,icon:'icon-192.png'});x.onclick=()=>{window.focus();egOtdOpen(n.y);x.close()};return true}catch(e){return false}}
+ const l=[...(L==='tr'&&d.tr.length?d.tr:d.en)].sort((a,b)=>a[0]-b[0]);if(!l.length)return null;
+ let body='';for(const [y,t] of l){const ln=ekYr(y)+' · '+t;if((body+ln).length>1500)break;body+=(body?'\n':'')+ln}
+ return {title:ekT('Bugün tarihte · ','On this day · ')+dt.toLocaleDateString(L==='tr'?'tr-TR':'en-US',{day:'numeric',month:'long'}),body,day:1}}catch(e){return null}}
+async function egShowNotif(n){try{const reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(n.title,{body:n.body,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd=day',day:1}});return true}}catch(e){}
+ try{const x=new Notification(n.title,{body:n.body,icon:'icon-192.png'});x.onclick=()=>{window.focus();egOtdOpen('day');x.close()};return true}catch(e){return false}}
 async function egNotifyToday(){const s=egNotifS();if(s.on&&egNotifOK()&&!s.push)egPush(true).then(ok=>{if(ok){s.push=true;ekSave('notif',s)}});if(!s.on||!egNotifOK()||s.last===egDay()||s.push)return;const n=await egOtdLine();if(!n)return;if(await egShowNotif(n)){s.last=egDay();ekSave('notif',s)}}
 const egPushUrl=()=>((window.ATLAS_CFG&&ATLAS_CFG.url)||'https://smrqcmvhcuyqafojxosc.supabase.co').replace(/\/$/,'')+'/functions/v1/push-subscribe';
 const egU8=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
@@ -2730,9 +2732,9 @@ function egImportOpen(d){let o;try{o=JSON.parse(egUnB64(d))}catch(e){return}if(!
  b.querySelector('[data-ek=imp]').onclick=()=>{const fa=favs(),pa=egPins();for(const q of f){const k=q[0]+':'+q[1];if(!fa.some(x=>x.k===k))fa.push({k,t:q[0],n:String(q[1]),y:q[2]||year,note:q[3]||'',at:Date.now()})}
   for(const q of p){if(!pa.some(x=>x.lon===q[0]&&x.lat===q[1]&&x.t===q[3]))pa.push({id:'p'+Math.random().toString(36).slice(2,8),lon:q[0],lat:q[1],y:q[2],t:q[3],note:q[4]||''})}
   ekSave('favs',fa);egPinSave(pa);history.replaceState(null,'',location.pathname+location.search);ekClose();egMy()}}
-function egOtdOpen(y){y=+y;if(isNaN(y))return;try{ekClose()}catch(e){}if(!gateOK(y)){gateNote(y);return}try{stop()}catch(e){}set(y);yTab=null;setTimeout(()=>showYear(),700)}
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='otd')egOtdOpen(e.data.y)});
-function egCheckHash(){const o=/#otd=(-?\d+)/.exec(location.hash);if(o){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>egOtdOpen(o[1]),1800)}const m=/#atlas=([\w-]+)/.exec(location.hash);if(m)setTimeout(()=>egImportOpen(m[1]),1500)}
+function egOtdOpen(y){if(y==='day'){try{ekClose()}catch(e){}setTimeout(()=>ekToday(),300);return}y=+y;if(isNaN(y))return;try{ekClose()}catch(e){}if(!gateOK(y)){gateNote(y);return}try{stop()}catch(e){}set(y);yTab=null;setTimeout(()=>showYear(),700)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='otd')egOtdOpen(e.data.day?'day':e.data.y)});
+function egCheckHash(){const o=/#otd=(day|-?\d+)/.exec(location.hash);if(o){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>egOtdOpen(o[1]),1800)}const m=/#atlas=([\w-]+)/.exec(location.hash);if(m)setTimeout(()=>egImportOpen(m[1]),1500)}
 egCheckHash();
 function egMy(){const fa=favs(),pa=egPins(),n=egEarned()[0];
  const lst=[...pa.map((p,i)=>({k:'p',i,p})),...fa.map((f,i)=>({k:'f',i,f}))];

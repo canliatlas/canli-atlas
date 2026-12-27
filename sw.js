@@ -7,13 +7,13 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;c
   catch(err){const m=await caches.match(r,{ignoreSearch:true});if(m)return m;if(r.mode==='navigate'){const i=await caches.match('./')||await caches.match('index.html');if(i)return i}throw err}})())});
 
 // Günlük "bugün tarihte" bildirimi: tıklayınca uygulamayı aç; destekleyen tarayıcılarda periyodik arka plan eşitlemesi
-self.addEventListener('notificationclick',e=>{e.notification.close();const y=e.notification.data?.y;e.waitUntil((async()=>{const cs=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of cs){if('focus' in c){await c.focus();if(y!=null)c.postMessage({type:'otd',y});return}}return clients.openWindow('./'+(y!=null?'#otd='+y:''))})())});
+self.addEventListener('notificationclick',e=>{e.notification.close();const y=e.notification.data?.day?'day':e.notification.data?.y;e.waitUntil((async()=>{const cs=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of cs){if('focus' in c){await c.focus();if(y!=null)c.postMessage({type:'otd',y:y==='day'?null:y,day:y==='day'});return}}return clients.openWindow('./'+(y!=null?'#otd='+y:''))})())});
 self.addEventListener('periodicsync',e=>{if(e.tag==='otd-daily')e.waitUntil((async()=>{try{
  const tr=(self.navigator.language||'en').toLowerCase().startsWith('tr'),d=new Date(),k=String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  const D=await (await fetch('otd.json')).json(),x=D[k];if(!x)return;const l=(tr&&x.tr.length?x.tr:x.en).filter(v=>v[1].length<160);if(!l.length)return;
- const [y,t]=l[(d.getDate()*7+d.getMonth())%l.length];
- await self.registration.showNotification((tr?'Bugün tarihte · ':'On this day · ')+y,{body:t,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd='+y,y}})}catch(err){}})())});
+ const all=[...(tr&&x.tr.length?x.tr:x.en)].sort((p,q)=>p[0]-q[0]),yr=v=>v<0?(tr?'MÖ '+(-v):(-v)+' BC'):String(v);let body='';for(const [y,t] of all){const ln=yr(y)+' · '+t;if((body+ln).length>1500)break;body+=(body?'\n':'')+ln}
+ await self.registration.showNotification((tr?'Bugün tarihte · ':'On this day · ')+d.toLocaleDateString(tr?'tr-TR':'en-US',{day:'numeric',month:'long'}),{body,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd=day',day:1}})}catch(err){}})())});
 
 // Sunucudan gelen günlük "bugün tarihte" bildirimi (Web Push)
 self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(err){d={title:'Canlı Atlas',body:e.data?e.data.text():''}}
- e.waitUntil(self.registration.showNotification(d.title||'Canlı Atlas',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./'+(d.y!=null?'#otd='+d.y:''),y:d.y}}))});
+ e.waitUntil(self.registration.showNotification(d.title||'Canlı Atlas',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd=day',day:1}}))});
