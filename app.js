@@ -1886,11 +1886,11 @@ const ekShuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*
 async function ekMakeQuiz(){const Q=[];
  // 1) tarihin zirveleri
  const Z=ekShuf([...ZIRVE]);for(const it of Z.slice(0,4)){const ans=ekT(it[7],it[8]),pool=ekShuf(ZIRVE.filter(z=>z[0]===it[0]&&z!==it)).map(z=>ekT(z[7],z[8])).filter(x=>x!==ans);
-  if(pool.length<3)continue;Q.push({q:ekT(`${it[1]} hangisidir?`,`Which is the ${String(it[2]).toLowerCase()}?`),o:ekShuf([ans,...pool.slice(0,3)]),a:ans,x:ekT(it[9],it[10])})}
+  if(pool.length<3)continue;Q.push({q:ekT(`${it[1]} hangisidir?`,`Which is the ${String(it[2]).toLowerCase()}?`),o:ekShuf([ans,...pool.slice(0,3)]),a:ans,go:{k:'z',it},x:ekT(it[9],it[10])})}
  // 2) doğum yılı
  const famous=PEOPLE.slice(0,500).filter(p=>!p.nb&&p.b!=null&&p.b>-2500&&p.b<1990);
  for(const p of ekShuf(famous).slice(0,3)){const set0=new Set([p.b]),offs=ekShuf([-120,-60,-35,-20,25,40,70,130]);const op=[p.b];for(const o of offs){const v=p.b+o;if(!set0.has(v)&&v!==0&&v<=2020&&op.length<4){set0.add(v);op.push(v)}}
-  Q.push({q:ekT(`${p.n.tr} hangi yıl doğdu?`,`In which year was ${p.n.en} born?`),o:ekShuf(op.map(v=>ekYr(v))),a:ekYr(p.b),x:`${p.n[L]}: ${life(p)}`})}
+  Q.push({q:ekT(`${p.n.tr} hangi yıl doğdu?`,`In which year was ${p.n.en} born?`),o:ekShuf(op.map(v=>ekYr(v))),a:ekYr(p.b),go:{k:'p',p},x:`${p.n[L]}: ${life(p)}`})}
  // 3) yönetici
  try{const R=await rulersData(),cand=[];for(const [n,l] of Object.entries(R)){for(const r of l){if((r[5]||0)!==0)continue;const p=PEOPLE.find(p=>p.n.en===r[0]);if(p&&r[1]>=-500&&r[2]!=null&&r[2]-r[1]>=4&&p.score>0)cand.push([n,r,p])}}
   const names=ekShuf(cand.map(c=>c[2]));for(const [n,r,p] of ekShuf(cand).slice(0,6)){if(Q.filter(q=>q.t==='r').length>=3)break;const mid=Math.round((r[1]+r[2])/2),others=ekShuf(PEOPLE.slice(0,600).filter(x=>x!==p&&x.cat===p.cat)).slice(0,3);if(others.length<3)continue;
@@ -1902,10 +1902,10 @@ function ekQ(){const b=document.querySelector('#zir .ekb');if(!b)return;
  if(qz.i>=qz.Q.length){const s=qz.s,n=qz.Q.length,m=s>=n*.8?ekT('Harika! Tam bir tarih meraklısı.','Excellent! A true history buff.'):s>=n*.5?ekT('Güzel sonuç, biraz daha keşifle daha iyi olur.','Nice result — a little more exploring will help.'):ekT('Atlasta gezindikçe öğreneceksin.','Keep exploring the atlas and you will learn.');
   try{bdgEv('quiz')}catch(e){}b.innerHTML=`<div class="ekres"><div class="ekbig">${s}/${n}</div><p class="ekp">${m}</p><p class="ekfoot">${ekBtn('again',ekT('Yeni sınav','New quiz'),'quiz',true)}${ekBtn('shr',ekT('Sonucu paylaş','Share result'),'share')}</p></div>`;
   b.querySelector('[data-ek=again]').onclick=ekQuiz;b.querySelector('[data-ek=shr]').onclick=()=>{const t=ekT(`Canlı Atlas tarih sınavında ${s}/${n} yaptım!`,`I scored ${s}/${n} on the Canlı Atlas history quiz!`)+' '+location.origin+location.pathname;if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{navigator.clipboard.writeText(t)}catch(e){}alert(ekT('Metin kopyalandı.','Text copied.'))}};return}
- const q=qz.Q[qz.i];b.innerHTML=`<div class="ekq"><div class="ekqp"><u style="width:${qz.i/qz.Q.length*100}%"></u></div><p class="zk">${ekT('Soru','Question')} ${qz.i+1}/${qz.Q.length}</p><h3 class="zh">${esc(q.q)}</h3><div class="ekopts">${q.o.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="ekx" id="ekxp" hidden></p><p class="ekfoot"><button class="ekbtn pri" id="ekNext" hidden>${ekT('Sonraki','Next')}</button></p></div>`;
+ const q=qz.Q[qz.i];b.innerHTML=`<div class="ekq"><div class="ekqp"><u style="width:${qz.i/qz.Q.length*100}%"></u></div><p class="zk">${ekT('Soru','Question')} ${qz.i+1}/${qz.Q.length}</p><h3 class="zh">${esc(q.q)}</h3><div class="ekopts">${q.o.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="ekx" id="ekxp" hidden></p><p class="ekfoot"><button class="ekbtn pri" id="ekNext" hidden>${ekT('Sonraki','Next')}</button>${q.go?`<button class="ekbtn" id="ekGoC" hidden>${ekT('Cevabın olduğu kartı aç','Open the card with the answer')}</button>`:''}</p></div>`;
  b.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{if(x.parentNode.dataset.done)return;x.parentNode.dataset.done=1;const ok=q.o[+x.dataset.o]===q.a;if(ok)qz.s++;
   b.querySelectorAll('[data-o]').forEach(y=>{const c=q.o[+y.dataset.o]===q.a;y.classList.toggle('ok',c);if(y===x&&!c)y.classList.add('bad')});
-  const e=$('ekxp');e.hidden=false;e.textContent=(ok?ekT('Doğru! ','Correct! '):ekT('Yanlış. ','Not quite. '))+(q.x||'');$('ekNext').hidden=false;$('ekNext').focus()});
+  const e=$('ekxp');e.hidden=false;e.textContent=(ok?ekT('Doğru! ','Correct! '):ekT('Yanlış. ','Not quite. '))+(q.x||'');$('ekNext').hidden=false;if(q.go&&$('ekGoC')){$('ekGoC').hidden=false;$('ekGoC').onclick=()=>egGo(q.go)}$('ekNext').focus()});
  $('ekNext').onclick=()=>{qz.i++;ekQ()}}
 
 /* ---------- paylaşım kartı ---------- */
@@ -2042,7 +2042,7 @@ Object.assign(ICON,{
 #egadd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--fg);color:var(--bg);font:500 14px var(--body);box-shadow:0 8px 28px rgba(0,0,0,.3)}#egadd button{padding:6px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:600 13px var(--body)}
 .egf label{display:block;font:600 12px var(--body);color:var(--mute);margin:10px 0 4px}.egf input,.egf textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:400 14px var(--body)}
 .egsec{font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
-#voiceBtn.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.ekq .zh{white-space:pre-line}#voiceBtn.on{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 `;document.head.appendChild(s)}
 
 /* ---------- durum ---------- */
@@ -2089,15 +2089,22 @@ function egBadges(){const [n,all]=egEarned();
 {const _ip=infoPolity;infoPolity=function(n,...a){try{if(n)bdgEv('state',n)}catch(e){}return _ip.call(this,n,...a)}}
 {const _pp=infoPerson;infoPerson=function(p,...a){try{if(p?.n?.en)bdgEv('person',p.n.en)}catch(e){}return _pp.call(this,p,...a)}}
 
+/* ---------- sorunun cevabının bulunduğu karta git ---------- */
+function egGo(g){if(!g)return;ekClose();try{stop()}catch(e){}
+ if(g.k==='z'){goZir(g.it);return}
+ if(g.k==='p'){const p=g.p||PEOPLE.find(p=>p.n.en===g.n);if(!p)return;set(g.y??p.b);setTimeout(()=>infoPerson(p),600);return}
+ if(g.k==='c'){set(g.y);whenReady(()=>showPolity(g.n));return}
+ set(g.y);yTab=null;setTimeout(()=>showYear(),350)}
+
 /* ---------- günlük soru ---------- */
 async function egMakeDaily(){const day=egDay(),seed=egDN(day)*7919+(L==='tr'?1:2),r=egRng(seed),typ=egDN(day)%3,Q=[];
  const yearOpts=(y)=>{const s=new Set([y]),o=[y],offs=egShuf([-250,-120,-80,-45,-30,-18,-10,12,22,35,60,100,160],r);for(const d of offs){const v=y+d;if(o.length<4&&!s.has(v)&&v!==0&&v<=NOW){s.add(v);o.push(v)}}return egShuf(o,r)};
  if(typ===0){try{const D=await otdData(),dt=new Date(),k=egPad(dt.getMonth()+1)+'-'+egPad(dt.getDate()),d=D[k],l=(d?(L==='tr'&&d.tr.length?d.tr:d.en):[]).filter(e=>e[0]<=NOW&&e[1].length<220);
-  if(l.length){const [y,t]=l[Math.floor(r()*l.length)];Q.push({q:ekT(`Tarihte bugün: “${t}” Bu olay hangi yılda oldu?`,`On this day: “${t}” In which year did this happen?`),o:yearOpts(y).map(v=>ekYr(v)),a:ekYr(y),y,x:ekT('Doğru yıl: ','Correct year: ')+ekYr(y)+'.'})}}catch(e){}}
+  if(l.length){const [y,t]=l[Math.floor(r()*l.length)];Q.push({q:ekT(`Tarihte bugün: “${t}” Bu olay hangi yılda oldu?`,`On this day: “${t}” In which year did this happen?`),o:yearOpts(y).map(v=>ekYr(v)),a:ekYr(y),y,go:{k:'y',y},x:ekT('Doğru yıl: ','Correct year: ')+ekYr(y)+'.'})}}catch(e){}}
  if(!Q.length&&typ!==2){const famous=PEOPLE.slice(0,500).filter(p=>!p.nb&&p.b!=null&&p.b>-2500&&p.b<1990),p=famous[Math.floor(r()*famous.length)];
-  if(p)Q.push({q:ekT(`${p.n.tr} hangi yıl doğdu?`,`In which year was ${p.n.en} born?`),o:yearOpts(p.b).map(v=>ekYr(v)),a:ekYr(p.b),y:p.b,x:`${p.n[L]}: ${life(p)}`})}
+  if(p)Q.push({q:ekT(`${p.n.tr} hangi yıl doğdu?`,`In which year was ${p.n.en} born?`),o:yearOpts(p.b).map(v=>ekYr(v)),a:ekYr(p.b),y:p.b,go:{k:'p',p},x:`${p.n[L]}: ${life(p)}`})}
  if(!Q.length){const it=ZIRVE[Math.floor(r()*ZIRVE.length)],ans=ekT(it[7],it[8]),pool=egShuf(ZIRVE.filter(z=>z[0]===it[0]&&z!==it).map(z=>ekT(z[7],z[8])).filter(x=>x!==ans),r);
-  Q.push({q:ekT(`${it[1]} hangisidir?`,`Which is the ${String(it[2]).toLowerCase()}?`),o:egShuf([ans,...pool.slice(0,3)],r),a:ans,y:it[13],x:ekT(it[9],it[10])})}
+  Q.push({q:ekT(`${it[1]} hangisidir?`,`Which is the ${String(it[2]).toLowerCase()}?`),o:egShuf([ans,...pool.slice(0,3)],r),a:ans,y:it[13],go:{k:'z',it},x:ekT(it[9],it[10])})}
  return Q[0]}
 function egWeek(){let h='';for(let i=6;i>=0;i--){const d=egAgo(i),e=EG.days[d];h+=`<i class="${e?'ok':''}" title="${d}"></i>`}return `<div class="egweek">${h}</div>`}
 async function egDaily(){const day=egDay();ekPanel(ekT('Günün sorusu','Daily question'),new Date().toLocaleDateString(L==='tr'?'tr-TR':'en-US',{day:'numeric',month:'long'}),`<p class="ekp">…</p>`);
@@ -2108,10 +2115,10 @@ async function egDaily(){const day=egDay();ekPanel(ekT('Günün sorusu','Daily q
   const fin=(pick,fresh)=>{const ok=pick===Q.a;b.querySelectorAll('[data-o]').forEach(y=>{const c=Q.o[+y.dataset.o]===Q.a;y.classList.toggle('ok',c);if(Q.o[+y.dataset.o]===pick&&!c)y.classList.add('bad');y.disabled=true});
    const e=$('ekxp');e.hidden=false;e.textContent=(ok?ekT('Doğru! ','Correct! '):ekT('Yanlış. ','Not quite. '))+(Q.x||'');
    const msg=fresh?egFinish(ok,pick):'';const sn2=egStreakNow();$('eghd').outerHTML=headF();
-   const f=$('egft');f.hidden=false;f.innerHTML=`${ekBtn('shr',ekT('Paylaş','Share'),'share',true)}${Q.y!=null&&gateOK(Q.y)?ekBtn('go',ekT('O yıla git','Go to that year'),'map-pin'):''}<span class="ekn" style="flex-basis:100%">${esc(msg||ekT(`Bugünkü sorunu çözdün. Seri: ${sn2} gün. Yarın yeni soru gelir.`,`You have done today’s question. Streak: ${sn2} days. A new one arrives tomorrow.`))}</span>`;
+   const f=$('egft');f.hidden=false;f.innerHTML=`${ekBtn('shr',ekT('Paylaş','Share'),'share',true)}${Q.go&&(Q.y==null||gateOK(Q.y))?ekBtn('go',ekT('Cevabın olduğu kartı aç','Open the card with the answer'),'map-pin'):''}<span class="ekn" style="flex-basis:100%">${esc(msg||ekT(`Bugünkü sorunu çözdün. Seri: ${sn2} gün. Yarın yeni soru gelir.`,`You have done today’s question. Streak: ${sn2} days. A new one arrives tomorrow.`))}</span>`;
    f.querySelector('[data-ek=shr]').onclick=()=>{const t=ekT(`Canlı Atlas günün sorusu ${ok?'✓':'✗'} · ${egStreakNow()} günlük seri 🔥`,`Canlı Atlas daily question ${ok?'✓':'✗'} · ${egStreakNow()}-day streak 🔥`)+' '+location.origin+location.pathname;bdgEv('share');
     if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{navigator.clipboard.writeText(t)}catch(e){}egToast(ekT('Metin kopyalandı.','Text copied.'))}};
-   const g=f.querySelector('[data-ek=go]');if(g)g.onclick=()=>{ekClose();set(Q.y)}};
+   const g=f.querySelector('[data-ek=go]');if(g)g.onclick=()=>egGo(Q.go)};
   if(done){fin(done.a,false);return}
   b.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>fin(Q.o[+x.dataset.o],true))};
  show()}
@@ -2125,9 +2132,9 @@ function egFinish(ok,pick){const day=egDay(),g=EG.last?egDN(day)-egDN(EG.last):9
 const egNotifOK=()=>'Notification' in window&&Notification.permission==='granted';
 const egNotifS=()=>ekLoad('notif',{on:false,last:''});
 async function egOtdLine(){try{const D=await otdData(),dt=new Date(),k=egPad(dt.getMonth()+1)+'-'+egPad(dt.getDate()),d=D[k];if(!d)return null;
- const l=(L==='tr'&&d.tr.length?d.tr:d.en).filter(e=>e[1].length<160),r=egRng(egDN(egDay()));if(!l.length)return null;const [y,t]=l[Math.floor(r()*l.length)];return {title:ekT('Bugün tarihte · ','On this day · ')+ekYr(y),body:t}}catch(e){return null}}
-async function egShowNotif(n){try{const reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(n.title,{body:n.body,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./'}});return true}}catch(e){}
- try{new Notification(n.title,{body:n.body,icon:'icon-192.png'});return true}catch(e){return false}}
+ const l=(L==='tr'&&d.tr.length?d.tr:d.en).filter(e=>e[1].length<160),r=egRng(egDN(egDay()));if(!l.length)return null;const [y,t]=l[Math.floor(r()*l.length)];return {title:ekT('Bugün tarihte · ','On this day · ')+ekYr(y),body:t,y}}catch(e){return null}}
+async function egShowNotif(n){try{const reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(n.title,{body:n.body,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd='+n.y,y:n.y}});return true}}catch(e){}
+ try{const x=new Notification(n.title,{body:n.body,icon:'icon-192.png'});x.onclick=()=>{window.focus();egOtdOpen(n.y);x.close()};return true}catch(e){return false}}
 async function egNotifyToday(){const s=egNotifS();if(!s.on||!egNotifOK()||s.last===egDay())return;const n=await egOtdLine();if(!n)return;if(await egShowNotif(n)){s.last=egDay();ekSave('notif',s)}}
 async function egToggleNotif(on){const s=egNotifS();
  if(on){if(!('Notification' in window)){egToast(ekT('Bu tarayıcı bildirimleri desteklemiyor.','This browser does not support notifications.'));return false}
@@ -2245,7 +2252,9 @@ function egImportOpen(d){let o;try{o=JSON.parse(egUnB64(d))}catch(e){return}if(!
  b.querySelector('[data-ek=imp]').onclick=()=>{const fa=favs(),pa=egPins();for(const q of f){const k=q[0]+':'+q[1];if(!fa.some(x=>x.k===k))fa.push({k,t:q[0],n:String(q[1]),y:q[2]||year,note:q[3]||'',at:Date.now()})}
   for(const q of p){if(!pa.some(x=>x.lon===q[0]&&x.lat===q[1]&&x.t===q[3]))pa.push({id:'p'+Math.random().toString(36).slice(2,8),lon:q[0],lat:q[1],y:q[2],t:q[3],note:q[4]||''})}
   ekSave('favs',fa);egPinSave(pa);history.replaceState(null,'',location.pathname+location.search);ekClose();egMy()}}
-function egCheckHash(){const m=/#atlas=([\w-]+)/.exec(location.hash);if(m)setTimeout(()=>egImportOpen(m[1]),1500)}
+function egOtdOpen(y){y=+y;if(isNaN(y))return;try{ekClose()}catch(e){}if(!gateOK(y)){gateNote(y);return}try{stop()}catch(e){}set(y);yTab=null;setTimeout(()=>showYear(),700)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='otd')egOtdOpen(e.data.y)});
+function egCheckHash(){const o=/#otd=(-?\d+)/.exec(location.hash);if(o){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>egOtdOpen(o[1]),1800)}const m=/#atlas=([\w-]+)/.exec(location.hash);if(m)setTimeout(()=>egImportOpen(m[1]),1500)}
 egCheckHash();
 function egMy(){const fa=favs(),pa=egPins(),n=egEarned()[0];
  const lst=[...pa.map((p,i)=>({k:'p',i,p})),...fa.map((f,i)=>({k:'f',i,f}))];
@@ -2262,6 +2271,40 @@ function egMy(){const fa=favs(),pa=egPins(),n=egEarned()[0];
  b.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{const f=favs()[+x.dataset.g];ekClose();
   if(f.t==='y')set(+f.n);else if(f.t==='c'){set(f.y);setTimeout(()=>showPolity(f.n),700)}else{const p=PEOPLE.find(p=>p.n.en===f.n);if(p){set(f.y||p.b);setTimeout(()=>infoPerson(p),500)}}})}
 {const _fv=favDecorate;favDecorate=function(){_fv.apply(this,arguments);try{egPinsLayout(true)}catch(e){}};}
+
+/* ---------- dönem sınavı: bulunduğun yılın çevresindeki 10 yıllık dönemden 10–50 soru ---------- */
+const eqClean=t=>String(t).replace(/^\s*(Early |Mid |Late )?(January|February|March|April|May|June|July|August|September|October|November|December|Spring|Summer|Autumn|Fall|Winter)( \d+)?\s*[–-]\s*/i,'');
+async function eqPool(Y,h){const lo=Y-h,hi=Y+h,P={ev:[],ru:[],pe:[],bio:[]},seen=new Set();
+ for(let y=lo;y<=hi;y++){if(y===0||!gateOK(y))continue;let rec;try{rec=(await yearData(y)).rec}catch(e){continue}
+  for(const e of rec?.[1]||[]){if(e.w||e[0]==='d'||e[0]==='x')continue;const t=e[3];if(typeof t!=='string'||t.length<45||t.length>230||/approximate|circa|\bc\. ?\d|\d{3,4}/i.test(t)||seen.has(t))continue;seen.add(t);P.ev.push({y,t:eqClean(t),raw:t})}}
+ try{const R=await rulersData();for(const [n,l] of Object.entries(R))for(const r of l){const a=r[1],b=r[2];if(a==null||b==null||(r[5]||0)!==0)continue;const m=Math.max(a,lo),M=Math.min(b,hi);if(m<=M&&b-a>=3&&b-a<80)P.ru.push({n,who:r[0],a,b,y:m})}}catch(e){}
+ for(const p of PEOPLE){if(p.nb||p.b==null)continue;if(p.b>=lo&&p.b<=hi&&!p.ab)P.pe.push({p,y:p.b,k:'b'});else if(p.d!=null&&p.d>=lo&&p.d<=hi&&!p.ab)P.pe.push({p,y:p.d,k:'d'})}
+ try{const B=await getJSON('bio_'+(L==='tr'?'tr':'en')+'.json');for(const [nm,tx] of Object.entries(B)){const p=PEOPLE.find(p=>p.n.en===nm||p.n.tr===nm);if(!p)continue;
+   for(const s of String(tx).match(/[^.]+\.(?=\s|$)/g)||[]){const ys=(s.match(/\b(\d{3,4})\b/g)||[]).map(Number).filter(v=>v>=lo&&v<=hi);if(ys.length===1&&s.length>50&&s.length<220&&(s.match(/\b\d{3,4}\b/g)||[]).length===1)P.bio.push({y:ys[0],s:s.trim(),who:p.n[L],pn:p.n.en})}}}catch(e){}
+ return P}
+function eqOpts(y,lo,hi,r){const s=new Set([y]),o=[y];for(const d of egShuf([-9,-7,-5,-4,-3,-2,-1,1,2,3,4,5,7,9],r)){const v=y+d;if(o.length<4&&v!==0&&v<=NOW&&!s.has(v)){s.add(v);o.push(v)}}return egShuf(o,r).map(v=>ekYr(v))}
+function eqBuild(P,Y,N){const r=Math.random,Q=[];
+ const tt=t=>L==='tr'?(typeof TRM!=='undefined'&&TRM[t]||t):t;
+ for(const e of P.ev)Q.push({t:'ev',q:ekT(`Bu olay hangi yılda yaşandı?\n“${tt(e.raw)}”`,`In which year did this happen?\n“${e.raw}”`),o:eqOpts(e.y,0,0,r),a:ekYr(e.y),go:{k:'y',y:e.y},x:ekT(`Doğru yıl: ${ekYr(e.y)}.`,`Correct year: ${ekYr(e.y)}.`)});
+ for(const e of P.bio)Q.push({t:'bio',q:ekT(`${e.who} hakkındaki Vikipedi özetinde geçen bu cümlede hangi yıl yer alıyor?\n“${e.s.replace(/\b\d{3,4}\b/,'____')}”`,`Which year fills the blank in this Wikipedia summary about ${e.who}?\n“${e.s.replace(/\b\d{3,4}\b/,'____')}”`),o:eqOpts(e.y,0,0,r),a:ekYr(e.y),go:{k:'p',n:e.pn,y:e.y},x:`${e.who}: ${e.s}`});
+ for(const e of P.pe)Q.push({t:'pe',q:e.k==='b'?ekT(`${e.p.n.tr} hangi yıl doğdu?`,`In which year was ${e.p.n.en} born?`):ekT(`${e.p.n.tr} hangi yıl öldü?`,`In which year did ${e.p.n.en} die?`),o:eqOpts(e.y,0,0,r),a:ekYr(e.y),go:{k:'p',p:e.p,y:e.y},x:`${e.p.n[L]}: ${life(e.p)}`});
+ const others=P.ru.map(x=>x.who);
+ for(const e of P.ru){const op=egShuf([...new Set(others.filter(w=>w!==e.who))],r).slice(0,3);if(op.length<3)continue;
+  Q.push({t:'ru',q:ekT(`${ekYr(e.y)} yılında ${ekName(e.n)} devletinin başında kim vardı?`,`Who led ${ekName(e.n)} in ${ekYr(e.y)}?`),o:egShuf([e.who,...op],r),a:e.who,go:{k:'c',n:e.n,y:e.y},x:`${e.who}: ${ekYr(e.a)} – ${ekYr(e.b)}`})}
+ // türleri dengele: her türden sırayla çek
+ const g={};for(const q of Q)(g[q.t]??=[]).push(q);for(const k in g)g[k]=egShuf(g[k],r);
+ const out=[];while(out.length<N&&Object.values(g).some(a=>a.length))for(const k of Object.keys(g)){const q=g[k].shift();if(q&&out.length<N)out.push(q)}
+ return {all:Q.length,Q:egShuf(out,r)}}
+async function eqStart(Y,h,N){ekPanel(ekT('Dönem sınavı','Period quiz'),'',`<p class="ekp">…</p>`);const P=await eqPool(Y,h),B=eqBuild(P,Y,50);if(!$('zir'))return;
+ qz={Q:B.Q.slice(0,N),i:0,s:0};if(qz.Q.length<N)qz.Q=B.Q;ekQ()}
+ekQuiz=async function(h){h=typeof h==='number'?h:5;const Y=year;ekPanel(ekT('Dönem sınavı','Period quiz'),`${ekYr(Y-h)} – ${ekYr(Y+h)}`,`<p class="ekp">…</p>`);
+ let P=await eqPool(Y,h),B=eqBuild(P,Y,50);while(B.Q.length<10&&h<25){h+=5;P=await eqPool(Y,h);B=eqBuild(P,Y,50)}
+ if(!$('zir'))return;const avail=B.all,b=document.querySelector('#zir .ekb');
+ if(B.Q.length<4){b.innerHTML=`<p class="ekp">${ekT('Bu dönem için yeterli soru çıkarılamadı. Başka bir yıl seç.','Not enough questions for this period. Pick another year.')}</p>`;return}
+ const sizes=[10,25,50].filter(n=>n<=B.Q.length);if(!sizes.length||sizes[sizes.length-1]<B.Q.length&&B.Q.length<50)sizes.push(Math.min(50,B.Q.length));
+ document.querySelector('#zir .zhead span').textContent=`${ekYr(Y-h)} – ${ekYr(Y+h)}`;
+ b.innerHTML=`<p class="ekp">${ekT(`${ekYr(Y-h)} – ${ekYr(Y+h)} dönemi için atlas içeriğinden ${avail} soru hazırlanabiliyor. Kaç soru çözmek istersin?`,`${avail} questions can be made from the atlas content for ${ekYr(Y-h)} – ${ekYr(Y+h)}. How many would you like?`)}</p><p class="ekfoot">${sizes.map((n,i)=>`<button class="ekbtn${i===0?' pri':''}" data-n="${n}"><span>${n} ${ekT('soru','questions')}</span></button>`).join('')}</p><p class="ekn">${ekT('Yılı değiştirip yeni bir dönem seçebilirsin.','Change the year to pick another period.')}</p>`;
+ b.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{const n=+x.dataset.n;qz={Q:B.Q.slice(0,n),i:0,s:0};ekQ()})};
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
