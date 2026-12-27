@@ -376,7 +376,7 @@ function drawGeo(c){
  portoBack(c,px);c.fillStyle=C.land;c.fill(lp,'evenodd');
  if(snap){c.save();c.clip(lp,'evenodd');c.lineJoin='round';
   for(const f of snap){if(!f.n)continue;const col=colorOf(f),ci=+C.ci||0,soft=f.bg||diffuse(f.n);c.globalAlpha=f.bg?.32:soft?.45:f.pt?.7:.95;c.fillStyle=col[ci];c.fill(f.path,'evenodd');
-   c.globalAlpha=soft?.4:.9;c.strokeStyle=col[ci?0:2];c.lineWidth=px*(f.prec>1?1.2:.8);c.setLineDash(f.prec>1?[]:[4*px,3*px]);c.stroke(f.path);c.globalAlpha=1}
+   c.globalAlpha=soft?.4:.9;c.strokeStyle=(ci&&col[3])||col[ci?0:2];c.lineWidth=px*(f.prec>1?1.2:.8);c.setLineDash(f.prec>1?[]:[4*px,3*px]);c.stroke(f.path);c.globalAlpha=1}
   c.setLineDash([]);c.restore()}
  if(geo){c.fillStyle=C.sea;c.fill(geo.lakePath);
   if(view.k>1.6){c.strokeStyle=C.river;c.lineWidth=px*(view.k<10?.9/dpr:Math.min(2.2,.6+view.k/20));c.stroke(geo.riverPath)}}
@@ -523,7 +523,9 @@ const _sf={};
 function soften(hex,ks,kl){const key=hex+ks+kl;if(_sf[key])return _sf[key];const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,sat=0;const l=(mx+mn)/2,d=mx-mn;
  if(d){sat=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
  return _sf[key]=`hsl(${Math.round(h)} ${Math.round(sat*100*ks)}% ${Math.round(Math.min(92,(l*100)*kl+(100-l*100)*(1-kl)*0+0))}%)`}
-function colorOf(f){if(porto())return portoCol(f);const hit=COL[f.s||f.n]||COL[f.n];if(hit)return[soften(hit[0],.42,.97),soften(hit[1],.5,1),soften(hit[2],.5,1)];const h=hue(f.s||f.n);return[`hsl(${h} 26% 78%)`,`hsl(${h} 28% 36%)`,`hsl(${h} 42% 36%)`]}
+function dkPastel(hex,ks,L){const key='dp'+hex+ks+L;if(_sf[key])return _sf[key];const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
+ return _sf[key]=`hsl(${Math.round(h)} ${Math.round(Math.min(s,.9)*100*ks)}% ${Math.round(L*100)}%)`}
+function colorOf(f){if(porto())return portoCol(f);const hit=COL[f.s||f.n]||COL[f.n];if(hit)return[soften(hit[0],.42,.97),dkPastel(hit[0],.55,.5),soften(hit[2],.5,1),dkPastel(hit[0],.4,.66)];const h=hue(f.s||f.n);return[`hsl(${h} 26% 78%)`,`hsl(${h} 28% 50%)`,`hsl(${h} 42% 36%)`,`hsl(${h} 22% 64%)`]}
 
 // ---- döneme göre bayraklar (yalnızca kartlarda)
 const FLAG_ROWS=6;
@@ -1113,7 +1115,7 @@ const ABOUT={
 
 // ---- sakin pastel devlet renkleri, ince italik ansiklopedi yazısı, yuvarlak çerçeveli simgeler
 const PASTEL=['#CBD5B2','#E5C3B4','#BFCDD0','#EBD8A3','#D2C8DA','#E2BE9F'];
-const PASTEL_N=['#5F6B49','#7D5A49','#4B6068','#7E693A','#675C75','#7B5A41'];
+const PASTEL_N=['#728266','#957470','#62798A','#948560','#7E7490','#8D6F5A'];
 const pal=()=>isDark()?PASTEL_N:PASTEL;
 const PASTEL_D=['#8E9C6C','#B98A74','#7E9AA1','#B99A4B','#8F83A0','#B58662'];
 const MAPF='"EB Garamond",Georgia,"Times New Roman",serif';
