@@ -2847,7 +2847,6 @@ function bdCard(v,r){const W0=1080,H0=1350,cv=document.createElement('canvas');c
  // logo
  g.save();g.translate(X+26,104);g.strokeStyle=ac;g.lineWidth=3;g.beginPath();g.arc(0,0,24,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.ellipse(0,0,10,24,0,0,7);g.stroke();g.beginPath();g.moveTo(-24,0);g.lineTo(24,0);g.stroke();g.beginPath();g.ellipse(0,0,24,9,0,0,7);g.stroke();g.restore();
  g.fillStyle=fg;g.font=`700 30px ${BF}`;g.letterSpacing='7px';g.fillText('CANLI ATLAS',X+68,115);g.letterSpacing='0px';
- g.textAlign='right';g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText(t('Tarihi haritada gez','Explore history on the map'),W0-X,114);g.textAlign='left';
  // başlık ve tarih
  g.fillStyle=ac;g.font=`700 26px ${BF}`;g.letterSpacing='6px';g.fillText(t('SENİN DOĞUM GÜNÜN','YOUR BIRTHDAY'),X,215);g.letterSpacing='0px';
  g.fillStyle=fg;g.font=`500 170px ${HF}`;g.fillText(String(v.y),X-6,372);
