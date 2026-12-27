@@ -1555,6 +1555,17 @@ function updWpop(y){const el=$('wpop');if(!el)return;const show=D=>{const p=atYe
 // bugün hâlâ duran kalıntılar ve yaşayan kentler: bitiş yılından sonra da haritada kalır (kalıntı olarak soluk)
 (()=>{const RUINS=new Set(['Göbekli Tepe','Çatalhöyük','Karahan Tepe','Eridu','Uruk','Ur','Hierakonpolis and Thebes','Memphis','Troy','Mohenjo-daro','Harappa','Ebla and Mari','Palace of Knossos','Babylon','Hattusa','Mycenae','Yinxu (Anyang)','Chavín de Huántar','Gordion','Tushpa (Van Fortress)','Nineveh','Persepolis','Sardis and the Royal Road','Teotihuacan','Tikal','Nalanda','Palenque','Chichén Itzá','Great Zimbabwe','Cahokia mounds','Moai of Rapa Nui','Maragha observatory','Tenochtitlan','Ulugh Beg Observatory']),LIVE=new Set(['Jericho']);
  for(const t of SITE){if(t.k==='x'||t.b>=NOW)continue;const n=t.n.en;if(LIVE.has(n))t.b=NOW;else if(RUINS.has(n)){t.ruin=t.b;t.b=NOW}}})();
+
+/* yatay kaydırıcılar: fare tekerleği + sürükleme + aktif sekmeyi görünür tut */
+(function(){const SEL='.ztabs,.tabs,.ptabs,#legend';let d=null;
+ const host=e=>e.target.closest&&e.target.closest(SEL);
+ document.addEventListener('wheel',e=>{const h=host(e);if(!h||h.scrollWidth<=h.clientWidth+2)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){h.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+ document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const h=host(e);if(!h||h.scrollWidth<=h.clientWidth+2)return;d={h,x:e.clientX,l:h.scrollLeft,m:false}});
+ addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x;if(!d.m&&Math.abs(dx)>5){d.m=true;d.h.style.cursor='grabbing'}if(d.m)d.h.scrollLeft=d.l-dx});
+ addEventListener('pointerup',()=>{if(!d)return;const h=d.h,m=d.m;d=null;h.style.cursor='';if(m){const stop=ev=>{ev.stopPropagation();ev.preventDefault()};h.addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>h.removeEventListener('click',stop,true),0)}});
+ const keep=()=>document.querySelectorAll(SEL).forEach(h=>{const a=h.querySelector('.on,[aria-selected=true]');if(a&&h.scrollWidth>h.clientWidth){const r=a.getBoundingClientRect(),q=h.getBoundingClientRect();if(r.left<q.left+8||r.right>q.right-8)h.scrollTo({left:h.scrollLeft+(r.left-q.left)-q.width/2+r.width/2,behavior:'smooth'})}});
+ document.addEventListener('click',()=>setTimeout(keep,60));
+})();
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];

@@ -350,7 +350,7 @@ li.ys button.link+.ysd,li.ys b+.ysd{display:block;margin:1px 0 0}
 @media(max-width:520px){.zbox{border-radius:0;height:100dvh}}
 .zhead{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 16px 6px}.zhead b{display:block;font:500 22px var(--head);color:var(--fg)}.zhead span{font-size:12.5px;color:var(--mute)}
 .zhead button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);display:grid;place-items:center}
-.ztabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;scrollbar-width:none}.ztabs::-webkit-scrollbar{display:none}
+.ztabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x}@media(min-width:700px){.ztabs{flex-wrap:wrap;overflow:visible}}.tabs,.ptabs,#legend{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.tabs button,.ptabs button{user-select:none}.ztabs::-webkit-scrollbar{display:none}
 .ztabs button{flex:none;font:500 12.5px var(--body);padding:6px 12px;border-radius:15px;border:1px solid var(--line);background:transparent;color:var(--mute)}.ztabs button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
 .ztrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}.ztrack::-webkit-scrollbar{display:none}
 .zc{flex:0 0 100%;scroll-snap-align:center;box-sizing:border-box;padding:10px 22px 16px;overflow-y:auto}
