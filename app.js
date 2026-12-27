@@ -1203,7 +1203,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
   [tr?'Coğrafya':'Geography',`${a('https://www.naturalearthdata.com','Natural Earth')} (${tr?'kamu malı':'public domain'})`],
   [tr?'Portre görselleri':'Portrait images',`Wikimedia Commons (${tr?'kamu malı, CC0 veya atıf gerektiren açık lisanslar; her kişinin kartında dosya bağlantısı ve kaynak kredisi verilir':'public domain, CC0 or open licences that require credit; each person’s card links to the file and gives the credit'})`],
   [tr?'Olay sıralaması':'Event ranking',`Wikidata (CC0): ${tr?'İngilizce Vikipedi maddesinin kaç dilde bulunduğu sayısı; yalnızca sıralama için kullanılır':'number of languages an English Wikipedia article exists in; used only for ordering'}`],
-  [tr?'Emoji ve simgeler':'Emoji and icons',`${a('https://github.com/microsoft/fluentui-emoji','Fluent Emoji')} (MIT, © Microsoft), ${a('https://github.com/phosphor-icons/core','Phosphor Icons')} (MIT). ${tr?'Bayrakların kaynakları ve lisansları “Lisans metinleri” altındadır':'Flag sources and licences are listed under “Licence texts”'}`],
+  [tr?'Emoji ve simgeler':'Emoji and icons',`${a('https://github.com/microsoft/fluentui-emoji','Fluent Emoji')} (MIT, © Microsoft), ${a('https://github.com/phosphor-icons/core','Phosphor Icons')} (MIT)`],
   [tr?'Yazı tipleri':'Fonts','Inter, Fraunces, EB Garamond (SIL Open Font License)']];
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
  fill(t.about,'',`<div class="ab"><div class="abBrand"><strong>${A.name}</strong><span>${A.tag}</span></div>
@@ -1213,7 +1213,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
  <div class="abList">
  ${sec('how',A.howH,HOWTO[L])}
  ${sec('method',A.methodH,`<p>${t.note} ${t.approxPlace}</p><p>${t.flagNote}</p>`)}
- ${sec('sources',t.sources,`<p>${A.srcIntro}</p><dl class="abSrc">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><details data-k="lic"><summary>${t.licences}</summary><pre class="lic" id="licText"></pre></details>`)}
+ ${sec('sources',t.sources,`<p>${A.srcIntro}</p><dl class="abSrc">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="licLinks">${tr?'Lisans dosyaları':'Licence files'}: ${[['emoji','Emoji'],['icons',tr?'Simgeler':'Icons'],['flags',tr?'Bayraklar':'Flags'],['fonts',tr?'Yazı tipleri':'Fonts']].map(([f,n])=>`<a href="LICENSE-${f}.txt" target="_blank" rel="noopener">${n}</a>`).join(' · ')}</p>`)}
  ${sec('owner',A.ownerH,`<p><b>${t.dev}: Tolga Tunahan</b><br>© 2026 Tolga Tunahan. ${t.rights}</p><p>${t.third}</p>
  <p id="abMail" hidden>${t.contact}<br><span class="fbTo"></span></p><div class="chips"><button data-fb="err">${FB[L].types.err}</button><button data-fb="oth">${FB[L].title}</button></div>`)}
  </div></div>`);
