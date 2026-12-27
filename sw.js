@@ -1,5 +1,5 @@
 // Canlı Atlas: önce ağ, çevrimdışıysa önbellek. Veri dosyaları uygulamanın kendi önbelleğinde (za-data) durur.
-const V='ca-shell-2';
+const V='ca-shell-3';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('ca-shell-')&&k!==V)await caches.delete(k);await self.clients.claim()})())});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
