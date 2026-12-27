@@ -2980,7 +2980,7 @@ function frPickerHTML(){const e=frEarned(),cur=frCur(),have=e.length,tl=L==='tr'
 
 // ---- hesap: Supabase (GoTrue + PostgREST) istemcisi, bağımlılıksız. Ayarlar config.js'ten gelir.
 // Rol ve plan yalnızca sunucudan okunur (rpc/my_access); istemci kendi rolünü belirleyemez.
-const ACFG=Object.assign({url:'',key:'',demo:false,gating:false,freeYears:[1453],freeFeatures:[],redirect:'',consent:true,privacyUrl:'',termsUrl:''},window.ATLAS_CFG||{});
+const ACFG=Object.assign({url:'',key:'',demo:false,gating:false,freeYears:[1453],freeFeatures:[],turnstile:'',redirect:'',consent:true,privacyUrl:'',termsUrl:''},window.ATLAS_CFG||{});
 class AErr extends Error{constructor(code,msg,status){super(msg||code);this.code=code;this.status=status||0}}
 const Auth=(()=>{
  const SK='za2_sess',PK='za2_pkce',AK='za2_acc',DK='za2_demo';
@@ -3002,6 +3002,7 @@ const Auth=(()=>{
  // ---------- Supabase
  const sb={
   async call(path,o={}){
+   if(ACFG.turnstile&&o.body&&/^\/auth\/v1\/(signup|recover|otp|resend|token\?grant_type=password)/.test(path)){o=Object.assign({},o,{body:Object.assign({},o.body,{gotrue_meta_security:{captcha_token:capTake()}})})}
    let r;try{r=await fetch(ACFG.url.replace(/\/$/,'')+path,{method:o.method||'GET',headers:Object.assign({apikey:ACFG.key,'Content-Type':'application/json'},o.token?{Authorization:'Bearer '+o.token}:{}),body:o.body!==undefined?JSON.stringify(o.body):undefined})}catch(e){throw new AErr('network')}
    let j=null;try{j=await r.json()}catch(e){}
    if(!r.ok)throw new AErr(errCode(j,r.status),j&&(j.msg||j.message||j.error_description),r.status);
@@ -3052,6 +3053,7 @@ const Auth=(()=>{
   async del(t){const d=dm.db(),u=dm.by(t);if(!u)throw new AErr('forbidden');delete d.users[u.email];dm.put(d)},
   async adm(t,fn,b){const d=dm.db(),me=dm.by(t);if(!me||!['owner','admin'].includes(me.role))throw new AErr('forbidden');const u=b&&b.p_email&&d.users[b.p_email.toLowerCase()];
    if(fn==='admin_notifications_list')return d.notes||[];
+   if(fn==='admin_monitoring')return {days:7,errors:[],errors_total:0,views:[],top:[]};
    if(fn==='admin_notifications_read'){(d.notes||[]).forEach(n=>n.read_at=n.read_at||new Date().toISOString());dm.put(d);return null}
    const live=x=>x.plan==='pro'&&(!x.until||Date.parse(x.until)>Date.now()),all=Object.values(d.users),lg=(act,t,det)=>{(d.audit=d.audit||[]).unshift({action:act,at:new Date().toISOString(),actor:me.email,target:t,detail:det||null});d.audit=d.audit.slice(0,100)},full=x=>({email:x.email,name:x.name,role:x.role,provider:x.prov||'email',created:x.created,confirmed:true,banned:!!x.banned,last_seen:x.seen||x.created,pro:live(x),plan:live(x)||x.role!=='user'?'pro':'free',until:x.until,grants:[],payments:[]});
    if(fn==='admin_stats')return {users:all.length,verified:all.length,pro:all.filter(live).length,admins:all.filter(x=>x.role!=='user').length,new7:all.filter(x=>Date.now()-Date.parse(x.created)<7*864e5).length,active7:all.length,expiring7:all.filter(x=>live(x)&&x.until&&Date.parse(x.until)-Date.now()<7*864e5).length,banned:all.filter(x=>x.banned).length};
@@ -3130,6 +3132,7 @@ const Auth=(()=>{
    setPlan:async(email,plan,days)=>P.adm(await tok(),'admin_set_plan',{p_email:email,p_plan:plan,p_days:days||null}),
    setRole:async(email,role)=>P.adm(await tok(),'admin_set_role',{p_email:email,p_role:role}),
    stats:async()=>P.adm(await tok(),'admin_stats',{}),
+   monitor:async()=>P.adm(await tok(),'admin_monitoring',{p_days:7}),
    notes:async()=>P.adm(await tok(),'admin_notifications_list',{}),
    notesRead:async()=>P.adm(await tok(),'admin_notifications_read',{}),
    list:async(q,f,off,lim)=>P.adm(await tok(),'admin_list_users',{p_q:q||null,p_filter:f||'all',p_limit:lim||20,p_offset:off||0}),
@@ -3154,7 +3157,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  until:d=>`PRO bitiş tarihi: ${d}`,loading:'Hesap bilgisi alınıyor…',
  adm:'Yönetim',admStats:(u,p)=>`${u} kullanıcı, ${p} PRO`,statU:'Kullanıcı',statP:'PRO',admFind:'Kullanıcı e-postası',find:'Bul',days:'PRO süresi (gün; boş = süresiz)',grant:'PRO ver',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',
  role:{user:'Kullanıcı',admin:'Yönetici',owner:'Sahip'},done:'Yapıldı.',created:'Kayıt',resend:'Doğrulama e-postasını yeniden gönder',resent:'Doğrulama e-postası yeniden gönderildi.',verifyH:'E-postanı doğrula',verifyTo:e=>`${e} adresine bir doğrulama bağlantısı gönderdik.`,verifySteps:['E-postandaki bağlantıya dokun.','Gelmediyse istenmeyen (spam) klasörüne bak.','Doğruladıktan sonra buraya dönüp giriş yap.'],toSignIn:'Giriş yap',show:'Göster',hide:'Gizle',strength:['Çok zayıf','Zayıf','Orta','Güçlü','Çok güçlü'],pwHint:'En az 8 karakter; harf, rakam ve simge karıştır.',noOauth:'Google ve Apple ile giriş şu an kapalı; e-postayla devam edebilirsin.',rPlan:'Üyelik',rAccess:'Erişim',rEnds:'PRO bitişi',rJoined:'Üye olma',rEmail:'E-posta',forever:'Süresiz',secH:'Güvenlik',dangerH:'Tehlikeli bölge',statF:'Ücretsiz',quick:'Hızlı süre',d30:'30 gün',d90:'90 gün',d365:'1 yıl',dInf:'Süresiz',admHint:'Kullanıcıyı e-postayla bul; PRO süresi ver veya kaldır.',
- e:{mail_down:'E-posta servisi şu an çalışmıyor. Yukarıdaki şifre ile onay yöntemini kullan.',reauth_required:'Silmek için e-posta onayı gerekli ya da süresi doldu. Onay e-postasını yeniden iste.',invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
+ e:{captcha_failed:'Doğrulama tamamlanamadı. Kutuyu işaretleyip tekrar dene.',mail_down:'E-posta servisi şu an çalışmıyor. Yukarıdaki şifre ile onay yöntemini kullan.',reauth_required:'Silmek için e-posta onayı gerekli ya da süresi doldu. Onay e-postasını yeniden iste.',invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
   weak_password:'Şifre çok zayıf; en az 8 karakter kullan.',short:'Şifre en az 8 karakter olmalı.',mismatch:'Şifreler aynı değil.',bad_email:'Geçerli bir e-posta yaz.',need_consent:'Devam etmek için kutuyu işaretle.',
   over_request_rate_limit:'Çok fazla deneme yapıldı; biraz bekleyip yeniden dene.',over_email_send_rate_limit:'Kısa sürede çok fazla e-posta istendi; biraz bekle.',signup_disabled:'Yeni hesap açma şu an kapalı.',same_password:'Yeni şifre eskisiyle aynı olamaz.',
   otp_expired:'Bağlantının süresi dolmuş; yenisini iste.',network:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',forbidden:'Bu işlem için yetkin yok.',not_found:'Bu e-posta ile kayıtlı kullanıcı bulunamadı.',provider_disabled:'Bu giriş yöntemi henüz etkin değil.',last_owner:'Sahip hesabı uygulamadan silinemez.',generic:'İşlem tamamlanamadı; biraz sonra yeniden dene.'}},
@@ -3173,14 +3176,14 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  until:d=>`PRO ends on ${d}`,loading:'Loading account…',
  adm:'Management',admStats:(u,p)=>`${u} users, ${p} PRO`,statU:'Users',statP:'PRO',admFind:'User email',find:'Find',days:'PRO length (days; empty = no end)',grant:'Grant PRO',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',
  role:{user:'User',admin:'Admin',owner:'Owner'},done:'Done.',created:'Joined',resend:'Resend verification email',resent:'Verification email sent again.',verifyH:'Verify your email',verifyTo:e=>`We sent a verification link to ${e}.`,verifySteps:['Tap the link in the email.','If it is missing, check your spam folder.','After verifying, come back here and sign in.'],toSignIn:'Sign in',show:'Show',hide:'Hide',strength:['Very weak','Weak','Fair','Strong','Very strong'],pwHint:'At least 8 characters; mix letters, numbers and symbols.',noOauth:'Google and Apple sign-in are not available right now; continue with email.',rPlan:'Membership',rAccess:'Access',rEnds:'PRO ends',rJoined:'Member since',rEmail:'Email',forever:'No end',secH:'Security',dangerH:'Danger zone',statF:'Free',quick:'Quick length',d30:'30 days',d90:'90 days',d365:'1 year',dInf:'No end',admHint:'Find a user by email; grant or remove PRO.',
- e:{mail_down:'The email service is unavailable right now. Use the password confirmation above.',reauth_required:'Email confirmation is required or has expired. Request a new confirmation email.',invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
+ e:{captcha_failed:'Verification failed. Tick the box and try again.',mail_down:'The email service is unavailable right now. Use the password confirmation above.',reauth_required:'Email confirmation is required or has expired. Request a new confirmation email.',invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
   over_request_rate_limit:'Too many attempts; wait a little and try again.',over_email_send_rate_limit:'Too many emails requested in a short time; wait a little.',signup_disabled:'New sign-ups are closed right now.',same_password:'The new password cannot be the same as the old one.',
   otp_expired:'The link has expired; request a new one.',network:'Could not connect. Check your internet and try again.',forbidden:'You do not have permission for this.',not_found:'No user found with this email.',provider_disabled:'This sign-in method is not enabled yet.',last_owner:'The owner account cannot be deleted from the app.',generic:'Could not complete that; try again in a moment.'}}};
 const AV={pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
-const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',
+const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
  sUsers:'Kullanıcı',sPro:'PRO',sFree:'Ücretsiz',sAdm:'Yönetici',sNew:'Son 7 gün yeni',sAct:'Son 7 gün aktif',sExp:'7 günde bitecek PRO',sUnv:'Doğrulanmamış',sBan:'Askıda',
  search:'E-posta veya ad ara',fAll:'Hepsi',fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
  joined:'Kayıt',seen:'Son görülme',never:'—',prov:'Giriş yöntemi',access:'Erişim',until:'PRO bitişi',forever:'Süresiz',verified:'E-posta',yes:'Doğrulandı',no:'Doğrulanmadı',
@@ -3188,7 +3191,7 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',cancel:'Vazgeç',banned:'Askıda',
  lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',unban:'Askıyı kaldırdı'},
  badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
- en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',
+ en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
  sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO ending in 7 days',sUnv:'Unverified',sBan:'Suspended',
  search:'Search email or name',fAll:'All',fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
  joined:'Joined',seen:'Last seen',never:'—',prov:'Sign-in method',access:'Access',until:'PRO ends',forever:'No end',verified:'Email',yes:'Verified',no:'Not verified',
@@ -3212,7 +3215,7 @@ function framePicker(){return frPickerHTML()}
 
 const ago=d=>{if(!d)return AP[L].never;const m=Math.max(0,(Date.now()-Date.parse(d))/6e4);if(m<2)return L==='tr'?'şimdi':'now';if(m<60)return Math.round(m)+(L==='tr'?' dk önce':' min ago');if(m<1440)return Math.round(m/60)+(L==='tr'?' sa önce':' h ago');if(m<43200)return Math.round(m/1440)+(L==='tr'?' gün önce':' d ago');return new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')};
 function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'):'—',tab=AV.pt||'ov',st=AV.stats;
- const tabs=[['ov',p.tOv],['us',p.tUs],['lg',p.tLg]].map(([k,l])=>`<button type="button" role="tab" data-ac="pt:${k}" aria-selected="${tab===k}">${l}</button>`).join('');
+ const tabs=[['ov',p.tOv],['us',p.tUs],['lg',p.tLg],['mo',p.tMo]].map(([k,l])=>`<button type="button" role="tab" data-ac="pt:${k}" aria-selected="${tab===k}">${l}</button>`).join('');
  let b='';
  if(tab==='ov'){const n=(v)=>st?v:'–',tiles=[[st&&st.users,p.sUsers],[st&&st.pro,p.sPro],[st&&Math.max(0,st.users-st.pro-(st.admins||0)),p.sFree],[st&&st.admins,p.sAdm],[st&&st.new7,p.sNew],[st&&st.active7,p.sAct],[st&&st.expiring7,p.sExp],[st&&(st.users-st.verified),p.sUnv],[st&&st.banned,p.sBan]];
   b=`<div class="acTiles">${tiles.map(([v,l])=>`<div><b>${st?(v??0):'–'}</b><span>${l}</span></div>`).join('')}</div>
@@ -3221,6 +3224,10 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
   b=`<form data-sub="usq" class="acFind" novalidate><input id="ac_pq" name="pq" type="search" placeholder="${esc(p.search)}" aria-label="${esc(p.search)}" value="${esc(AV.pq||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit" data-ac="usq" class="prim">${a.find}</button></form>
   <div class="acChips" role="group">${fl.map(([k,l])=>`<button type="button" data-ac="pf:${k}" aria-pressed="${(AV.pf||'all')===k}">${l}</button>`).join('')}</div>
   ${ls?`<p class="note">${p.total(ls.total)}</p><ul class="acUL">${ls.rows.map(r=>{const t=tierOf(r),open=AV.open===r.email;return `<li class="${open?'open':''}${r.banned?' ban':''}"><button type="button" class="acUR" data-ac="ur:${esc(r.email)}" aria-expanded="${open}">${avatar(r.name||r.email,t,38)}<span class="acUW"><b>${esc(r.name?tcase(r.name):r.email)}</b><span>${esc(r.name?r.email:'')}</span></span><span class="acUB" data-t="${r.banned?'ban':t}">${esc(r.banned?p.banned:p.badge[t])}</span></button>${open?userDetail(r):''}</li>`}).join('')}</ul>${ls.rows.length<ls.total?`<div class="row2"><button type="button" data-ac="more">${p.more}</button></div>`:''}${ls.rows.length?'':`<p class="note">${p.none}</p>`}`:`<p class="note">…</p>`}`}
+ else if(tab==='mo'){const m=AV.mon,kk={view:p.moViews,dev:p.moDev,lang:p.moLang,feat:p.moFeat};
+  b=m?`<div class="acTiles"><div><b>${m.errors_total||0}</b><span>${p.moErr}</span></div><div><b>${(m.views||[]).reduce((s,x)=>s+x.n,0)}</b><span>${p.moViews}</span></div></div>
+  <h4 class="acH4">${p.moTop}</h4>${(m.top||[]).length?`<ul class="acLog">${m.top.map(x=>`<li><b>${esc(kk[x.kind]||x.kind)}</b> ${esc(x.k)}<em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
+  <h4 class="acH4">${p.moErrH}</h4>${(m.errors||[]).length?`<ul class="acLog acErr">${m.errors.map(x=>`<li><b>${esc(x.msg)}</b><span>${esc(x.src||'')}${x.line?':'+x.line:''} · ${x.n}×</span><em>${ago(x.last_at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNone}</p>`}`:`<p class="note">…</p>`}
  else{const lg=AV.audit;b=lg?(lg.length?`<ul class="acLog">${lg.map(x=>`<li><b>${esc(x.actor||'?')}</b> ${esc((p.act[x.action]||x.action))} <b>${esc(x.target||'')}</b>${x.detail&&x.detail.days?` · ${x.detail.days} ${p.d}`:''}<em>${ago(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.lgEmpty}</p>`):`<p class="note">…</p>`}
  return `<details class="acSec acOwn" data-k="adm" ${AV.sec&&AV.sec.adm===false?'':'open'}><summary>${p.panel} <span class="acOnly">${ico('crown')}${p.own}</span></summary><div class="acTabs" role="tablist">${tabs}</div>${b}</details>`}
 function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV.det:null,dl=d=>d?new Date(d).toLocaleString(L==='tr'?'tr-TR':'en-GB',{dateStyle:'medium',timeStyle:'short'}):'—',t=tierOf(r),me=r.role==='owner';
@@ -3252,11 +3259,11 @@ function acctDraw(){
   if(AV.view==='recovery'&&u)h+=`<h3>${a.resetTitle}</h3><p class="note">${a.resetHint}</p><form data-sub="recovery" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('recovery',a.savePw)}</div></form>${msgs}`;
   else if(!u){
    if(AV.view==='verify')h+=`<h3>${a.verifyH}</h3><p>${a.verifyTo(`<b>${esc(AV.verifyEmail||'')}</b>`)}</p><ol class="acSteps">${a.verifySteps.map(x=>`<li>${x}</li>`).join('')}</ol>${msgs}<div class="row2 col">${btn('resend',a.resend,'big')}${btn('toSignIn',a.toSignIn,'big prim')}</div>`;
-   else if(AV.view==='forgot')h+=`<h3>${a.forgot}</h3><form data-sub="forgot" novalidate>${fld('email',a.email,'email',AV.email,'email')}<div class="row2">${sub('forgot',a.send)}${btn('back',a.back)}</div></form>${msgs}`;
+   else if(AV.view==='forgot')h+=`<h3>${a.forgot}</h3><form data-sub="forgot" novalidate>${fld('email',a.email,'email',AV.email,'email')}${ACFG.turnstile?'<div id="ac_ts" class="acTs"></div>':''}<div class="row2">${sub('forgot',a.send)}${btn('back',a.back)}</div></form>${msgs}`;
    else{const up=AV.tab==='up';
     h+=`<p class="note">${a.intro}</p><div class="chips" role="tablist">${btn('tab:in',a.tIn).replace('<button','<button role="tab" aria-pressed="'+!up+'"')}${btn('tab:up',a.tUp).replace('<button','<button role="tab" aria-pressed="'+up+'"')}</div>
     <form data-sub="${up?'up':'in'}" method="post" action="about:blank" target="pwFrame" novalidate>${up?fld('name',a.name,'text',AV.name,'name'):''}${fld('email',a.email,'email',AV.email,'username')}${pwf('acPw',a.pw,up?'new-password':'current-password',up)}${up?pwf('acPw2',a.pw2,'new-password',false)+consent:`<label class="rmRow"><input type="checkbox" id="acRm" ${localStorage.getItem('za2_rm')!=='0'?'checked':''}> ${a.remember}</label>`}
-    <div class="row2">${sub(up?'up':'in',up?a.make:a.go,'prim big')}</div></form>${msgs}
+    ${ACFG.turnstile?'<div id="ac_ts" class="acTs"></div>':''}<div class="row2">${sub(up?'up':'in',up?a.make:a.go,'prim big')}</div></form>${msgs}
     ${AV.unconf&&!up?`<div class="row2">${btn('resend',a.resend,'inl')}</div>`:''}${up?'':`<p class="fbLink">${btn('toForgot',a.forgot,'inl')}</p>`}
     ${(Auth.ext.google||Auth.ext.apple)?`<p class="note orl">${a.or}</p><div class="row2 col">${Auth.ext.google?btn('oauth:google',a.google,'big'):''}${Auth.ext.apple?btn('oauth:apple',a.apple,'big'):''}</div>`:''}`}}
   else{
@@ -3287,7 +3294,7 @@ function acctDraw(){
  if(!box._tg){box._tg=1;box.addEventListener('toggle',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(k){AV.sec=AV.sec||{};AV.sec[k]=e.target.open}},true)}
  box.oninput=e=>{const n=e.target.name;if(n==='acPw'){const m=box.querySelector('#pwMeter');if(m){const v=e.target.value;let sc=0;if(v.length>=8)sc++;if(v.length>=12)sc++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))sc++;if(/\d/.test(v))sc++;if(/[^A-Za-z0-9]/.test(v))sc++;sc=v?Math.max(1,Math.min(4,sc-(v.length<8?1:0))):0;m.dataset.s=sc;m.querySelector('span').textContent=v?a.strength[sc]:a.pwHint}}if(n==='email'||n==='name'||n==='pq')AV[n]=e.target.value;else if(n==='days')AV.days=e.target.value};
  if(mode!=='off'&&u&&(t==='owner'||t==='admin')&&AV.notes===null){AV.notes=[];loadNotes()}
- if(mode!=='off'&&u&&t==='owner'){if(AV.pt==='us'&&!AV.list&&!AV.listBusy){AV.listBusy=1;Auth.admin.list(AV.pq,AV.pf,0).then(r=>{AV.list=r}).catch(()=>{AV.list={total:0,rows:[]}}).finally(()=>{AV.listBusy=0;if(cardKey==='acct')acctDraw()})}if(AV.pt==='lg'&&!AV.audit&&!AV.auditBusy){AV.auditBusy=1;Auth.admin.audit().then(r=>{AV.audit=Array.isArray(r)?r:[]}).catch(()=>{AV.audit=[]}).finally(()=>{AV.auditBusy=0;if(cardKey==='acct')acctDraw()})}}
+ if(mode!=='off'&&u&&t==='owner'){if(AV.pt==='us'&&!AV.list&&!AV.listBusy){AV.listBusy=1;Auth.admin.list(AV.pq,AV.pf,0).then(r=>{AV.list=r}).catch(()=>{AV.list={total:0,rows:[]}}).finally(()=>{AV.listBusy=0;if(cardKey==='acct')acctDraw()})}if(AV.pt==='mo'&&!AV.mon&&!AV.monBusy){AV.monBusy=1;Auth.admin.monitor().then(r=>{AV.mon=r||{}}).catch(()=>{AV.mon={errors:[],top:[],views:[],errors_total:0}}).finally(()=>{AV.monBusy=0;if(cardKey==='acct')acctDraw()})}if(AV.pt==='lg'&&!AV.audit&&!AV.auditBusy){AV.auditBusy=1;Auth.admin.audit().then(r=>{AV.audit=Array.isArray(r)?r:[]}).catch(()=>{AV.audit=[]}).finally(()=>{AV.auditBusy=0;if(cardKey==='acct')acctDraw()})}}
  if(mode!=='off'&&u&&(t==='owner'||t==='admin')&&AV.stats===null){AV.stats=false;Auth.admin.stats().then(s=>{AV.stats=s;if(cardKey==='acct')acctDraw()}).catch(()=>{AV.stats={users:0,pro:0}})}
 }
 async function acAct(act){
@@ -3301,7 +3308,7 @@ async function acAct(act){
  if(act==='back'){AV.view='main';AV.err='';AV.info='';return acctDraw()}
  if(act.startsWith('oauth:'))return run(()=>Auth.oauth(act.slice(6)));
  if(act==='notesRead')return run(async()=>{await Auth.admin.notesRead();AV.notes=(AV.notes||[]).map(n=>({...n,read_at:n.read_at||new Date().toISOString()}));acctBtn()});
- if(act==='out')return run(async()=>{await Auth.signOut();AV.stats=null;AV.found=null;AV.list=null;AV.audit=null;AV.open=null;AV.det=null;AV.pt='ov'});
+ if(act==='out')return run(async()=>{await Auth.signOut();AV.stats=null;AV.mon=null;AV.found=null;AV.list=null;AV.audit=null;AV.open=null;AV.det=null;AV.pt='ov'});
  if(act==='in')return run(async()=>{const e=email(),p=val('acPw');if(!p)throw 'invalid_credentials';try{localStorage.setItem('za2_rm',box.querySelector('#acRm')?.checked===false?'0':'1')}catch(_){}AV.unconf=false;const rm=box.querySelector('#acRm')?.checked!==false;try{await Auth.signIn(e,p);try{if(window.PasswordCredential&&navigator.credentials&&rm)await navigator.credentials.store(new PasswordCredential({id:e,password:p,name:e}))}catch(_){}}catch(x){if(x&&x.code==='email_not_confirmed'){AV.unconf=true;AV.verifyEmail=e}throw x}AV.view='main'});
  if(act.startsWith('eye:')){const el=box.querySelector('[name="'+act.slice(4)+'"]');if(el){const on=el.type==='password';el.type=on?'text':'password';const b=el.parentNode.querySelector('.pwEye');if(b){b.textContent=on?a.hide:a.show;b.setAttribute('aria-label',on?a.hide:a.show)}}return}
  if(act==='resend')return run(async()=>{const e=AV.verifyEmail||val('email').trim().toLowerCase();if(!acEmail(e))throw 'bad_email';await Auth.resend(e);AV.info=a.resent});
@@ -3323,7 +3330,7 @@ async function acAct(act){
  if(act.startsWith('fi:')){AV.sec=AV.sec||{};AV.sec.frame=true;const id=act.slice(3);AV.frSel=AV.frSel===id?null:id;return run(async()=>{})}
  if(act.startsWith('fx:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frExam(act.slice(3))})}
  if(act.startsWith('fr:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frSet(act.slice(3))})}
- if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;return acctDraw()}
+ if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;if(AV.pt==='mo')AV.mon=null;return acctDraw()}
  if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  const reload=async()=>{const n=Math.min(100,Math.max(20,(AV.list&&AV.list.rows.length)||20));AV.list=await Auth.admin.list(AV.pq,AV.pf,0,n);AV.stats=null;AV.audit=null};
@@ -3403,3 +3410,28 @@ setInterval(()=>{if(document.visibilityState==='visible'&&syCan()&&Date.now()-SY
 // giriş / hesap değişimi
 {let lastUid=null;Auth.sub(()=>{const u=Auth.user&&Auth.user.id||null;if(u&&u!==lastUid){lastUid=u;syRun()}if(!u)lastUid=null})}
 {const so=Auth.signOut.bind(Auth);Auth.signOut=async function(){try{clearTimeout(SY.timer);if(syCan()&&(SY.dirty||SY.timer)){SY.busy=false;await syRun()}}catch(e){}const r=await so();syWipe();try{localStorage.removeItem(SY.U)}catch(e){}try{egPinsLayout(true)}catch(e){}return r}}
+// İzleme: hata kaydı + çerezsiz anonim analitik (kendi Supabase'imiz) + isteğe bağlı Cloudflare Turnstile.
+// Çerez, kimlik, IP veya kişisel veri saklanmaz. Yalnızca günlük sayaçlar ve hata metni tutulur.
+const MON={err:0,seen:new Set(),feat:0,tick:0};
+function monHost(){return !!(ACFG.url&&ACFG.key&&!ACFG.demo&&/^https?:/.test(location.protocol)&&(window.__monForce||!/^(localhost|127\.|\[::1\])/.test(location.hostname)))}
+function monCall(fn,body){try{fetch(ACFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:true,headers:{apikey:ACFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}}
+function monTrack(kind,key){try{if(!monHost()||navigator.doNotTrack==='1')return;key=String(key||'').toLowerCase().replace(/[^a-z0-9_:-]/g,'').slice(0,32);if(!key)return;if(kind==='feat'&&++MON.feat>40)return;monCall('track',{p_kind:kind,p_key:key})}catch(e){}}
+function monErr(msg,src,line){try{if(!monHost())return;msg=String(msg||'').slice(0,400);src=String(src||'');
+  if(!msg||/ResizeObserver|^Script error\.?$|Non-Error promise rejection|extension:\/\/|Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg+' '+src))return;
+  const k=msg+'|'+src+'|'+line;if(MON.seen.has(k)||MON.err>=6)return;MON.seen.add(k);MON.err++;
+  monCall('log_client_error',{p_msg:msg,p_src:src.split('/').pop().slice(0,120),p_line:line|0,p_ua:navigator.userAgent.slice(0,160),p_url:location.origin+location.pathname})}catch(e){}}
+addEventListener('error',e=>{if(e.target&&e.target!==window)return;monErr(e.message,e.filename,e.lineno)});
+addEventListener('unhandledrejection',e=>{const r=e.reason;monErr('Promise: '+((r&&(r.message||r.code))||r),(r&&r.stack&&String(r.stack).split('\n')[1])||'',0)});
+addEventListener('load',()=>setTimeout(()=>{try{if(!monHost()||navigator.doNotTrack==='1'||sessionStorage.getItem('za2_mv'))return;sessionStorage.setItem('za2_mv','1');
+  monTrack('view','app');monTrack('dev',innerWidth<700?'mobile':'desktop');monTrack('lang',typeof L!=='undefined'?L:'tr');
+  if(matchMedia('(display-mode: standalone)').matches)monTrack('dev','installed')}catch(e){}},2500));
+document.addEventListener('click',e=>{try{const t=e.target.closest('#tools button,[data-ek],[data-ac^="fx:"]');if(!t)return;
+  monTrack('feat',t.dataset.ek?'ek_'+t.dataset.ek:t.dataset.ac?'frame_exam':t.id)}catch(_){}},true);
+try{const _su=Auth.signUp;Auth.signUp=async function(){const r=await _su.apply(this,arguments);monTrack('feat','signup');return r}}catch(e){}
+
+// ---- Cloudflare Turnstile (config.js içinde turnstile:'SITE_KEY' varsa açılır; boşsa hiçbir şey yapmaz)
+const CAP={tok:'',id:null,busy:false};
+function capLoad(){return new Promise(res=>{if(window.turnstile)return res();if(CAP.busy)return setTimeout(()=>capLoad().then(res),300);CAP.busy=true;const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=()=>{CAP.busy=false;res()};s.onerror=()=>{CAP.busy=false;res()};document.head.appendChild(s)})}
+function capScan(){if(!ACFG.turnstile)return;const el=document.getElementById('ac_ts');if(!el||el.dataset.done)return;el.dataset.done='1';capLoad().then(()=>{if(!window.turnstile||!document.contains(el))return;CAP.tok='';CAP.id=turnstile.render(el,{sitekey:ACFG.turnstile,theme:document.documentElement.dataset.theme==='dark'?'dark':'light',language:typeof L!=='undefined'&&L==='en'?'en':'tr',callback:t=>{CAP.tok=t},'expired-callback':()=>{CAP.tok=''},'error-callback':()=>{CAP.tok=''}})})}
+if(ACFG.turnstile){new MutationObserver(()=>{if(!MON.tick){MON.tick=1;requestAnimationFrame(()=>{MON.tick=0;capScan()})}}).observe(document.body,{childList:true,subtree:true})}
+function capTake(){const t=CAP.tok;CAP.tok='';try{if(window.turnstile&&CAP.id!=null)setTimeout(()=>{try{turnstile.reset(CAP.id)}catch(e){}},50)}catch(e){}return t}
