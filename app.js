@@ -1182,7 +1182,7 @@ const HOWTO={
  <li><b>Ara:</b> Kişi, devlet, yapı ve olayları adıyla ara; filtrelerle daralt.</li>
  <li><b>Araçlar:</b> Karşılaştırma, rota hikâyeleri, bugün tarihte, sınav (quiz), günün sorusu, rozetler, okul turları ve “Atlasım” (favoriler ve notlar, paylaşılabilir).</li>
  <li><b>Sesli anlatım:</b> Kartlardaki hoparlör düğmesi metni sesli okur.</li>
- <li><b>Hesap:</b> İstersen hesap açıp ilerlemeni cihazlar arasında eşitleyebilir, çerçeveler kazanabilirsin. Hesap olmadan da uygulama çalışır. Günlük “bugün tarihte” bildirimini Araçlar’dan açıp kapatabilirsin.</li>
+ <li><b>Hesap:</b> İstersen hesap açıp ilerlemeni cihazlar arasında eşitleyebilir, çerçeveler kazanabilirsin. Hesap olmadan da uygulama çalışır.</li>
  <li><b>Ayarlar:</b> Dil, karanlık mod ve günlük bildirim Hesap kartındaki “Kişisel seçenekler” bölümündedir. Uygulamayı ana ekrana ekleyerek çevrimdışı da kullanabilirsin.</li></ul>`,
  en:`<ul class="abHow"><li><b>Year:</b> Pick a year on the timeline at the bottom; press play to let time run, or jump straight to a year from the year box. “What happened this year?” at the top left opens everything for that year.</li>
  <li><b>Map:</b> Zoom with the wheel, two fingers or + / −, and drag to move. Rivers, mountains, monuments and people appear as you get closer. Tap a state, person or marker to open its card.</li>
