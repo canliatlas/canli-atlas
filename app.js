@@ -1839,15 +1839,20 @@ function ekShareCard(){
   if(!im&&flagSpr){const fh=150,fw=fh*flagSpr.w/flagSpr.h;if(draw){try{g.drawImage(flagSpr.im,flagSpr.sx,flagSpr.sy,flagSpr.sw,flagSpr.sh,M,y,fw,fh)}catch(e){}g.strokeStyle=ln;g.lineWidth=2;g.strokeRect(M,y,fw,fh)}y+=fh+14;{const cp=document.querySelector('#cardBody .flagbox figcaption');if(cp)text(cp.textContent.trim(),M,TW,36,`400 24px ${BF}`,mt);y+=16}}
   if(im&&cardKey!=='year'){const iw=im.naturalWidth,ih=im.naturalHeight,bh=im.tagName==='CANVAS'?230:240,sc=Math.min(TW/iw,bh/ih),dw=iw*sc,dh=ih*sc;if(draw){g.save();g.beginPath();g.roundRect(M,y,dw,dh,16);g.clip();try{g.drawImage(im,M,y,dw,dh)}catch(e){}g.restore();g.strokeStyle=ln;g.lineWidth=2;g.beginPath();g.roundRect(M,y,dw,dh,16);g.stroke()}y+=dh+30}
   if(MB){if(draw){g.save();g.beginPath();g.roundRect(M,y,TW,mapH,22);g.clip();g.fillStyle=pn;g.fillRect(M,y,TW,mapH);const sw=MB.width,sh=MB.height,sc=Math.max(TW/sw,mapH/sh);g.drawImage(MB,M+(TW-sw*sc)/2,y+(mapH-sh*sc)/2,sw*sc,sh*sc);g.restore();g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.roundRect(M,y,TW,mapH,22);g.stroke()}y+=mapH+36}
-  for(const b of blocks){
+  const KO=/^(öncesi|sonrası|before|after)$/i;
+  const bl2=blocks.filter(b=>b.t!=='note'&&!(b.t==='kv'&&KO.test(b.k))&&!(b.t==='p'&&/^kaynak$/i.test(b.s)));
+  for(let i=0;i<bl2.length;i++){const b=bl2[i];
+   if(b.t==='kv'){const grp=[b];while(bl2[i+1]&&bl2[i+1].t==='kv')grp.push(bl2[++i]);const cw=(TW-40)/2;
+    for(let j=0;j<grp.length;j+=2){const y0=y;let hh=0;for(let c=0;c<2&&j+c<grp.length;c++){y=y0;const x=M+c*(cw+40),k=grp[j+c];text(k.k.toUpperCase(),x,cw,32,`600 22px ${BF}`,ac);text(k.s,x,cw,40,`400 29px ${BF}`,fg);hh=Math.max(hh,y-y0)}y=y0+hh+14}
+    y+=8;continue}
    if(b.t==='h'){y+=22;text(b.s,M,TW,44,`600 30px ${HF}`,fg);y+=6}
    else if(b.t==='kv'){text(b.k.toUpperCase(),M,TW,32,`600 22px ${BF}`,ac);text(b.s,M,TW,44,`400 31px ${BF}`,fg);y+=10}
    else if(b.t==='li'){if(draw){g.fillStyle=ac;g.beginPath();g.arc(M+9,y+25,5,0,7);g.fill()}text(b.s,M+34,TW-34,44,`400 30px ${BF}`,fg);y+=10}
    else if(b.t==='note'){text(b.s,M,TW,36,`400 24px ${BF}`,mt);y+=8}
    else{text(b.s,M,TW,46,`400 31px ${BF}`,fg);y+=14}}
   y+=40;if(draw){g.fillStyle=ln;g.fillRect(M,y,TW,2)}y+=44;
-  if(draw){g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',M,y+10);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0), Vikipedi (CC BY-SA) · Sınırlar: Cliopatria (CC BY 4.0)','Data: Wikidata (CC0), Wikipedia (CC BY-SA) · Borders: Cliopatria (CC BY 4.0)'),M,y+42)}
-  y+=90;return y};
+  if(draw){g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',M,y+10);}
+  y+=64;return y};
  let H=run(false);H=Math.min(Math.ceil(H),15000);cv.width=W0;cv.height=H;
  g.fillStyle=bg;g.fillRect(0,0,W0,H);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H-72);
  run(true);
