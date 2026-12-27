@@ -2404,7 +2404,7 @@ Object.assign(ICON,{
 `;document.head.appendChild(s)}
 
 /* ---------- durum ---------- */
-const egDef=()=>({streak:0,best:0,last:'',freeze:0,days:{},st:{years:{},states:{},people:{},routes:{},pano:{},civs:{},rulers:{},quiz:0,daily:0,ok:0,share:0,listen:0,perfect:0,cmp:0,otd:0}});
+const egDef=()=>({streak:0,best:0,last:'',freeze:0,days:{},fr:{},st:{years:{},states:{},people:{},routes:{},pano:{},civs:{},rulers:{},quiz:0,daily:0,ok:0,share:0,listen:0,perfect:0,cmp:0,otd:0}});
 let EG=Object.assign(egDef(),ekLoad('eg',{}));EG.st=Object.assign(egDef().st,EG.st||{});
 let egT=0;const egSave=()=>{clearTimeout(egT);egT=setTimeout(()=>ekSave('eg',EG),900)};
 const egPad=n=>String(n).padStart(2,'0');
@@ -2846,6 +2846,73 @@ $('cardBody').addEventListener('click',e=>{const b=e.target.closest('[data-sg],[
 document.addEventListener('keydown',e=>{if(cardKey!=='tour'||!tour||$('card').hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();tour.i++;tourStep()}else if(e.key==='ArrowLeft'&&tour.i>0){e.preventDefault();e.stopPropagation();tour.i--;tourStep()}},true);
 $('school').innerHTML=ico('graduation-cap');$('school').onclick=()=>schoolCard();
+/* ===== Tarihî şahsiyet çerçeveleri: dönemin sorularından sınav, %80 doğru = çerçeve kazanılır ===== */
+const FR_T=[null,
+ {tr:'Bronz Mühür',en:'Bronze Seal',n:15,need:0,c:'#B87333'},
+ {tr:'Gümüş Mühür',en:'Silver Seal',n:20,need:1,c:'#AEB6BF'},
+ {tr:'Altın Mühür',en:'Gold Seal',n:25,need:2,c:'#E0B030'},
+ {tr:'Elmas Mühür',en:'Diamond Seal',n:30,need:4,c:'#7CC8F5'},
+ {tr:'Efsane Mühür',en:'Legendary Seal',n:40,need:6,c:'#D8352A'}];
+const FRM=[
+ {id:'leonardo',k:1,a:1452,b:1519,n:['Leonardo da Vinci','Leonardo da Vinci'],e:['Rönesans Dehâsı','Renaissance Polymath']},
+ {id:'marcopolo',k:1,a:1254,b:1324,n:['Marco Polo','Marco Polo'],e:['İpek Yolu Gezgini','Silk Road Traveller']},
+ {id:'gutenberg',k:1,a:1400,b:1468,n:['Gutenberg','Gutenberg'],e:['Matbaanın Ustası','Master of the Press']},
+ {id:'kleopatra',k:1,a:-69,b:-30,n:['Kleopatra','Cleopatra'],e:['Nil’in Kraliçesi','Queen of the Nile']},
+ {id:'kopernik',k:2,a:1473,b:1543,n:['Kopernik','Copernicus'],e:['Göklerin Yeniden Mimarı','Re-architect of the Heavens']},
+ {id:'ibnisina',k:2,a:980,b:1037,n:['İbn-i Sînâ','Avicenna'],e:['Tıbbın Efendisi','Prince of Physicians']},
+ {id:'sinan',k:2,a:1490,b:1588,n:['Mimar Sinan','Mimar Sinan'],e:['Çağın Baş Mimarı','Chief Architect of an Age']},
+ {id:'sezar',k:3,a:-100,b:-44,n:['Jül Sezar','Julius Caesar'],e:['Rubicon’u Geçen','Crosser of the Rubicon']},
+ {id:'newton',k:3,a:1643,b:1727,n:['Isaac Newton','Isaac Newton'],e:['Evrenin Yasaları','Laws of the Universe']},
+ {id:'napolyon',k:3,a:1769,b:1821,n:['Napolyon','Napoleon'],e:['Avrupa’nın Fatihi','Conqueror of Europe']},
+ {id:'ibnhaldun',k:3,a:1332,b:1406,n:['İbn-i Haldun','Ibn Khaldun'],e:['Tarih Felsefesinin Babası','Father of Historiography']},
+ {id:'descartes',k:4,a:1596,b:1650,n:['Descartes','Descartes'],e:['Aklın Şövalyesi','Knight of Reason']},
+ {id:'yavuz',k:4,a:1470,b:1520,n:['Yavuz Sultan Selim','Selim I'],e:['Hilâfetin Kılıcı','Sword of the Caliphate']},
+ {id:'kanuni',k:4,a:1494,b:1566,n:['Kanuni Sultan Süleyman','Suleiman the Magnificent'],e:['Muhteşem Çağın Hükümdarı','Sovereign of a Magnificent Age']},
+ {id:'cengizhan',k:4,a:1162,b:1227,n:['Cengiz Han','Genghis Khan'],e:['Bozkırın Fırtınası','Storm of the Steppe']},
+ {id:'iskender',k:5,a:-356,b:-323,n:['Büyük İskender','Alexander the Great'],e:['Dünyanın Fatihi','Conqueror of the World']},
+ {id:'ataturk',k:5,a:1881,b:1938,n:['Mustafa Kemal Atatürk','Mustafa Kemal Atatürk'],e:['Cumhuriyetin Kurucusu','Founder of the Republic']},
+ {id:'fatih',k:5,a:1432,b:1481,n:['Fatih Sultan Mehmed','Mehmed the Conqueror'],e:['İstanbul’un Fatihi','Conqueror of Constantinople']}];
+const frF=id=>FRM.find(f=>f.id===id);
+const frTitle=f=>`${f.n[L==='tr'?0:1]} ${L==='tr'?'Çerçevesi':'Frame'}`;
+const frFr=()=>{EG.fr=EG.fr||{};return EG.fr};
+const frEarned=()=>{const m=frFr();return FRM.filter(f=>m[f.id]).map(f=>({f,k:f.k,b:f}))};
+const frNeed=f=>Math.ceil(FR_T[f.k].n*.8);
+const frCdGet=()=>{try{return JSON.parse(localStorage.getItem('za2_frcd')||'{}')}catch(e){return{}}};
+const frCdLeft=id=>Math.max(0,(frCdGet()[id]||0)+600000-Date.now());
+const frYrs=f=>`${ekYr(f.a)} – ${ekYr(f.b)}`;
+async function frExam(id){const f=frF(id);if(!f||toolGate())return;
+ if(frFr()[id])return;const t=FR_T[f.k],have=frEarned().length;
+ if(have<t.need){alert(L==='tr'?`Bu çerçeve için önce ${t.need} çerçeve kazanmalısın (${have}/${t.need}).`:`Earn ${t.need} frames first (${have}/${t.need}).`);return}
+ const cd=frCdLeft(id);if(cd>0){alert(L==='tr'?`Biraz dinlen: ${Math.ceil(cd/60000)} dk sonra tekrar deneyebilirsin.`:`Take a break: retry in ${Math.ceil(cd/60000)} min.`);return}
+ ekPanel(frTitle(f),`${frYrs(f)} · ${L==='tr'?t.tr:t.en}`,`<p class="ekp">${ekT('Dönemin soruları hazırlanıyor…','Preparing questions for the era…')}</p>`);
+ const lo=f.a,hi=f.b,Y=Math.round((lo+hi)/2)||1;let h=Math.ceil((hi-lo)/2)+1,N=t.n,P=await eqPool(Y,h),B=eqBuild(P,Y,1e5),g=0;
+ while(B.Q.length<N*1.6&&g<3){g++;h+=8;P=await eqPool(Y,h);B=eqBuild(P,Y,1e5)}
+ if(!$('zir'))return;const b=document.querySelector('#zir .ekb');
+ if(B.Q.length<Math.max(10,Math.floor(N*.7))){b.innerHTML=`<p class="ekp">${ekT('Bu dönem için yeterli soru çıkarılamadı. Daha sonra tekrar dene.','Not enough questions for this era yet. Try again later.')}</p>`;return}
+ N=Math.min(N,B.Q.length);const need=Math.ceil(N*.8);
+ b.innerHTML=`<div class="frx">${frAv(f,72)}<h3>${esc(frTitle(f))}</h3><p class="note">${esc(f.e[L==='tr'?0:1])}</p><p class="ekp">${ekT(`${N} soru · geçmek için en az ${need} doğru (%80). Sorular ${frYrs(f)} dönemini kapsar.`,`${N} questions · at least ${need} correct (80%) to pass. Covers ${frYrs(f)}.`)}</p><p class="ekfoot"><button class="ekbtn pri" id="frGo">${ekT('Sınava başla','Start the exam')}</button></p></div>`;
+ $('frGo').onclick=()=>{qz={Q:eqPick(B.Q,N),i:0,s:0,exam:{id,need}};qzBackHide();ekQ()}}
+{const _q=ekQ;ekQ=function(){if(qz&&qz.exam&&qz.i>=qz.Q.length)return frFinish();return _q.apply(this,arguments)}}
+function frFinish(){const b=document.querySelector('#zir .ekb');if(!b)return;const x=qz.exam,f=frF(x.id),n=qz.Q.length,s=qz.s,ok=s>=x.need;
+ try{bdgEv('quiz')}catch(e){}
+ if(ok){frFr()[x.id]={t:Date.now(),s,n};try{egSave()}catch(e){}try{ekSave('eg',EG)}catch(e){}
+  b.innerHTML=`<div class="ekres frx win"><div class="ekbig">${s}/${n}</div>${frAv(f,92)}<h3>${esc(frTitle(f))}</h3><p class="frRk" data-k="${f.k}">${L==='tr'?FR_T[f.k].tr:FR_T[f.k].en}</p><p class="ekp">${ekT('Tebrikler, çerçeveyi kazandın!','Congratulations, you earned the frame!')}</p><p class="ekfoot"><button class="ekbtn pri" id="frWear">${ekT('Hemen tak','Wear it now')}</button><button class="ekbtn" id="frOk">${ekT('Kapat','Close')}</button></p></div>`;
+  $('frWear').onclick=async()=>{await frSet(x.id);ekClose();try{acctCard()}catch(e){}};$('frOk').onclick=()=>{ekClose()}}
+ else{const c=frCdGet();c[x.id]=Date.now();try{localStorage.setItem('za2_frcd',JSON.stringify(c))}catch(e){}
+  b.innerHTML=`<div class="ekres frx"><div class="ekbig">${s}/${n}</div><h3>${esc(frTitle(f))}</h3><p class="ekp">${ekT(`Geçmek için ${x.need} doğru gerekiyordu. Biraz dönemi keşfedip 10 dakika sonra tekrar dene.`,`You needed ${x.need} correct. Explore the era and retry in 10 minutes.`)}</p><p class="ekfoot"><button class="ekbtn pri" id="frOk">${ekT('Kapat','Close')}</button></p></div>`;$('frOk').onclick=()=>ekClose()}
+ qz=null}
+/* görünüm */
+function frAv(f,size,name){const nm=name||(Auth.user&&((Auth.user.user_metadata&&Auth.user.user_metadata.name)||Auth.user.email))||'?';
+ return `<span class="acAv2 fr" data-t="free" data-f="${f.k}" data-fid="${f.id}" style="--s:${size}px"><b>${esc((tcase(nm)||'?')[0])}</b><i class="acFr" data-f="${f.k}">${ico(f.k>=3?'crown':'medal')}</i></span>`}
+function frPickerHTML(){const e=frEarned(),cur=frCur(),have=e.length,tl=L==='tr',m=frFr();
+ const card=f=>{const t=FR_T[f.k],got=!!m[f.id],on=cur&&cur.f.id===f.id,cd=frCdLeft(f.id),lockN=have<t.need;
+  let act='';
+  if(got)act=`<button type="button" class="frb${on?' on':''}" data-ac="fr:${on?'':f.id}">${on?(tl?'Takılı ✓ (çıkar)':'Worn ✓ (remove)'):(tl?'Tak':'Wear')}</button>`;
+  else if(lockN)act=`<span class="note">${tl?`Önce ${t.need} çerçeve kazan (${have}/${t.need})`:`Earn ${t.need} frames first (${have}/${t.need})`}</span>`;
+  else if(cd>0)act=`<span class="note">${tl?`${Math.ceil(cd/60000)} dk sonra tekrar dene`:`Retry in ${Math.ceil(cd/60000)} min`}</span>`;
+  else act=`<button type="button" class="frb go" data-ac="fx:${f.id}">${tl?'Sınava gir':'Take the exam'}</button>`;
+  return `<div class="frc${got?' got':' lock'}" data-f="${f.k}">${frAv(f,50)}<div class="frm"><b>${esc(frTitle(f))}</b><em class="frRk" data-k="${f.k}">${tl?t.tr:t.en}</em><span class="note">${esc(f.e[tl?0:1])} · ${frYrs(f)}</span>${got?'':`<span class="note">${tl?`${t.n} soru, ${frNeed(f)} doğru (%80)`:`${t.n} questions, ${frNeed(f)} correct (80%)`}</span>`}${act}</div></div>`};
+ return `<details class="acSec" data-k="frame" ${AV.sec&&AV.sec.frame?'open':''}><summary>${tl?'Tarihî çerçeveler':'Historical frames'} · ${have}/${FRM.length}</summary><p class="note">${tl?'Çerçeveler tarihin büyük isimlerine ait. Her biri, o kişinin yaşadığı dönemin sorularından yapılan sınavda %80 doğruyla kazanılır. Üst mühürler için önce alt mührü kazanmak gerekir.':'Each frame belongs to a great figure of history. Earn it by answering 80% of an exam drawn from their era. Higher seals require earning lower ones first.'}</p><div class="frl">${cur?`<button type="button" class="frb none" data-ac="fr:">${tl?'Çerçeveyi çıkar':'Remove frame'}</button>`:''}${FRM.map(card).join('')}</div></details>`}
 
 // ---- hesap: Supabase (GoTrue + PostgREST) istemcisi, bağımlılıksız. Ayarlar config.js'ten gelir.
 // Rol ve plan yalnızca sunucudan okunur (rpc/my_access); istemci kendi rolünü belirleyemez.
@@ -3068,19 +3135,16 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
 const tcase=s=>String(s||'').trim().replace(/(^|[\s\-'’.])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase(L==='tr'?'tr-TR':'en-US'));
 const tierOf=r=>r.role==='owner'?'owner':r.role==='admin'?'admin':r.pro?'pro':'free';
 const BADGE_I={owner:'crown',admin:'castle-turret',pro:'crown',free:'user'};
-const FR_C=['','#A9703B','#8A9199','#C99A1E','#7B4FB0','#B3261E'];
 const frKey=()=>'za2_frame_'+((Auth.user&&Auth.user.id)||'');
 const frSrv=()=>{const v=Auth.access&&Auth.access.frame;if(!v||typeof v!=='string')return null;const [id,k]=v.split(':');return id?{id,k:+k||1}:null};
 const frLoc=()=>{try{return localStorage.getItem(frKey())||''}catch(e){return ''}};
 const frGet=()=>{const s=frSrv();return s?s.id:frLoc()};
-const frEarned=()=>{try{return EG_BD.map(b=>{const T=egTiers(b),k=T.filter(t=>b.m()>=t).length;return k?{b,k,n:T.length}:null}).filter(Boolean)}catch(e){return []}};
-const frCur=()=>{const id=frGet();if(!id)return null;return frEarned().find(x=>x.b.id===id)||null};
-const frSet=async id=>{if(id&&!frEarned().some(x=>x.b.id===id))id='';try{if(id)localStorage.setItem(frKey(),id);else localStorage.removeItem(frKey())}catch(e){}
- const e=id?frEarned().find(x=>x.b.id===id):null;try{await Auth.setFrame(e?`${id}:${Math.min(e.k,5)}`:'')}catch(x){}};
-const frSync=()=>{try{const s=frSrv(),c=frCur();if(s&&!c&&!frSync.busy&&!(SY&&SY.busy)&&frEarned().length===0&&localStorage.getItem('za2_syncUid')){frSync.busy=1;Auth.setFrame('').catch(()=>{}).finally(()=>{frSync.busy=0})}if(s&&c&&c.b.id===s.id&&Math.min(c.k,5)>s.k&&!frSync.busy){frSync.busy=1;Auth.setFrame(`${s.id}:${Math.min(c.k,5)}`).catch(()=>{}).finally(()=>{frSync.busy=0})}}catch(e){}};
-const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class="acAv2${f?' fr':''}" data-t="${tier}" ${f?`data-f="${Math.min(f.k,5)}" style="--s:${size}px;--fc:${FR_C[Math.min(f.k,5)]}"`:`style="--s:${size}px"`}><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i>${f?`<i class="acFr" title="${esc(f.b[L][0])}">${ico(f.b.ic)}</i>`:''}</span>`};
-function framePicker(){const p=AP[L],e=frEarned(),cur=frCur();
- return `<details class="acSec" data-k="frame" ${AV.sec&&AV.sec.frame?'open':''}><summary>${p.frame}</summary>${e.length?`<p class="note">${p.frameHint}</p><div class="acFrames" role="group"><button type="button" data-ac="fr:" aria-pressed="${!cur}" class="none">${p.frameNone}</button>${e.map(x=>`<button type="button" data-ac="fr:${x.b.id}" aria-pressed="${!!cur&&cur.b.id===x.b.id}" style="--fc:${FR_C[Math.min(x.k,5)]}">${ico(x.b.ic)}<b>${esc(x.b[L][0])}</b><span>${p.lvl} ${x.k}/${x.n}</span></button>`).join('')}</div>`:`<p class="note">${p.frameEmpty}</p>`}</details>`}
+const frCur=()=>{const id=frGet();if(!id)return null;return frEarned().find(x=>x.f.id===id)||null};
+const frSet=async id=>{if(id&&!frEarned().some(x=>x.f.id===id))id='';try{if(id)localStorage.setItem(frKey(),id);else localStorage.removeItem(frKey())}catch(e){}
+ const e=id?frEarned().find(x=>x.f.id===id):null;try{await Auth.setFrame(e?`${id}:${e.k}`:'')}catch(x){}};
+const frSync=()=>{try{const s=frSrv();if(s&&!frF(s.id)&&!frSync.busy){frSync.busy=1;Auth.setFrame('').catch(()=>{}).finally(()=>{frSync.busy=0})}}catch(e){}};
+const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class="acAv2${f?' fr':''}" data-t="${tier}" ${f?`data-f="${f.k}" data-fid="${f.f.id}" style="--s:${size}px"`:`style="--s:${size}px"`}><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i>${f?`<i class="acFr" data-f="${f.k}" title="${esc(frTitle(f.f))}">${ico(f.k>=3?'crown':'medal')}</i>`:''}</span>`};
+function framePicker(){return frPickerHTML()}
 
 const ago=d=>{if(!d)return AP[L].never;const m=Math.max(0,(Date.now()-Date.parse(d))/6e4);if(m<2)return L==='tr'?'şimdi':'now';if(m<60)return Math.round(m)+(L==='tr'?' dk önce':' min ago');if(m<1440)return Math.round(m/60)+(L==='tr'?' sa önce':' h ago');if(m<43200)return Math.round(m/1440)+(L==='tr'?' gün önce':' d ago');return new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')};
 function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'):'—',tab=AV.pt||'ov',st=AV.stats;
@@ -3191,6 +3255,7 @@ async function acAct(act){
  if(act==='delfinal'){AV.delStep='final';return acctDraw()}
  if(act==='delyes')return run(async()=>{await Auth.del();AV.delStep='';AV.confirmDel=false;AV.stats=null;AV.found=null;AV.info=a.deleted});
 
+ if(act.startsWith('fx:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frExam(act.slice(3))})}
  if(act.startsWith('fr:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frSet(act.slice(3))})}
  if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;return acctDraw()}
  if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
@@ -3225,12 +3290,12 @@ const syT=()=>ekLoad(SY.T,{});
 const syTouch=k=>{const t=syT();t[k]=Date.now();ekSave(SY.T,t)};
 const syObj=(a,b)=>Object.assign({},a||{},b||{});
 const syNum=(a,b)=>Math.max(+a||0,+b||0);
-function syLocal(){return {v:1,eg:{streak:EG.streak,best:EG.best,last:EG.last,freeze:EG.freeze,days:EG.days,st:EG.st},favs:ekLoad('favs',[]),pins:ekLoad('pins',[]),mylayer:ekLoad('mylayer',true),
+function syLocal(){return {v:1,eg:{streak:EG.streak,best:EG.best,last:EG.last,freeze:EG.freeze,days:EG.days,fr:EG.fr||{},st:EG.st},favs:ekLoad('favs',[]),pins:ekLoad('pins',[]),mylayer:ekLoad('mylayer',true),
  eqSeen:(()=>{try{return JSON.parse(localStorage.getItem('eqSeen')||'[]')}catch(e){return[]}})(),grade:(()=>{try{return localStorage.getItem('za2_grade')||null}catch(e){return null}})(),t:syT()}}
 function syMergeEG(a,b){a=a||{};b=b||{};const sa=a.st||{},sb=b.st||{},st={};
  for(const k of new Set([...Object.keys(sa),...Object.keys(sb)])){const x=sa[k],y=sb[k];st[k]=(x&&typeof x==='object')||(y&&typeof y==='object')?syObj(x,y):syNum(x,y)}
  const newer=(a.last||'')>=(b.last||'')?a:b;
- return {streak:(a.last||'')===(b.last||'')?syNum(a.streak,b.streak):(newer.streak||0),last:newer.last||'',best:syNum(a.best,b.best),freeze:syNum(a.freeze,b.freeze),days:syObj(a.days,b.days),st}}
+ return {streak:(a.last||'')===(b.last||'')?syNum(a.streak,b.streak):(newer.streak||0),last:newer.last||'',best:syNum(a.best,b.best),freeze:syNum(a.freeze,b.freeze),days:syObj(a.days,b.days),fr:syObj(b.fr,a.fr),st}}
 function syList(la,ta,lb,tb,first){la=la||[];lb=lb||[];const key=x=>x.id??x.k;
  if(first){const m=new Map();for(const x of [...lb,...la])if(!m.has(key(x)))m.set(key(x),x);return {v:[...m.values()],t:Math.max(ta||0,tb||0)}}
  if(!ta&&!tb)return {v:lb.length?lb:la,t:0};
@@ -3243,7 +3308,7 @@ function syMerge(l,s,first){if(!s||!s.eg)return l;const T={},tl=l.t||{},ts=s.t||
  return {v:1,eg,favs:f.v,pins:p.v,mylayer:lw('mylayer',l.mylayer,s.mylayer),eqSeen:seen,grade:lw('grade',l.grade,s.grade),t:T}}
 const syRaw={save:ekSave};window.__syHook=k=>{if(SY.applying)return;if(k==='favs'||k==='pins'||k==='mylayer')syTouch(k);if(k==='eqSeen'||SY.KEYS.includes(k))syPush()};
 function syApply(m){const sv=syRaw.save;SY.applying=true;try{
- Object.assign(EG,{streak:m.eg.streak,best:m.eg.best,last:m.eg.last,freeze:m.eg.freeze,days:m.eg.days});EG.st=Object.assign(egDef().st,m.eg.st);
+ Object.assign(EG,{streak:m.eg.streak,best:m.eg.best,last:m.eg.last,freeze:m.eg.freeze,days:m.eg.days,fr:m.eg.fr||{}});EG.st=Object.assign(egDef().st,m.eg.st);
  sv('eg',EG);sv('favs',m.favs);sv('pins',m.pins);sv('mylayer',m.mylayer);egLayer=m.mylayer;
  try{localStorage.setItem('eqSeen',JSON.stringify(m.eqSeen))}catch(e){}
  try{if(m.grade){localStorage.setItem('za2_grade',m.grade);sGrade=m.grade}}catch(e){}
