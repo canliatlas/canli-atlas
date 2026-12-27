@@ -206,7 +206,7 @@ const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h*137
 const diffuse=n=>/hunter|farmer|cultur|nomad|peoples|forag|gather|pastoral/i.test(n);
 const PATTERNS=[[/^Kingdom of (.+)$/,'Krallığı'],[/^(.+) Kingdom$/,'Krallığı'],[/^(.+) Empire$/,'İmparatorluğu'],[/^Empire of (.+)$/,'İmparatorluğu'],[/^Principality of (.+)$/,'Prensliği'],[/^Sultanate of (.+)$/,'Sultanlığı'],[/^(.+) Sultanate$/,'Sultanlığı'],[/^(.+) Khanate$/,'Hanlığı'],[/^Beylik of (.+)$/,'Beyliği'],[/^Duchy of (.+)$/,'Dükalığı'],[/^(.+) Caliphate$/,'Halifeliği']];
 const trName=n=>{if(TR_NAMES[n])return TR_NAMES[n];for(const [re,t] of PATTERNS){const m=n.match(re);if(m)return `${TR_NAMES[m[1]]||m[1]} ${t}`}return n};
-const pname=n=>!n?'':L==='tr'?trName(n):n.replace(/ \((early|Kayseri)\)$/,'');
+const DISP={'Third Hellenic Republic':['Yunanistan','Greece'],'French Fifth Republic':['Fransa','France'],'Second Republic of Austria':['Avusturya','Austria']};const pname=n=>!n?'':DISP[n]?DISP[n][L==='tr'?0:1]:L==='tr'?trName(n):n.replace(/ \((early|Kayseri)\)$/,'');
 function prepare(raw){return raw.map(([n,s,prec,rings])=>{let best=null,a=0;for(const r of rings){const m=measure(r);a+=m.a;if(!best||m.a>best.a)best=m}
  return{n,s,prec,path:path(rings),m:best,a}}).sort((p,q)=>q.a-p.a)}
 const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
