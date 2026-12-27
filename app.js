@@ -1196,7 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
- ['1.1','2026-12-28',['Açılış ekranında sürüm numarası ve son güncelleme notları gösteriliyor.','Kaynak ve hata bildirme simgeleri tüm kartlarda aynı satırda, düzenli biçimde yer alıyor.'],['The splash screen now shows the version number and the latest update notes.','The sources and report-an-error icons now sit neatly on one line on every card.']],
+ ['1.1','2026-12-28',['Açılış ekranında sürüm numarası gösteriliyor.','Kaynak ve hata bildirme simgeleri tüm kartlarda aynı satırda, düzenli biçimde yer alıyor.'],['The splash screen now shows the version number.','The sources and report-an-error icons now sit neatly on one line on every card.']],
  ['1.0','2026-12-28',
   ['Canlı Atlas’ın ilk sürümü. Yıla göre gezilen etkileşimli dünya haritası: siyasi sınırlar, devletler ve bayraklar, kişiler ve portreler, olaylar, yapılar, ticaret yolları ve hükümdar listeleri.','Sesli anlatım, sınav modu, günün sorusu, “Bugün tarihte” bildirimi (günün tüm olayları liste halinde), kendi atlasını oluşturma ve paylaşım kartları.','Hesapla cihazlar arası eşitleme, açık ve koyu tema, Türkçe ve İngilizce arayüz, çevrimdışı kullanım.'],
   ['First release of Canlı Atlas. An interactive world map you explore by year: political borders, states and flags, people and portraits, events, structures, trade routes and ruler lists.','Narration, quiz mode, question of the day, the “On this day” notification (all of the day’s events as a list), your own atlas and share cards.','Account sync across devices, light and dark themes, Turkish and English interface, offline use.']]
