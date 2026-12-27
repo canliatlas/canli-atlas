@@ -1297,8 +1297,8 @@ const refresh=()=>{if(yearTimer)return;yearTimer=setTimeout(()=>{yearTimer=0;loa
  if(cardFn&&!['search','about','mark','feedback','acct'].includes(cardKey))cardFn()},200)};
 function gateOK(y){try{return Auth.can('year',y)}catch(e){return true}}
 var _lockAt=0;
-function gateNote(y){stop();_lockAt=Date.now()+900;const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
- openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO','',`<p>${tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. Daha fazlası için lütfen PRO’ya geçin.`:`The free plan opens only <b>${fy}</b>. Please upgrade to PRO for more.`}</p>
+function gateNote(y,tool){stop();_lockAt=Date.now()+900;const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
+ openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO','',`<p>${tool?(tr?`Atlas araçları, sınavlar, rotalar ve diğer etkinlikler PRO’ya özeldir. Ücretsiz planda yalnızca <b>${fy}</b> yılında atlasta gezinebilirsin.`:`Atlas tools, quizzes, routes and other activities are PRO only. The free plan lets you explore the atlas only in <b>${fy}</b>.`):(tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. Daha fazlası için lütfen PRO’ya geçin.`:`The free plan opens only <b>${fy}</b>. Please upgrade to PRO for more.`)}</p>
  <ul class="proList">${(tr?['Tüm tarihî yıllar ve dönemler','Tüm olaylar, devletler ve kişiler','Yeni eklenen içerik ve özellikler']:['Every historical year and period','All events, states and people','New content and features']).map(x=>`<li>${x}</li>`).join('')}</ul>
  <div class="chips"><button data-gate="1" class="proBuy">${tr?'PRO satın al':'Get PRO'}</button></div>
  <p class="note">${t==='guest'?(tr?'Satın almadan önce giriş yapman veya hesap oluşturman gerekir.':'You need to sign in or create an account before buying.'):(tr?'Ödeme altyapısı yakında açılacak; şimdilik PRO yönetici tarafından tanımlanıyor.':'Payments are opening soon; for now PRO is granted by the administrator.')}</p>`));}
@@ -3176,3 +3176,10 @@ async function acAct(act){
 {const b=$('acct');if(b)b.onclick=acctCard}
 Auth.sub(()=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(cardKey==='acct'&&!$('card').hidden)acctDraw()});
 Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';if(f.delFinal)AV.delStep='final';acctDraw()}});
+
+// ücretsiz plan / misafir: atlas araçları ve uygulama içi etkinlikler kapalı (yalnızca freeYears’ta gezinme açık)
+function toolGate(){try{if(Auth.can('tools'))return false}catch(e){return false}try{ekClose()}catch(e){}try{zirClose()}catch(e){}gateNote(null,true);return true}
+{const wrap=(n,f)=>(...a)=>toolGate()?undefined:f(...a);
+ ekHub=wrap('ekHub',ekHub);ekCompare=wrap('ekCompare',ekCompare);ekRoutes=wrap('ekRoutes',ekRoutes);ekToday=wrap('ekToday',ekToday);ekQuiz=wrap('ekQuiz',ekQuiz);
+ egBadges=wrap('egBadges',egBadges);egMy=wrap('egMy',egMy);egDaily=wrap('egDaily',egDaily);recCard=wrap('recCard',recCard);schoolCard=wrap('schoolCard',schoolCard);ekPlay=wrap('ekPlay',ekPlay);
+ const ek_=$('ek');if(ek_)ek_.onclick=()=>ekHub();const rc=$('rec');if(rc)rc.onclick=()=>recCard()}
