@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.3','2026-12-28',['Hakkında sayfası sadeleştirildi: dil ve tema seçenekleri küçük düğmelere dönüştü, tekrarlayan tanıtım metni kaldırıldı.'],['The About page was simplified: language and theme options are now compact buttons and the repeated introduction text was removed.']],
  ['1.2','2026-12-28',['Geri bildirim ekranındaki seçenekler tek satıra sığdırıldı.','Kartlardaki düğme grupları ekran genişliğine göre ölçeklenerek düzenli, yan yana görünüyor.'],['The feedback options now fit on a single line.','Button groups on cards scale to the screen width and stay neatly side by side.']],
  ['1.1','2026-12-28',['Açılış ekranında sürüm numarası gösteriliyor.','Kaynak ve hata bildirme simgeleri tüm kartlarda aynı satırda, düzenli biçimde yer alıyor.'],['The splash screen now shows the version number.','The sources and report-an-error icons now sit neatly on one line on every card.']],
  ['1.0','2026-12-28',
@@ -1238,8 +1239,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
   [tr?'Yazı tipleri':'Fonts','Inter, Fraunces, EB Garamond (SIL Open Font License)']];
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
  fill(t.about,'',`<div class="ab"><div class="abBrand"><strong>${A.name}</strong><span>${A.tag}</span></div>
- <div class="abSet"><button type="button" data-set="lang">${L==='tr'?'Dil: English':'Language: Türkçe'}</button><button type="button" data-set="theme">${isDark()?ico('sun'):ico('moon')} ${isDark()?(L==='tr'?'Aydınlık mod':'Light mode'):(L==='tr'?'Karanlık mod':'Dark mode')}</button></div>
- <p class="abLead">${A.purpose}</p>
+ <div class="abSet"><button type="button" data-set="lang">${L==='tr'?'English':'Türkçe'}</button><button type="button" data-set="theme">${isDark()?ico('sun'):ico('moon')} ${isDark()?(L==='tr'?'Aydınlık':'Light'):(L==='tr'?'Karanlık':'Dark')}</button></div>
  <h3>${A.noticeH}</h3>${A.notice.map(p=>`<p class="legal">${p}</p>`).join('')}
  <div class="abList">
  ${sec('how',A.howH,HOWTO[L])}
@@ -1253,7 +1253,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.2',FB_MAX=1500;
+const APP_VER='v1.3',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
