@@ -992,7 +992,7 @@ function succHTML(name,st,y,R){let l=[];
 $('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-hs],[data-hgo]');if(!b)return;
  if(b.dataset.hgo!=null){const o=SUCC_L[+b.dataset.hgo];if(!o)return;if(place)place.spot=null;set(Math.max(o.a,-300000));return}
  const i=+b.dataset.hs,w=b.closest('.hsw');if(!w||i<0||i>=SUCC_L.length)return;
- w.querySelectorAll('.hs,.hsl').forEach(x=>x.classList.toggle('sel',+x.dataset.hs===i));w.querySelector('.hsd').innerHTML=succDetail(i)});
+ w.querySelectorAll('.hs,.hsl').forEach(x=>x.classList.toggle('sel',+x.dataset.hs===i));try{bdgEv('ruler',(SUCC_L[i]||{}).n)}catch(e){}w.querySelector('.hsd').innerHTML=succDetail(i)});
 function rulerHTML(name,st,y,R){const list=rulersAt(name,st,y,R);if(!list.length)return'';const t=T[L];
  return `<div class="rulers2"><span class="lbl">${t.rulerL}</span>${list.map(({p,n,a,b,ti})=>{const nm=p?p.n[L]:n,inner=`<span class="tb ini" style="--c:${p?CAT_C[p.cat]||CAT_C.O:CAT_C.L}">${esc(initials(nm))}</span><span class="rl"><b>${esc(nm)}</b><span class="note">${ti?esc(ti)+' · ':''}${yr(a)} – ${b!=null?yr(b):t.ongoing}</span></span>`;
   return p?`<button class="ruler" data-p="${p.i}">${inner}${ico('caret-right')}</button>`:`<div class="ruler">${inner}</div>`}).join('')}</div>`}
@@ -2222,7 +2222,7 @@ let qz=null;
 async function ekQuiz(){ekPanel(ekT('Tarih sınavı','History quiz'),'',`<p class="ekp">…</p>`);const Q=await ekMakeQuiz();if(!$('zir'))return;qz={Q,i:0,s:0};qzBackHide();ekQ()}
 function ekQ(){const b=document.querySelector('#zir .ekb');if(!b)return;
  if(qz.i>=qz.Q.length){const s=qz.s,n=qz.Q.length,m=s>=n*.8?ekT('Harika! Tam bir tarih meraklısı.','Excellent! A true history buff.'):s>=n*.5?ekT('Güzel sonuç, biraz daha keşifle daha iyi olur.','Nice result — a little more exploring will help.'):ekT('Atlasta gezindikçe öğreneceksin.','Keep exploring the atlas and you will learn.');
-  try{bdgEv('quiz')}catch(e){}b.innerHTML=`<div class="ekres"><div class="ekbig">${s}/${n}</div><p class="ekp">${m}</p><p class="ekfoot">${ekBtn('again',ekT('Yeni sınav','New quiz'),'quiz',true)}${ekBtn('shr',ekT('Sonucu paylaş','Share result'),'share')}</p></div>`;
+  try{bdgEv('quiz');if(s===n)bdgEv('perfect')}catch(e){}b.innerHTML=`<div class="ekres"><div class="ekbig">${s}/${n}</div><p class="ekp">${m}</p><p class="ekfoot">${ekBtn('again',ekT('Yeni sınav','New quiz'),'quiz',true)}${ekBtn('shr',ekT('Sonucu paylaş','Share result'),'share')}</p></div>`;
   b.querySelector('[data-ek=again]').onclick=ekQuiz;b.querySelector('[data-ek=shr]').onclick=()=>{const t=ekT(`Canlı Atlas tarih sınavında ${s}/${n} yaptım!`,`I scored ${s}/${n} on the Canlı Atlas history quiz!`)+' '+location.origin+location.pathname;if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{navigator.clipboard.writeText(t)}catch(e){}alert(ekT('Metin kopyalandı.','Text copied.'))}};return}
  const q=qz.Q[qz.i];b.innerHTML=`<div class="ekq"><div class="ekqp"><u style="width:${qz.i/qz.Q.length*100}%"></u></div><p class="zk">${ekT('Soru','Question')} ${qz.i+1}/${qz.Q.length}</p><h3 class="zh">${esc(q.q)}</h3><div class="ekopts">${q.o.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="ekx" id="ekxp" hidden></p><p class="ekfoot"><button class="ekbtn pri" id="ekNext" hidden>${ekT('Sonraki','Next')}</button>${q.go?`<button class="ekbtn" id="ekGoC" hidden>${ekT('Cevabın olduğu kartı aç','Open the card with the answer')}</button>`:''}</p></div>`;
  const apply=(x,fresh)=>{if(x.parentNode.dataset.done)return;x.parentNode.dataset.done=1;const ok=q.o[+x.dataset.o]===q.a;if(fresh){if(ok)qz.s++;qz.ans={i:qz.i,pick:+x.dataset.o};try{eqSeenAdd(q)}catch(e){}}
@@ -2389,7 +2389,7 @@ Object.assign(ICON,{
 .egstreak{display:flex;align-items:center;gap:14px;margin:4px 0 14px}.egstreak .eg-n{font:700 44px/1 var(--head,var(--body));color:var(--accent)}.egstreak small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
 .egweek{display:flex;gap:6px;margin:0 0 14px}.egweek i{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--fg) 12%,transparent)}.egweek i.ok{background:var(--accent)}.egweek i.no{background:color-mix(in srgb,#B5503F 55%,transparent)}
 .egbd{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:380px){.egbd{grid-template-columns:1fr}}
-.egb{padding:12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egb.l{opacity:.55}.egb svg{width:26px;height:26px;fill:var(--mute)}.egb.t1 svg{fill:#A9703B}.egb.t2 svg{fill:#8A9199}.egb.t3 svg{fill:#C99A1E}.egb.t4 svg{fill:#7B4FB0}
+.egb{padding:12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egb.l{opacity:.55}.egb svg{width:26px;height:26px;fill:var(--mute)}.egb.t1 svg{fill:#A9703B}.egb.t2 svg{fill:#8A9199}.egb.t3 svg{fill:#C99A1E}.egb.t4 svg{fill:#7B4FB0}.egb.t5 svg{fill:#B3261E}.egb.t5{border-color:#B3261E}.egb.t4{border-color:color-mix(in srgb,#7B4FB0 60%,var(--line))}.egb.t3{border-color:color-mix(in srgb,#C99A1E 60%,var(--line))}
 .egb b{display:block;font:600 14px var(--body);margin-top:4px}.egb span{display:block;font-size:12px;line-height:1.35;color:var(--mute);margin-top:2px}.egb u{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--fg) 12%,transparent);margin-top:8px;overflow:hidden}.egb u i{display:block;height:100%;background:var(--accent)}.egb em{font:600 11px var(--body);font-style:normal;color:var(--accent);margin-top:6px;display:block}
 .egtoast{position:fixed;z-index:60;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;max-width:92vw;padding:10px 16px;border-radius:14px;background:var(--fg);color:var(--bg);font:500 13.5px/1.35 var(--body);transition:all .3s;box-shadow:0 8px 28px rgba(0,0,0,.3)}.egtoast.on{opacity:1;transform:translate(-50%,0)}.egtoast svg{width:22px;height:22px;fill:#E9B06B;flex:none}
 #rtstory.in{animation:rtin .34s ease both}@keyframes rtin{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}\n#rtstory{box-sizing:border-box;position:fixed;z-index:19;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel,var(--bg));box-shadow:0 8px 28px rgba(0,0,0,.18);display:none}
@@ -2404,7 +2404,7 @@ Object.assign(ICON,{
 `;document.head.appendChild(s)}
 
 /* ---------- durum ---------- */
-const egDef=()=>({streak:0,best:0,last:'',freeze:0,days:{},st:{years:{},states:{},people:{},routes:{},pano:{},quiz:0,daily:0,ok:0,share:0,listen:0}});
+const egDef=()=>({streak:0,best:0,last:'',freeze:0,days:{},st:{years:{},states:{},people:{},routes:{},pano:{},civs:{},rulers:{},quiz:0,daily:0,ok:0,share:0,listen:0,perfect:0,cmp:0,otd:0}});
 let EG=Object.assign(egDef(),ekLoad('eg',{}));EG.st=Object.assign(egDef().st,EG.st||{});
 let egT=0;const egSave=()=>{clearTimeout(egT);egT=setTimeout(()=>ekSave('eg',EG),900)};
 const egPad=n=>String(n).padStart(2,'0');
@@ -2419,31 +2419,44 @@ function egToast(msg,icon){let t=$('egtoast');if(!t){t=document.createElement('d
 
 /* ---------- rozetler ---------- */
 const EG_BD=[
- {id:'years',ic:'globe2',tr:['Zaman Yolcusu','{n} farklı yıl gez'],en:['Time Traveller','Visit {n} different years'],T:[10,100,500],m:()=>Object.keys(EG.st.years).length},
- {id:'cent',ic:'cal',tr:['Çağlar Arası','{n} farklı yüzyıl gez'],en:['Across the Ages','Visit {n} different centuries'],T:[5,15,40],m:()=>new Set(Object.keys(EG.st.years).map(y=>Math.floor((+y-(+y>0?1:0))/100))).size},
- {id:'states',ic:'crown',tr:['Devlet Kâşifi','{n} devlet kartı aç'],en:['State Explorer','Open {n} state cards'],T:[10,50,200],m:()=>Object.keys(EG.st.states).length},
- {id:'people',ic:'user',tr:['Kişi Avcısı','{n} kişi kartı aç'],en:['People Hunter','Open {n} person cards'],T:[10,50,200],m:()=>Object.keys(EG.st.people).length},
+ {id:'years',ic:'globe2',tr:['Zaman Yolcusu','{n} farklı yıl gez'],en:['Time Traveller','Visit {n} different years'],T:[25,150,600,2000],m:()=>Object.keys(EG.st.years).length},
+ {id:'cent',ic:'cal',tr:['Çağlar Arası','{n} farklı yüzyıl gez'],en:['Across the Ages','Visit {n} different centuries'],T:[10,25,50,80],m:()=>new Set(Object.keys(EG.st.years).map(y=>Math.floor((+y-(+y>0?1:0))/100))).size},
+ {id:'states',ic:'crown',tr:['Devlet Kâşifi','{n} devlet kartı aç'],en:['State Explorer','Open {n} state cards'],T:[25,100,300,800],m:()=>Object.keys(EG.st.states).length},
+ {id:'people',ic:'user',tr:['Kişi Avcısı','{n} kişi kartı aç'],en:['People Hunter','Open {n} person cards'],T:[25,100,300,800],m:()=>Object.keys(EG.st.people).length},
  {id:'routes',ic:'route',tr:['Büyük Yolculuklar','{n} rotayı sonuna kadar izle'],en:['Great Journeys','Watch {n} routes to the end'],T:[1,10,50],m:()=>Object.keys(EG.st.routes).length},
- {id:'streak',ic:'flame',tr:['Ateş Hattı','{n} günlük seri yap'],en:['On Fire','Reach a {n}-day streak'],T:[3,7,30,100],m:()=>Math.max(EG.best,egStreakNow())},
- {id:'daily',ic:'quiz',tr:['Günlük Meraklı','{n} günün sorusunu yanıtla'],en:['Daily Curious','Answer {n} daily questions'],T:[5,30,100],m:()=>EG.st.daily},
- {id:'ok',ic:'star',tr:['Keskin Zihin','{n} günün sorusunu doğru bil'],en:['Sharp Mind','Get {n} daily questions right'],T:[5,30,100],m:()=>EG.st.ok},
- {id:'quiz',ic:'quiz',tr:['Sınav Sever','{n} tarih sınavı bitir'],en:['Quiz Lover','Finish {n} history quizzes'],T:[1,5,25],m:()=>EG.st.quiz},
- {id:'favs',ic:'star',tr:['Koleksiyoncu','{n} favori kaydet'],en:['Collector','Save {n} favourites'],T:[3,10,30],m:()=>favs().length},
- {id:'pins',ic:'pin',tr:['Kendi Atlasım','{n} iğne ekle'],en:['My Own Atlas','Add {n} pins'],T:[1,5,20],m:()=>egPins().length},
- {id:'share',ic:'share',tr:['Elçi','{n} kart veya atlas paylaş'],en:['Ambassador','Share {n} cards or atlases'],T:[1,5,20],m:()=>EG.st.share},
- {id:'listen',ic:'vol',tr:['Dinleyici','{n} kartı sesli dinle'],en:['Listener','Listen to {n} cards'],T:[3,15,50],m:()=>EG.st.listen}];
-const egTiers=b=>b.id==='routes'?[1,10,ROUTES.length]:b.T;
+ {id:'streak',ic:'flame',tr:['Ateş Hattı','{n} günlük seri yap'],en:['On Fire','Reach a {n}-day streak'],T:[7,21,60,180,365],m:()=>Math.max(EG.best,egStreakNow())},
+ {id:'daily',ic:'quiz',tr:['Günlük Meraklı','{n} günün sorusunu yanıtla'],en:['Daily Curious','Answer {n} daily questions'],T:[10,50,150,365],m:()=>EG.st.daily},
+ {id:'ok',ic:'star',tr:['Keskin Zihin','{n} günün sorusunu doğru bil'],en:['Sharp Mind','Get {n} daily questions right'],T:[10,50,150,365],m:()=>EG.st.ok},
+ {id:'quiz',ic:'quiz',tr:['Sınav Sever','{n} tarih sınavı bitir'],en:['Quiz Lover','Finish {n} history quizzes'],T:[3,15,50,150],m:()=>EG.st.quiz},
+ {id:'favs',ic:'star',tr:['Koleksiyoncu','{n} favori kaydet'],en:['Collector','Save {n} favourites'],T:[5,20,60,150],m:()=>favs().length},
+ {id:'pins',ic:'pin',tr:['Kendi Atlasım','{n} iğne ekle'],en:['My Own Atlas','Add {n} pins'],T:[3,15,50,150],m:()=>egPins().length},
+ {id:'share',ic:'share',tr:['Elçi','{n} kart veya atlas paylaş'],en:['Ambassador','Share {n} cards or atlases'],T:[3,10,30],m:()=>EG.st.share},
+ {id:'listen',ic:'vol',tr:['Dinleyici','{n} kartı sesli dinle'],en:['Listener','Listen to {n} cards'],T:[5,30,100,300],m:()=>EG.st.listen},
+ {id:'eras',ic:'cal',tr:['Dönem Kâşifi','{n} farklı tarih dönemini gez'],en:['Era Explorer','Visit {n} different historical eras'],T:[4,8,ERAS.length],m:()=>new Set(Object.keys(EG.st.years).map(y=>{const e=ERAS.filter(e=>e.a<=+y).pop();return e?e.a:null})).size},
+ {id:'bce',ic:'bank',tr:['Antik Gezgin','MÖ {n} farklı yılı gez'],en:['Ancient Wanderer','Visit {n} different BCE years'],T:[30,200,800],m:()=>Object.keys(EG.st.years).filter(y=>+y<0).length},
+ {id:'modern',ic:'bars',tr:['Çağdaş Tanık','1900 sonrası {n} farklı yılı gez'],en:['Modern Witness','Visit {n} different years after 1900'],T:[20,60,120],m:()=>Object.keys(EG.st.years).filter(y=>+y>1900).length},
+ {id:'civs',ic:'globe2',tr:['Medeniyet Avcısı','{n} medeniyet kartı aç'],en:['Civilisation Hunter','Open {n} civilisation cards'],T:[5,20,40],m:()=>Object.keys(EG.st.civs).length},
+ {id:'rulers',ic:'crown',tr:['Taht Meraklısı','{n} hükümdarın ayrıntısına bak'],en:['Throne Watcher','Look into {n} rulers'],T:[15,75,300],m:()=>Object.keys(EG.st.rulers).length},
+ {id:'perfect',ic:'star',tr:['Kusursuz','Sınavı {n} kez hatasız bitir'],en:['Flawless','Finish {n} quizzes without a mistake'],T:[1,5,20],m:()=>EG.st.perfect},
+ {id:'cmp',ic:'bars',tr:['Karşılaştırmacı','{n} karşılaştırma aç'],en:['Comparer','Open {n} comparisons'],T:[5,25,100],m:()=>EG.st.cmp},
+ {id:'otd',ic:'cal',tr:['Günün Tarihçisi','"Günün olayı"nı {n} kez aç'],en:['Chronicler','Open “On this day” {n} times'],T:[5,25,100],m:()=>EG.st.otd},
+ {id:'meta',ic:'medal',tr:['Koleksiyon Ustası','{n} farklı rozet türünde seviye kazan'],en:['Master Collector','Earn a level in {n} badge types'],T:[6,12,18],m:()=>EG_BD.filter(b=>b.id!=='meta'&&b.id!=='legend'&&b.m()>=egTiers(b)[0]).length},
+ {id:'legend',ic:'crown',tr:['Efsane','{n} rozeti son seviyeye çıkar'],en:['Legend','Max out {n} badges'],T:[1,4,10],m:()=>EG_BD.filter(b=>b.id!=='meta'&&b.id!=='legend'&&b.m()>=egTiers(b)[egTiers(b).length-1]).length}];
+const egTiers=b=>b.id==='routes'?[3,15,ROUTES.length]:b.T;
 function egEarned(){let n=0,all=0;for(const b of EG_BD){const T=egTiers(b),v=b.m();all+=T.length;n+=T.filter(t=>v>=t).length}return[n,all]}
 function bdgEv(k,key){const s=EG.st,before=EG_BD.map(b=>egTiers(b).filter(t=>b.m()>=t).length);
- if(k==='year')s.years[key]=1;else if(k==='state')s.states[key]=1;else if(k==='person')s.people[key]=1;else if(k==='route')s.routes[key]=1;else if(k==='pano')s.pano[key]=1;
+ if(k==='year')s.years[key]=1;else if(k==='state')s.states[key]=1;else if(k==='person')s.people[key]=1;else if(k==='route')s.routes[key]=1;else if(k==='pano')s.pano[key]=1;else if(k==='civ')s.civs[key]=1;else if(k==='ruler')s.rulers[key]=1;else if(k==='perfect')s.perfect++;else if(k==='cmp')s.cmp++;else if(k==='otd')s.otd++;
  else if(k==='quiz')s.quiz++;else if(k==='daily')s.daily++;else if(k==='ok')s.ok++;else if(k==='share')s.share++;else if(k==='listen')s.listen++;
  egSave();EG_BD.forEach((b,i)=>{const T=egTiers(b),now=T.filter(t=>b.m()>=t).length;if(now>before[i]){const L2=b[L];egToast(ekT('Yeni rozet: ','New badge: ')+L2[0]+' · '+L2[1].replace('{n}',T[now-1]),'medal')}})}
 function egBadges(){const [n,all]=egEarned();
  const b=ekPanel(ekT('Rozetler','Badges'),ekT(`${n}/${all} rozet`,`${n}/${all} badges`),`<div class="egbd">${EG_BD.map(d=>{const T=egTiers(d),v=d.m(),k=T.filter(t=>v>=t).length,nx=T[k],txt=d[L];
-  return `<div class="egb ${k?'t'+Math.min(k,4):'l'}">${ico(d.ic)}<b>${esc(txt[0])}</b><span>${esc(txt[1].replace('{n}',nx??T[T.length-1]))}</span><u><i style="width:${Math.min(100,Math.round((nx==null?T[T.length-1]:Math.min(v,nx))/(nx??T[T.length-1])*100))}%"></i></u><em>${nx==null?ekT('Tamamlandı ✓','Completed ✓'):`${Math.min(v,nx)}/${nx} · ${ekT('seviye','level')} ${k+1}`}</em></div>`}).join('')}</div>`)}
+  return `<div class="egb ${k?'t'+Math.min(k,5):'l'}">${ico(d.ic)}<b>${esc(txt[0])}</b><span>${esc(txt[1].replace('{n}',nx??T[T.length-1]))}</span><u><i style="width:${Math.min(100,Math.round((nx==null?T[T.length-1]:Math.min(v,nx))/(nx??T[T.length-1])*100))}%"></i></u><em>${nx==null?ekT('Tamamlandı ✓','Completed ✓'):`${Math.min(v,nx)}/${nx} · ${ekT('seviye','level')} ${k+1}/${T.length}`}</em></div>`}).join('')}</div>`)}
 /* olay kancaları */
 {let t1=0;const _s=set;set=function(...a){const r=_s.apply(this,a);clearTimeout(t1);t1=setTimeout(()=>{try{if(gateOK(year))bdgEv('year',year)}catch(e){}},1600);return r}}
 {const _ip=infoPolity;infoPolity=function(n,...a){try{if(n)bdgEv('state',n)}catch(e){}return _ip.call(this,n,...a)}}
+{const _ic=infoCiv;infoCiv=function(c,...a){try{if(c&&c.n)bdgEv('civ',c.n.en)}catch(e){}return _ic.call(this,c,...a)}}
+{const _cm=ekCompare;ekCompare=function(...a){try{bdgEv('cmp')}catch(e){}return _cm.apply(this,a)}}
+{const _td=ekToday;ekToday=function(...a){try{bdgEv('otd')}catch(e){}return _td.apply(this,a)}}
 {const _pp=infoPerson;infoPerson=function(p,...a){try{if(p?.n?.en)bdgEv('person',p.n.en)}catch(e){}return _pp.call(this,p,...a)}}
 
 /* ---------- sorunun cevabının bulunduğu karta git ---------- */
@@ -3035,7 +3048,7 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  grants:'PRO geçmişi',pays:'Ödemeler',noRec:'Kayıt yok',g30:'30 gün',g90:'90 gün',g365:'1 yıl',gInf:'Süresiz',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',ban:'Hesabı askıya al',unban:'Askıyı kaldır',
  banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',cancel:'Vazgeç',banned:'Askıda',
  lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',unban:'Askıyı kaldırdı'},
- badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
+ badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
  en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',
  sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO ending in 7 days',sUnv:'Unverified',sBan:'Suspended',
  search:'Search email or name',fAll:'All',fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
@@ -3043,11 +3056,20 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  grants:'PRO history',pays:'Payments',noRec:'No records',g30:'30 days',g90:'90 days',g365:'1 year',gInf:'No end',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',ban:'Suspend account',unban:'Lift suspension',
  banAsk:'All sessions of this account will close and it cannot sign in. Are you sure?',banYes:'Yes, suspend',cancel:'Cancel',banned:'Suspended',
  lgEmpty:'No activity yet.',act:{grant_pro:'granted PRO to',revoke_pro:'removed PRO from',set_admin:'made admin',remove_admin:'removed admin from',ban:'suspended',unban:'lifted suspension of'},
- badge:{owner:'OWNER',admin:'ADMIN',pro:'PRO',free:'FREE'},src:{grant:'Granted',promo:'Promo',payment:'Payment',purchase:'Purchase'},d:'days'}};
+ badge:{owner:'OWNER',admin:'ADMIN',pro:'PRO',free:'FREE'},frame:'Badge frame',frameHint:'Wear a badge you earned as a frame around your avatar. The frame upgrades as the badge levels up.',frameNone:'No frame',frameEmpty:'No badges yet. Open Badges in the atlas tools; once you earn one you can wear it here.',lvl:'Level',src:{grant:'Granted',promo:'Promo',payment:'Payment',purchase:'Purchase'},d:'days'}};
 const tcase=s=>String(s||'').trim().replace(/(^|[\s\-'’.])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase(L==='tr'?'tr-TR':'en-US'));
 const tierOf=r=>r.role==='owner'?'owner':r.role==='admin'?'admin':r.pro?'pro':'free';
 const BADGE_I={owner:'crown',admin:'castle-turret',pro:'crown',free:'user'};
-const avatar=(name,tier,size)=>`<span class="acAv2" data-t="${tier}" style="--s:${size}px"><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i></span>`;
+const FR_C=['','#A9703B','#8A9199','#C99A1E','#7B4FB0','#B3261E'];
+const frKey=()=>'za2_frame_'+((Auth.user&&Auth.user.id)||'');
+const frGet=()=>{try{return localStorage.getItem(frKey())||''}catch(e){return ''}};
+const frSet=v=>{try{if(v)localStorage.setItem(frKey(),v);else localStorage.removeItem(frKey())}catch(e){}};
+const frEarned=()=>{try{return EG_BD.map(b=>{const T=egTiers(b),k=T.filter(t=>b.m()>=t).length;return k?{b,k,n:T.length}:null}).filter(Boolean)}catch(e){return []}};
+const frCur=()=>{const id=frGet();return id?frEarned().find(x=>x.b.id===id)||null:null};
+const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class="acAv2${f?' fr':''}" data-t="${tier}" ${f?`data-f="${Math.min(f.k,5)}" style="--s:${size}px;--fc:${FR_C[Math.min(f.k,5)]}"`:`style="--s:${size}px"`}><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i>${f?`<i class="acFr" title="${esc(f.b[L][0])}">${ico(f.b.ic)}</i>`:''}</span>`};
+function framePicker(){const p=AP[L],e=frEarned(),cur=frCur();
+ return `<details class="acSec" data-k="frame" ${AV.sec&&AV.sec.frame?'open':''}><summary>${p.frame}</summary>${e.length?`<p class="note">${p.frameHint}</p><div class="acFrames" role="group"><button type="button" data-ac="fr:" aria-pressed="${!cur}" class="none">${p.frameNone}</button>${e.map(x=>`<button type="button" data-ac="fr:${x.b.id}" aria-pressed="${!!cur&&cur.b.id===x.b.id}" style="--fc:${FR_C[Math.min(x.k,5)]}">${ico(x.b.ic)}<b>${esc(x.b[L][0])}</b><span>${p.lvl} ${x.k}/${x.n}</span></button>`).join('')}</div>`:`<p class="note">${p.frameEmpty}</p>`}</details>`}
+
 const ago=d=>{if(!d)return AP[L].never;const m=Math.max(0,(Date.now()-Date.parse(d))/6e4);if(m<2)return L==='tr'?'şimdi':'now';if(m<60)return Math.round(m)+(L==='tr'?' dk önce':' min ago');if(m<1440)return Math.round(m/60)+(L==='tr'?' sa önce':' h ago');if(m<43200)return Math.round(m/1440)+(L==='tr'?' gün önce':' d ago');return new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')};
 function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'):'—',tab=AV.pt||'ov',st=AV.stats;
  const tabs=[['ov',p.tOv],['us',p.tUs],['lg',p.tLg]].map(([k,l])=>`<button type="button" role="tab" data-ac="pt:${k}" aria-selected="${tab===k}">${l}</button>`).join('');
@@ -3101,8 +3123,9 @@ function acctDraw(){
    const nm=(u.user_metadata&&u.user_metadata.name)||'',ini=((nm||u.email||'?').trim()[0]||'?').toUpperCase(),dl=d=>new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB');
    AV.sec=AV.sec||{};
    const joined=u.created_at?dl(u.created_at):'',ends=t==='pro'&&Auth.access&&Auth.access.until?dl(Auth.access.until):'';
-   h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
+   h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
    h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}${joined?`<div><dt>${a.rJoined}</dt><dd>${joined}</dd></div>`:''}<div><dt>${a.rEmail}</dt><dd>${esc(u.email||'')}</dd></div></dl>`;
+   h+=framePicker();
    if(t==='owner')h+=ownerPanel();
    else if(t==='admin'){
     const st=AV.stats;
@@ -3156,6 +3179,7 @@ async function acAct(act){
  if(act==='delfinal'){AV.delStep='final';return acctDraw()}
  if(act==='delyes')return run(async()=>{await Auth.del();AV.delStep='';AV.confirmDel=false;AV.stats=null;AV.found=null;AV.info=a.deleted});
 
+ if(act.startsWith('fr:')){frSet(act.slice(3));AV.sec=AV.sec||{};AV.sec.frame=true;return acctDraw()}
  if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;return acctDraw()}
  if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
