@@ -2019,7 +2019,7 @@ Object.assign(ICON,{
  dl:'M116 24h24v100l27-27 17 17-56 56-56-56 17-17 27 27zM48 168h24v40h112v-40h24v64H48z'});
 const ekT=(a,b)=>L==='tr'?a:b;
 const ekLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const ekSave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const ekSave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}try{window.__syHook&&window.__syHook(k)}catch(e){}};
 let ekRoute=null;
 function ekKey(e){if(e.key==='Escape')ekClose()}
 function ekClose(){document.removeEventListener('keydown',ekKey);$('zir')?.remove()}
@@ -2706,7 +2706,7 @@ function eqBuild(P,Y,N){const r=Math.random,Q=[];
 /* sınav: görülen soruları hatırla, yeni sınavda henüz çıkmamışlardan seç */
 const eqKey=q=>{const s=q.q+'|'+q.a;let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const eqSeenGet=()=>{try{return JSON.parse(localStorage.getItem('eqSeen')||'[]')}catch(e){return[]}};
-const eqSeenAdd=q=>{try{const k=q.k||eqKey(q),a=eqSeenGet();if(a.includes(k))return;a.push(k);localStorage.setItem('eqSeen',JSON.stringify(a.slice(-8000)))}catch(e){}};
+const eqSeenAdd=q=>{try{const k=q.k||eqKey(q),a=eqSeenGet();if(a.includes(k))return;a.push(k);localStorage.setItem('eqSeen',JSON.stringify(a.slice(-8000)));window.__syHook&&window.__syHook('eqSeen')}catch(e){}};
 function eqPick(all,n){const seen=new Set(eqSeenGet());for(const q of all)q.k=eqKey(q);let fresh=all.filter(q=>!seen.has(q.k));
  if(fresh.length<n){try{const a=eqSeenGet().filter(k=>!all.some(q=>q.k===k));localStorage.setItem('eqSeen',JSON.stringify(a))}catch(e){}const used=new Set(fresh.map(q=>q.k));fresh=fresh.concat(egShuf(all.filter(q=>!used.has(q.k)),Math.random))}
  return fresh.slice(0,n)}
@@ -2892,6 +2892,8 @@ const Auth=(()=>{
   access:t=>sb.call('/rest/v1/rpc/my_access',{method:'POST',token:t,body:{}}),
   otp:(email)=>sb.call('/auth/v1/otp?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{email,create_user:false}}),
   del:t=>sb.call('/rest/v1/rpc/delete_my_account',{method:'POST',token:t,body:{}}),
+  progGet:t=>sb.call('/rest/v1/rpc/get_my_progress',{method:'POST',token:t,body:{}}),
+  progPut:(t,d)=>sb.call('/rest/v1/rpc/save_my_progress',{method:'POST',token:t,body:{p_data:d}}),
   setFrame:(t,f)=>sb.call('/rest/v1/rpc/set_my_frame',{method:'POST',token:t,body:{p_frame:f||''}}),
   adm:(t,fn,body)=>sb.call('/rest/v1/rpc/'+fn,{method:'POST',token:t,body:body||{}}),
  };
@@ -2913,7 +2915,9 @@ const Auth=(()=>{
   async signOut(){},
   async oauth(provider){const e=provider+'.kullanici@demo.test',d=dm.db();let u=d.users[e];if(!u){u=dm.mk(e,provider==='google'?'Google Kullanıcı':'Apple Kullanıcı',{prov:provider});d.users[e]=u;dm.put(d)}const s=dm.tok(u);s.user.app_metadata.provider=provider;await finish(norm(s))},
   async access(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');const live=u.plan==='pro'&&(!u.until||Date.parse(u.until)>Date.now());return {role:u.role,pro:live||u.role==='owner'||u.role==='admin',plan:u.plan,until:u.until,frame:u.frame||null}},
-  async setFrame(t,f){const d=dm.db(),u=dm.by(t);if(!u)throw new AErr('forbidden');u.frame=f||null;dm.put(d);return {frame:u.frame}},
+  async progGet(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');return {data:u.progress||{},updated_at:null}},
+  async progPut(t,x){const d=dm.db(),u=Object.values(d.users).find(y=>'demo.'+y.id===t);if(!u)throw new AErr('forbidden');u.progress=x;dm.put(d);return {updated_at:new Date().toISOString()}},
+  async setFrame(t,f){const d=dm.db(),u=Object.values(d.users).find(y=>'demo.'+y.id===t);if(!u)throw new AErr('forbidden');u.frame=f||null;dm.put(d);return {frame:u.frame}},
   async del(t){const d=dm.db(),u=dm.by(t);if(!u)throw new AErr('forbidden');delete d.users[u.email];dm.put(d)},
   async adm(t,fn,b){const d=dm.db(),me=dm.by(t);if(!me||!['owner','admin'].includes(me.role))throw new AErr('forbidden');const u=b&&b.p_email&&d.users[b.p_email.toLowerCase()];
    if(fn==='admin_notifications_list')return d.notes||[];
@@ -2987,6 +2991,7 @@ const Auth=(()=>{
   recover:email=>P.recover(email),
   async setPassword(pw){await P.setPassword(await tok(),pw)},
   async requestDelete(){const e=sess&&sess.user&&sess.user.email;if(!e)throw new AErr('forbidden');if(mode==='supabase')await sb.otp(e);try{localStorage.setItem('za2_delreq',String(Date.now()))}catch(_){}},
+  progress:{get:async()=>P.progGet(await tok()),put:async d=>P.progPut(await tok(),d)},
   async setFrame(f){const t=await tok();await P.setFrame(t,f);if(acc){acc={...acc,frame:f||null};jset(AK,{uid:sess.user&&sess.user.id,acc,at:Date.now()})}emit()},
   async del(){await P.del(await tok());save(null);acc=null;jset(AK,null);emit()},
   admin:{
@@ -3214,3 +3219,55 @@ function toolGate(){try{if(Auth.can('tools'))return false}catch(e){return false}
  ekHub=wrap('ekHub',ekHub);ekCompare=wrap('ekCompare',ekCompare);ekRoutes=wrap('ekRoutes',ekRoutes);ekToday=wrap('ekToday',ekToday);ekQuiz=wrap('ekQuiz',ekQuiz);
  egBadges=wrap('egBadges',egBadges);egMy=wrap('egMy',egMy);egDaily=wrap('egDaily',egDaily);recCard=wrap('recCard',recCard);schoolCard=wrap('schoolCard',schoolCard);ekPlay=wrap('ekPlay',ekPlay);
  const ek_=$('ek');if(ek_)ek_.onclick=()=>ekHub();const rc=$('rec');if(rc)rc.onclick=()=>recCard()}
+/* ===== Hesap eşitleme: ilerleme (rozetler, seri, favoriler, iğneler, soru geçmişi) giriş yapılan her cihazda aynı olur ===== */
+const SY={KEYS:['eg','favs','pins','mylayer'],T:'za2_syncT',U:'za2_syncUid',busy:false,timer:0,dirty:false,last:0,uid:null};
+const syT=()=>ekLoad(SY.T,{});
+const syTouch=k=>{const t=syT();t[k]=Date.now();ekSave(SY.T,t)};
+const syObj=(a,b)=>Object.assign({},a||{},b||{});
+const syNum=(a,b)=>Math.max(+a||0,+b||0);
+function syLocal(){return {v:1,eg:{streak:EG.streak,best:EG.best,last:EG.last,freeze:EG.freeze,days:EG.days,st:EG.st},favs:ekLoad('favs',[]),pins:ekLoad('pins',[]),mylayer:ekLoad('mylayer',true),
+ eqSeen:(()=>{try{return JSON.parse(localStorage.getItem('eqSeen')||'[]')}catch(e){return[]}})(),grade:(()=>{try{return localStorage.getItem('za2_grade')||null}catch(e){return null}})(),t:syT()}}
+function syMergeEG(a,b){a=a||{};b=b||{};const sa=a.st||{},sb=b.st||{},st={};
+ for(const k of new Set([...Object.keys(sa),...Object.keys(sb)])){const x=sa[k],y=sb[k];st[k]=(x&&typeof x==='object')||(y&&typeof y==='object')?syObj(x,y):syNum(x,y)}
+ const newer=(a.last||'')>=(b.last||'')?a:b;
+ return {streak:(a.last||'')===(b.last||'')?syNum(a.streak,b.streak):(newer.streak||0),last:newer.last||'',best:syNum(a.best,b.best),freeze:syNum(a.freeze,b.freeze),days:syObj(a.days,b.days),st}}
+function syList(la,ta,lb,tb,first){la=la||[];lb=lb||[];const key=x=>x.id??x.k;
+ if(first){const m=new Map();for(const x of [...lb,...la])if(!m.has(key(x)))m.set(key(x),x);return {v:[...m.values()],t:Math.max(ta||0,tb||0)}}
+ if(!ta&&!tb)return {v:lb.length?lb:la,t:0};
+ return (ta||0)>(tb||0)?{v:la,t:ta}:{v:lb,t:tb}}
+function syMerge(l,s,first){if(!s||!s.eg)return l;const T={},tl=l.t||{},ts=s.t||{};
+ const eg=syMergeEG(l.eg,s.eg);
+ const f=syList(l.favs,tl.favs,s.favs,ts.favs,first),p=syList(l.pins,tl.pins,s.pins,ts.pins,first);T.favs=f.t;T.pins=p.t;
+ const lw=(k,lv,sv)=>{if((tl[k]||0)>(ts[k]||0)){T[k]=tl[k];return lv}T[k]=ts[k]||0;return sv??lv};
+ const seen=[...new Set([...(s.eqSeen||[]),...(l.eqSeen||[])])].slice(-8000);
+ return {v:1,eg,favs:f.v,pins:p.v,mylayer:lw('mylayer',l.mylayer,s.mylayer),eqSeen:seen,grade:lw('grade',l.grade,s.grade),t:T}}
+const syRaw={save:ekSave};window.__syHook=k=>{if(SY.applying)return;if(k==='favs'||k==='pins'||k==='mylayer')syTouch(k);if(k==='eqSeen'||SY.KEYS.includes(k))syPush()};
+function syApply(m){const sv=syRaw.save;SY.applying=true;try{
+ Object.assign(EG,{streak:m.eg.streak,best:m.eg.best,last:m.eg.last,freeze:m.eg.freeze,days:m.eg.days});EG.st=Object.assign(egDef().st,m.eg.st);
+ sv('eg',EG);sv('favs',m.favs);sv('pins',m.pins);sv('mylayer',m.mylayer);egLayer=m.mylayer;
+ try{localStorage.setItem('eqSeen',JSON.stringify(m.eqSeen))}catch(e){}
+ try{if(m.grade){localStorage.setItem('za2_grade',m.grade);sGrade=m.grade}}catch(e){}
+ sv(SY.T,m.t);}finally{SY.applying=false}try{egPinsLayout(true)}catch(e){}try{if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
+const syCan=()=>{try{return !!Auth.user&&Auth.mode!=='off'}catch(e){return false}};
+async function syRun(){if(SY.busy||!syCan())return;SY.busy=true;SY.dirty=false;
+ try{const uid=Auth.user.id,prev=localStorage.getItem(SY.U);
+  if(prev&&prev!==uid)syWipe(true);
+  const first=!localStorage.getItem(SY.U)||prev!==uid;
+  const r=await Auth.progress.get(),m=syMerge(syLocal(),r&&r.data,first);
+  localStorage.setItem(SY.U,uid);
+  const before=JSON.stringify(r&&r.data||{});
+  syApply(m);
+  if(!r||!r.data||!r.data.eg||JSON.stringify(syLocal())!==before)await Auth.progress.put(syLocal());
+  SY.last=Date.now()}
+ catch(e){SY.dirty=true}
+ finally{SY.busy=false}}
+function syWipe(keepFrame){try{for(const k of ['eg','favs','pins','mylayer','eqSeen','za2_grade',SY.T])localStorage.removeItem(k)}catch(e){}
+ try{const d=egDef();Object.assign(EG,d);EG.st=d.st;egLayer=true;sGrade=null}catch(e){}}
+function syPush(){clearTimeout(SY.timer);SY.dirty=true;if(!syCan())return;SY.timer=setTimeout(()=>{SY.timer=0;syRun()},15000)}
+// yerel değişiklikleri izle
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(Date.now()-SY.last>120000)syRun()}else if(SY.dirty||SY.timer){clearTimeout(SY.timer);syRun()}});
+addEventListener('pagehide',()=>{if(SY.dirty||SY.timer){try{syRun()}catch(e){}}});
+setInterval(()=>{if(document.visibilityState==='visible'&&syCan()&&Date.now()-SY.last>300000)syRun()},60000);
+// giriş / hesap değişimi
+{let lastUid=null;Auth.sub(()=>{const u=Auth.user&&Auth.user.id||null;if(u&&u!==lastUid){lastUid=u;syRun()}if(!u)lastUid=null})}
+{const so=Auth.signOut.bind(Auth);Auth.signOut=async function(){try{clearTimeout(SY.timer);if(syCan()&&(SY.dirty||SY.timer)){SY.busy=false;await syRun()}}catch(e){}const r=await so();syWipe();try{localStorage.removeItem(SY.U)}catch(e){}try{egPinsLayout(true)}catch(e){}return r}}
