@@ -2872,6 +2872,8 @@ const FRM=[
  {id:'iskender',k:5,a:-356,b:-323,n:['Büyük İskender','Alexander the Great'],e:['Dünyanın Fatihi','Conqueror of the World']},
  {id:'ataturk',k:5,a:1881,b:1938,n:['Mustafa Kemal Atatürk','Mustafa Kemal Atatürk'],e:['Cumhuriyetin Kurucusu','Founder of the Republic']},
  {id:'fatih',k:5,a:1432,b:1481,n:['Fatih Sultan Mehmed','Mehmed the Conqueror'],e:['İstanbul’un Fatihi','Conqueror of Constantinople']}];
+const FR_I={sinan:'MS',yavuz:'YS',kanuni:'KS',ataturk:'MK',cengizhan:'CH',newton:'N',kleopatra:'K'};
+const frIni=f=>{if(FR_I[f.id])return FR_I[f.id];if(f.id==='iskender')return L==='tr'?'Bİ':'AG';if(f.id==='fatih')return L==='tr'?'F':'MC';const w=f.n[L==='tr'?0:1].split(/\s+/);return (w[0][0]+(w[1]?w[1][0]:'')).toLocaleUpperCase(L)};
 const frF=id=>FRM.find(f=>f.id===id);
 const frTitle=f=>`${f.n[L==='tr'?0:1]} ${L==='tr'?'Çerçevesi':'Frame'}`;
 const frFr=()=>{EG.fr=EG.fr||{};return EG.fr};
@@ -2902,17 +2904,19 @@ function frFinish(){const b=document.querySelector('#zir .ekb');if(!b)return;con
   b.innerHTML=`<div class="ekres frx"><div class="ekbig">${s}/${n}</div><h3>${esc(frTitle(f))}</h3><p class="ekp">${ekT(`Geçmek için ${x.need} doğru gerekiyordu. Biraz dönemi keşfedip 10 dakika sonra tekrar dene.`,`You needed ${x.need} correct. Explore the era and retry in 10 minutes.`)}</p><p class="ekfoot"><button class="ekbtn pri" id="frOk">${ekT('Kapat','Close')}</button></p></div>`;$('frOk').onclick=()=>ekClose()}
  qz=null}
 /* görünüm */
-function frAv(f,size,name){const nm=name||(Auth.user&&((Auth.user.user_metadata&&Auth.user.user_metadata.name)||Auth.user.email))||'?';
- return `<span class="acAv2 fr" data-t="free" data-f="${f.k}" data-fid="${f.id}" style="--s:${size}px"><b>${esc((tcase(nm)||'?')[0])}</b><i class="acFr" data-f="${f.k}">${ico(f.k>=3?'crown':'medal')}</i></span>`}
-function frPickerHTML(){const e=frEarned(),cur=frCur(),have=e.length,tl=L==='tr',m=frFr();
- const card=f=>{const t=FR_T[f.k],got=!!m[f.id],on=cur&&cur.f.id===f.id,cd=frCdLeft(f.id),lockN=have<t.need;
-  let act='';
-  if(got)act=`<button type="button" class="frb${on?' on':''}" data-ac="fr:${on?'':f.id}">${on?(tl?'Takılı ✓ (çıkar)':'Worn ✓ (remove)'):(tl?'Tak':'Wear')}</button>`;
+function frAv(f,size,name,ini){const nm=name||(Auth.user&&((Auth.user.user_metadata&&Auth.user.user_metadata.name)||Auth.user.email))||'?';
+ return `<span class="acAv2 fr" data-t="free" data-f="${f.k}" data-fid="${f.id}" style="--s:${size}px"><b>${esc(ini||(tcase(nm)||'?')[0])}</b><i class="acFr" data-f="${f.k}">${ico(f.k>=3?'crown':'medal')}</i></span>`}
+function frPickerHTML(){const e=frEarned(),cur=frCur(),have=e.length,tl=L==='tr',m=frFr(),sel=AV.frSel&&frF(AV.frSel);
+ const dot=f=>{const got=!!m[f.id],on=cur&&cur.f.id===f.id;return `<button type="button" class="frd${got?' got':' lock'}${on?' worn':''}${sel&&sel.id===f.id?' sel':''}" data-ac="fi:${f.id}" aria-label="${esc(frTitle(f))}" title="${esc(frTitle(f))}">${frAv(f,44,'',frIni(f))}</button>`};
+ let det='';
+ if(sel){const f=sel,t=FR_T[f.k],got=!!m[f.id],on=cur&&cur.f.id===f.id,cd=frCdLeft(f.id),lockN=have<t.need;let act='';
+  if(got)act=`<button type="button" class="frb${on?' on':''}" data-ac="fr:${on?'':f.id}">${on?(tl?'Çıkar':'Remove'):(tl?'Tak':'Wear')}</button>`;
   else if(lockN)act=`<span class="note">${tl?`Önce ${t.need} çerçeve kazan (${have}/${t.need})`:`Earn ${t.need} frames first (${have}/${t.need})`}</span>`;
   else if(cd>0)act=`<span class="note">${tl?`${Math.ceil(cd/60000)} dk sonra tekrar dene`:`Retry in ${Math.ceil(cd/60000)} min`}</span>`;
   else act=`<button type="button" class="frb go" data-ac="fx:${f.id}">${tl?'Sınava gir':'Take the exam'}</button>`;
-  return `<div class="frc${got?' got':' lock'}" data-f="${f.k}">${frAv(f,50)}<div class="frm"><b>${esc(frTitle(f))}</b><em class="frRk" data-k="${f.k}">${tl?t.tr:t.en}</em><span class="note">${esc(f.e[tl?0:1])} · ${frYrs(f)}</span>${got?'':`<span class="note">${tl?`${t.n} soru, ${frNeed(f)} doğru (%80)`:`${t.n} questions, ${frNeed(f)} correct (80%)`}</span>`}${act}</div></div>`};
- return `<details class="acSec" data-k="frame" ${AV.sec&&AV.sec.frame?'open':''}><summary>${tl?'Tarihî çerçeveler':'Historical frames'} · ${have}/${FRM.length}</summary><p class="note">${tl?'Çerçeveler tarihin büyük isimlerine ait. Her biri, o kişinin yaşadığı dönemin sorularından yapılan sınavda %80 doğruyla kazanılır. Üst mühürler için önce alt mührü kazanmak gerekir.':'Each frame belongs to a great figure of history. Earn it by answering 80% of an exam drawn from their era. Higher seals require earning lower ones first.'}</p><div class="frl">${cur?`<button type="button" class="frb none" data-ac="fr:">${tl?'Çerçeveyi çıkar':'Remove frame'}</button>`:''}${FRM.map(card).join('')}</div></details>`}
+  det=`<div class="frdet" data-f="${f.k}"><div class="frm"><b>${esc(frTitle(f))}</b><em class="frRk" data-k="${f.k}">${tl?t.tr:t.en}${got?(tl?' · KAZANILDI':' · EARNED'):''}</em><span class="note">${esc(f.e[tl?0:1])} · ${frYrs(f)}</span><span class="note">${got?(tl?`Sınav: ${m[f.id].s}/${m[f.id].n} doğru`:`Exam: ${m[f.id].s}/${m[f.id].n} correct`):(tl?`Sınav: ${t.n} soru, ${frNeed(f)} doğru gerekir (%80)`:`Exam: ${t.n} questions, ${frNeed(f)} correct needed (80%)`)}</span>${act}</div></div>`}
+ else det=`<p class="note frhint">${tl?'Bir çerçeveye dokun, bilgisini oku.':'Tap a frame to read about it.'}</p>`;
+ return `<details class="acSec" data-k="frame" ${AV.sec&&AV.sec.frame?'open':''}><summary>${tl?'Tarihî çerçeveler':'Historical frames'} · ${have}/${FRM.length}</summary><div class="frg">${FRM.map(dot).join('')}</div>${det}</details>`}
 
 // ---- hesap: Supabase (GoTrue + PostgREST) istemcisi, bağımlılıksız. Ayarlar config.js'ten gelir.
 // Rol ve plan yalnızca sunucudan okunur (rpc/my_access); istemci kendi rolünü belirleyemez.
@@ -3255,6 +3259,7 @@ async function acAct(act){
  if(act==='delfinal'){AV.delStep='final';return acctDraw()}
  if(act==='delyes')return run(async()=>{await Auth.del();AV.delStep='';AV.confirmDel=false;AV.stats=null;AV.found=null;AV.info=a.deleted});
 
+ if(act.startsWith('fi:')){AV.sec=AV.sec||{};AV.sec.frame=true;const id=act.slice(3);AV.frSel=AV.frSel===id?null:id;return run(async()=>{})}
  if(act.startsWith('fx:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frExam(act.slice(3))})}
  if(act.startsWith('fr:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frSet(act.slice(3))})}
  if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;return acctDraw()}
