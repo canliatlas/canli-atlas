@@ -2329,7 +2329,7 @@ function ekShareCard(){
  g.fillStyle=bg;g.fillRect(0,0,W0,H);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H-72);
  run(true);
  try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-${(cardKey==='year'?String(year):title||'kart').replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
-function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden){$('shBtn')?.remove();return}
+function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden||!(['person','polity','state'].includes(cardKey)||cardKey.startsWith('civ'))){$('shBtn')?.remove();return}
  let b=$('shBtn');if(!b){b=document.createElement('button');b.id='shBtn';b.onclick=ekShareCard;hb.insertBefore(b,hb.firstChild)}
  b.innerHTML=ico('share');const t=ekT('Paylaş','Share');b.title=t;b.setAttribute('aria-label',t)}
 {const _f2=fill;fill=function(...a){const r=_f2.apply(this,a);try{shDecorate()}catch(e){}return r}}
