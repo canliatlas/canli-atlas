@@ -960,11 +960,14 @@ function personBy(n,a){const base=n.replace(/\s*\(.*?\)/g,'').trim(),par=(n.matc
  return PEOPLE.find(p=>ok(p)&&(keys.has(fold(p.n.en))||keys.has(fold(p.n.tr))))||
   (par?PEOPLE.find(p=>ok(p)&&fold(p.n.tr).includes(fold(par))&&fold(p.n.tr).includes(fold((m?m[2]:base).split(' ').pop()))):null)}
 function rulersAt(name,st,y,R){const out=[];
- if(st)for(const x of st.r.split(';')){const [n,sp]=x.split(':'),[a,b]=sp.split('-').map(Number);if(y>=a&&y<=(b||NOW)){out.push({p:personBy(n,a),n:n.replace(/\s*\((naip|regent)\)/,''),a,b:b||null,ti:/\(naip\)/.test(n)?(L==='tr'?'Naip':'Regent'):(ST_TI[st.n.en]||{})[L]||''})}}
- if(!out.length){const c=[];for(const r of R[name]||[]){const [n,a,b,tr,en,rk]=r;if(y>=a&&y<=(b??NOW)){const p=PEOPLE.find(p=>p.n.en===n||p.alt===n);if(p&&aliveAt(p,y))c.push({p,a,b,rk:rk||0,ti:L==='tr'?tr||en:en})}}
+ if(st)for(const x of st.r.split(';')){const [n,sp]=x.split(':'),[a,b]=sp.split('-').map(Number);if(y>=a&&y<=(b||NOW)){out.push({p:personBy(n,a),n:n.replace(/\s*\((naip|regent)\)/,''),a,b:b||null,te:/\(naip\)/.test(n)?'Regent':(ST_TI[st.n.en]||{}).en||'',ti:/\(naip\)/.test(n)?(L==='tr'?'Naip':'Regent'):(ST_TI[st.n.en]||{})[L]||''})}}
+ if(!out.length){const c=[];for(const r of R[name]||[]){const [n,a,b,tr,en,rk,ntr]=r;if(y>=a&&y<=(b??NOW)){const p=PEOPLE.find(p=>p.n.en===n||p.alt===n);if(p&&aliveAt(p,y))c.push({p,a,b,rk:rk||0,te:en||'',ti:L==='tr'?tr||en:en});else if(!p&&ntr!=null)c.push({p:null,n:L==='tr'?ntr:n,a,b,rk:rk||0,te:en||'',ti:L==='tr'?tr||en:en})}}
   // önce devlet başkanı, sonra hükümet başkanı; aynı makamda en son başa geçen
   c.sort((x,z)=>x.rk-z.rk||z.a-x.a);const kinds=new Set();for(const o of c){if(kinds.has(o.rk)||(o.rk===2&&kinds.has(0)))continue;kinds.add(o.rk);out.push(o)}}
  return out.filter((o,i)=>!o.p||out.findIndex(x=>x.p===o.p)===i).slice(0,2)}
+// devlet başkanı hükümdar değilse (cumhurbaşkanı, başbakan, genel sekreter…) sekme “Yöneticiler” olur
+const MONARCH=/king|queen|emperor|empress|sultan|shah|tsar|czar|khan|khagan|caliph|pharaoh|monarch|prince|duke|emir|doge|kaiser|negus|raja|mikado|tenno|mansa|lord|regent|pope|sovereign|archduke|count|margrave|despot|basileus|grand|imam|sheikh|amir|bey|dey|nawab|nizam|maharaja|chief|king of kings|great/i;
+function isLeaders(name,st,y,R){const l=rulersAt(name,st,y,R);return l.length>0&&l.every(o=>o.te&&!MONARCH.test(o.te))}
 function rulerHTML(name,st,y,R){const list=rulersAt(name,st,y,R);if(!list.length)return'';const t=T[L];
  return `<div class="rulers2"><span class="lbl">${t.rulerL}</span>${list.map(({p,n,a,b,ti})=>{const nm=p?p.n[L]:n,inner=`<span class="tb ini" style="--c:${p?CAT_C[p.cat]||CAT_C.O:CAT_C.L}">${esc(initials(nm))}</span><span class="rl"><b>${esc(nm)}</b><span class="note">${ti?esc(ti)+' · ':''}${yr(a)} – ${b!=null?yr(b):t.ongoing}</span></span>`;
   return p?`<button class="ruler" data-p="${p.i}">${inner}${ico('caret-right')}</button>`:`<div class="ruler">${inner}</div>`}).join('')}</div>`}
@@ -1012,7 +1015,7 @@ async function placeCard(){
  const eventsPane=`${here.length?`<h3>${t.hereIn(fmt(y))}</h3>${notes(here.slice(0,3))}${here.length>3?fold2('more',`+${here.length-3} ${t.more2}`,notes(here.slice(3,12))):''}${noteSrc(rec)}`:''}
   ${ppl.length?`<h3>${t.livingIn(fmt(y))}</h3><div class="chips">${ppl.map(p=>`<button data-p="${p.i}">${gsvg(personEmoji(p))}${esc(p.n[L])}${ico('map-pin')}</button>`).join('')}</div>`:''}
   ${sites.length?`<h3>${t.sites}</h3><div class="chips">${sites.map(s=>`<button data-site="${SITE.indexOf(s)}">${gsvg(siteEmoji(s))}${s.n[L]}${ico('map-pin')}</button>`).join('')}</div>`:''}`;
- const panes=[['ov',L==='tr'?'Genel bakış':'Overview',overview],['rl',L==='tr'?'Hükümdarlar':'Rulers',rulersPane],['ev',L==='tr'?'Olaylar ve kişiler':'Events & people',eventsPane]].filter(p=>p[2].replace(/<[^>]*>|\s/g,'').length);
+ const panes=[['ov',L==='tr'?'Genel bakış':'Overview',overview],['rl',isLeaders(name,st,y,RUL)?(L==='tr'?'Yöneticiler':'Leaders'):(L==='tr'?'Hükümdarlar':'Rulers'),rulersPane],['ev',L==='tr'?'Olaylar ve kişiler':'Events & people',eventsPane]].filter(p=>p[2].replace(/<[^>]*>|\s/g,'').length);
  if(ptabFor!==name){ptabFor=name;ptab='ov'}
  const cur=panes.find(p=>p[0]===ptab)||panes[0];
  const tabsHTML=panes.length>1?`<div class="ptabs" role="tablist">${panes.map(p=>`<button class="ptab" role="tab" data-ptab="${p[0]}" aria-selected="${p[0]===cur[0]}">${p[1]}</button>`).join('')}</div>`:'';
