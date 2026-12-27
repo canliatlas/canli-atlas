@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.2','2026-12-28',['Geri bildirim ekranındaki seçenekler tek satıra sığdırıldı.','Kartlardaki düğme grupları ekran genişliğine göre ölçeklenerek düzenli, yan yana görünüyor.'],['The feedback options now fit on a single line.','Button groups on cards scale to the screen width and stay neatly side by side.']],
  ['1.1','2026-12-28',['Açılış ekranında sürüm numarası gösteriliyor.','Kaynak ve hata bildirme simgeleri tüm kartlarda aynı satırda, düzenli biçimde yer alıyor.'],['The splash screen now shows the version number.','The sources and report-an-error icons now sit neatly on one line on every card.']],
  ['1.0','2026-12-28',
   ['Canlı Atlas’ın ilk sürümü. Yıla göre gezilen etkileşimli dünya haritası: siyasi sınırlar, devletler ve bayraklar, kişiler ve portreler, olaylar, yapılar, ticaret yolları ve hükümdar listeleri.','Sesli anlatım, sınav modu, günün sorusu, “Bugün tarihte” bildirimi (günün tüm olayları liste halinde), kendi atlasını oluşturma ve paylaşım kartları.','Hesapla cihazlar arası eşitleme, açık ve koyu tema, Türkçe ve İngilizce arayüz, çevrimdışı kullanım.'],
@@ -1252,7 +1253,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.1',FB_MAX=1500;
+const APP_VER='v1.2',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1297,7 +1298,7 @@ const fbMail=to=>`mailto:${to}?subject=${encodeURIComponent(fbSubject())}&body=$
 async function feedbackCard(){const to=await fbAddr();if(cardKey!=='feedback')return;const t=FB[L],c=fb.ctx||{y:year,title:'',kind:''};
  const ctx=[`${t.lab.year}: ${fmt(c.y)}`,c.title?`${t.lab.card}: ${c.title}`:'',`${t.lab.lang}: ${L.toUpperCase()}`].filter(Boolean).join(' · ');
  fill(t.title,t.sub,`<div class="fb">
-  <div class="chips" role="radiogroup" aria-label="${t.lab.type}">${Object.entries(t.types).map(([k,v])=>`<button type="button" role="radio" data-fbt="${k}" aria-pressed="${k===fb.type}" aria-checked="${k===fb.type}">${v}</button>`).join('')}</div>
+  <div class="chips" role="radiogroup" aria-label="${t.lab.type}">${Object.entries(t.types).map(([k,v])=>`<button type="button" role="radio" data-fbt="${k}" aria-pressed="${k===fb.type}" aria-checked="${k===fb.type}" title="${v}">${L==='en'?({err:'Error',ev:'Event',per:'Person',oth:'Idea'})[k]:v}</button>`).join('')}</div>
   <label class="fbL" for="fbText">${t.msg}</label><textarea id="fbText" rows="6" maxlength="${FB_MAX}" placeholder="${esc(t.ph[fb.type])}">${esc(fb.text)}</textarea><span class="note" id="fbLeft" aria-live="polite"></span>
   <label class="fbL" for="fbName">${t.name}</label><input id="fbName" type="text" maxlength="80" autocomplete="name" value="${esc(fb.name)}">
   <p class="note"><b>${t.ctx}:</b> ${esc(ctx)}</p>
