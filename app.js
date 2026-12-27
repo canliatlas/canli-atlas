@@ -969,17 +969,27 @@ function rulersAt(name,st,y,R){const out=[];
 const MONARCH=/king|queen|emperor|empress|sultan|shah|tsar|czar|khan|khagan|caliph|pharaoh|monarch|prince|duke|emir|doge|kaiser|negus|raja|mikado|tenno|mansa|lord|regent|pope|sovereign|archduke|count|margrave|despot|basileus|grand|imam|sheikh|amir|bey|dey|nawab|nizam|maharaja|chief|king of kings|great/i;
 function isLeaders(name,st,y,R){const l=rulersAt(name,st,y,R);return l.length>0&&l.every(o=>o.te&&!MONARCH.test(o.te))}
 
-// halefiyet çizelgesi: devlet başındakiler zaman çubuğunda ardışık bloklar olarak gösterilir
+// halefiyet çizelgesi: devlet başındakiler zaman çubuğunda ardışık bloklar; dokununca ayrıntı açılır (kart değişmez)
+let SUCC_L=[];
+function succDetail(i){const l=SUCC_L,t=L==='tr';if(i<0||i>=l.length)return`<p class="note">${t?'Ayrıntı için bir hükümdara dokun.':'Tap a ruler for details.'}</p>`;
+ const o=l[i],d=`${yr(o.a)} – ${o.b>=NOW?(t?'bugün':'today'):yr(o.b)}`,len=Math.max(1,Math.round(Math.min(o.b,NOW)-o.a));
+ return `<div class="hsr"><button class="hsn" data-hs="${i-1}" ${i?'':'disabled'} aria-label="${t?'Önceki':'Previous'}">${ico('caret-left')}</button><div class="hsm"><b>${esc(o.n)}</b><span class="note">${o.ti?esc(o.ti)+' · ':''}${d} · ${len} ${t?'yıl':'yrs'} · ${i+1}/${l.length}</span></div><button class="hsn" data-hs="${i+1}" ${i<l.length-1?'':'disabled'} aria-label="${t?'Sonraki':'Next'}">${ico('caret-right')}</button></div>
+ <div class="hsa"><button class="hsg" data-hgo="${i}">${t?'Bu yıla git':'Go to this year'}</button>${o.pi!=null?`<button class="hsg" data-p="${o.pi}">${t?'Kişi kartı':'Person card'}</button>`:''}</div>`}
 function succHTML(name,st,y,R){let l=[];
- if(st)l=st.r.split(';').map(x=>{const [n,sp]=x.split(':'),[a,b]=sp.split('-').map(Number);return {n:n.replace(/\s*\((naip|regent)\)/,''),a,b:b||NOW,reg:/\((naip|regent)\)/.test(x)}}).filter(o=>!o.reg);
- else{const rows=(R[name]||[]).filter(r=>(r[5]||0)===0);for(const r of rows){const p=PEOPLE.find(p=>p.n.en===r[0]||p.alt===r[0]);l.push({n:p?p.n[L]:(r[6]||r[0]),a:r[1],b:r[2]??NOW})}}
- l.sort((p,q)=>p.a-q.a);if(l.length<3||l.length>45)return '';
+ if(st)l=st.r.split(';').map(x=>{const [n,sp]=x.split(':'),[a,b]=sp.split('-').map(Number),nn=n.replace(/\s*\((naip|regent)\)/,'');const p=personBy(n,a);return {n:nn,a,b:b||NOW,reg:/\((naip|regent)\)/.test(x),ti:(ST_TI[st.n.en]||{})[L]||'',pi:p?p.i:null}}).filter(o=>!o.reg);
+ else{const rows=(R[name]||[]).filter(r=>(r[5]||0)===0);for(const r of rows){const p=PEOPLE.find(p=>p.n.en===r[0]||p.alt===r[0]);l.push({n:p?p.n[L]:(r[6]||r[0]),a:r[1],b:r[2]??NOW,ti:L==='tr'?r[3]||r[4]:r[4],pi:p?p.i:null})}}
+ l.sort((p,q)=>p.a-q.a);if(l.length<3||l.length>45)return '';SUCC_L=l;
  const a0=l[0].a,b0=Math.max(...l.map(o=>o.b)),tot=Math.max(1,b0-a0);
- const cur=l.filter(o=>y>=o.a&&y<=o.b).pop();
+ const ci=(()=>{let k=-1;l.forEach((o,i)=>{if(y>=o.a&&y<=o.b)k=i});return k})();
  const cols=['#8C6F4A','#A8584B','#B58A3C','#6E8F8A','#7D6A94','#5F7D4E'];
- const blocks=l.map((o,i)=>`<i class="hs${cur===o?' on':''}" role="button" tabindex="0" style="flex:${Math.max(1.6,(o.b-o.a)/tot*100)} 1 0;background:${cols[i%cols.length]}" data-sy="${Math.max(o.a,a0)}" title="${esc(o.n)} · ${yr(o.a)}–${o.b>=NOW?(L==='tr'?'bugün':'today'):yr(o.b)}" aria-label="${esc(o.n)}"></i>`).join('');
- return `<div class="hsw"><h3>${L==='tr'?'Halefiyet çizelgesi':'Succession timeline'}</h3><div class="hsb">${blocks}</div><p class="note">${cur?`<b>${esc(cur.n)}</b> · ${yr(cur.a)}–${cur.b>=NOW?(L==='tr'?'bugün':'today'):yr(cur.b)}`:`${yr(a0)} – ${b0>=NOW?(L==='tr'?'bugün':'today'):yr(b0)}`} · ${l.length} ${L==='tr'?'kişi':'people'}</p></div>`}
-$('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-sy]');if(!b)return;set(+b.dataset.sy)});
+ const blocks=l.map((o,i)=>{const fl=Math.max(1.6,(o.b-o.a)/tot*100),px=fl/Math.max(1,l.reduce((s,q)=>s+Math.max(1.6,(q.b-q.a)/tot*100),0))*320,lab=px>=44?esc(o.n.replace(/\s*\(.*?\)/g,'')):'';
+  return `<button class="hs${i===ci?' on':''}" data-hs="${i}" style="flex:${fl} 1 0;background:${cols[i%cols.length]}" aria-label="${esc(o.n)}">${lab}</button>`}).join('');
+ const rng=`${yr(a0)} – ${b0>=NOW?(L==='tr'?'bugün':'today'):yr(b0)}`;
+ return `<div class="hsw"><h3>${L==='tr'?'Halefiyet çizelgesi':'Succession timeline'} <span class="note" style="display:block;text-transform:none;letter-spacing:0;margin-top:2px">${rng} · ${l.length} ${L==='tr'?'kişi':'people'}</span></h3><div class="hsb">${blocks}</div><div class="hsd" data-cur="${ci}">${succDetail(ci)}</div></div>`}
+$('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-hs],[data-hgo]');if(!b)return;
+ if(b.dataset.hgo!=null){const o=SUCC_L[+b.dataset.hgo];if(!o)return;if(place)place.spot=null;set(Math.max(o.a,-300000));return}
+ const i=+b.dataset.hs,w=b.closest('.hsw');if(!w||i<0||i>=SUCC_L.length)return;
+ w.querySelectorAll('.hs').forEach((x,k)=>x.classList.toggle('sel',k===i));w.querySelector('.hsd').innerHTML=succDetail(i)});
 function rulerHTML(name,st,y,R){const list=rulersAt(name,st,y,R);if(!list.length)return'';const t=T[L];
  return `<div class="rulers2"><span class="lbl">${t.rulerL}</span>${list.map(({p,n,a,b,ti})=>{const nm=p?p.n[L]:n,inner=`<span class="tb ini" style="--c:${p?CAT_C[p.cat]||CAT_C.O:CAT_C.L}">${esc(initials(nm))}</span><span class="rl"><b>${esc(nm)}</b><span class="note">${ti?esc(ti)+' · ':''}${yr(a)} – ${b!=null?yr(b):t.ongoing}</span></span>`;
   return p?`<button class="ruler" data-p="${p.i}">${inner}${ico('caret-right')}</button>`:`<div class="ruler">${inner}</div>`}).join('')}</div>`}
