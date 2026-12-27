@@ -1098,7 +1098,7 @@ $('cardBody').addEventListener('click',e=>{const b=cardKey==='search'&&e.target.
 const ABOUT={
  tr:{name:'Canlı Atlas',tag:'Tarih cetveli ve dünya haritası',
   purposeH:'Kullanım amacı',
-  purpose:'Canlı Atlas, seçtiğin bir yılda dünyanın siyasi haritasını, o yılın olaylarını, devletlerini, yapılarını ve dönemin kişilerini bir arada gezmeni sağlar. Cetvelden yılı seçer, haritada yakınlaşır, kartları açarsın; sınav, rota hikâyeleri ve günlük soru gibi araçlarla öğrenmeyi oyuna çevirebilirsin. Eğitim, genel kültür ve keşif amacıyla hazırlanmıştır.',
+  purpose:'Seçtiğin yılın siyasi haritasını, olaylarını, devletlerini, yapılarını ve kişilerini bir arada gez. Eğitim, genel kültür ve keşif için hazırlandı.',
   noticeH:'İçerik ve sorumluluk beyanı',
   notice:['Bu uygulamadaki bilgiler, kamu malı olan ya da herkesin ticari amaçla da kullanabileceği açık lisanslarla yayımlanmış kaynaklardan derlenmiştir. Her kaynağın adı ve lisansı “Kaynaklar” bölümünde belirtilmiştir. İçerik, geliştiricinin kişisel görüşünü, yorumunu veya siyasi tutumunu ifade etmez; kaynaklardaki bilgiyi yansıtmayı amaçlar.',
    'Derleme, özetleme ve çeviri aşamalarında yapay zekâ araçlarından yararlanılmıştır. Metinlerin tümü kaynaklarla tek tek doğrulanmamış olup hata veya eksiklik içerebilir. Tarihler ve sınırlar, özellikle eski dönemler için yaklaşıktır. Bir devletin, sınırın veya adlandırmanın gösterilmesi resmî tanıma ya da taraf olma anlamı taşımaz.',
@@ -1106,7 +1106,7 @@ const ABOUT={
   srcIntro:'Kamu malı kaynaklar hiçbir koşul olmadan kullanılır. CC BY ve CC BY-SA lisanslı kaynaklarda kaynağın belirtilmesi gerekir; CC BY-SA lisanslı metinlerden yapılan uyarlamalar da aynı lisansla paylaşılır. MIT ve OFL lisanslı görsel ve yazı tiplerinin lisans metinleri aşağıdadır.',howH:'Nasıl kullanılır',methodH:'Veri ve gösterim notları',ownerH:'Sahiplik ve iletişim'},
  en:{name:'Canlı Atlas',tag:'History timeline and world map',
   purposeH:'Purpose',
-  purpose:'Canlı Atlas lets you explore the political map of the world, the events, states, monuments and people of any year you pick, all in one place. Choose a year on the timeline, zoom into the map and open the cards; quizzes, route stories and a daily question turn learning into a game. It is intended for education, general knowledge and exploration.',
+  purpose:'Explore the political map, events, states, monuments and people of any year, all in one place. Made for education, general knowledge and discovery.',
   noticeH:'Content and liability notice',
   notice:['The information in this application is compiled from sources that are in the public domain or published under open licences that also allow commercial use. Each source and its licence is listed under “Sources”. It does not express the personal opinion, interpretation or political position of the developer, and aims to reflect what the sources state.',
    'AI tools were used in compiling, summarising and translating. Not every text has been individually verified against a source, and there may be errors or omissions. Dates and borders are approximate, especially for early periods. Showing a state, border or name does not imply official recognition or taking a side.',
@@ -1190,6 +1190,30 @@ const HOWTO={
  <li><b>Narration:</b> The speaker button on cards reads the text aloud.</li>
  <li><b>Account:</b> You can create an account to sync progress across devices and earn frames. The app works without one. The daily “on this day” notification can be switched on or off in Tools.</li>
  <li><b>Settings:</b> Language and dark mode are at the top of this page. Add the app to your home screen to use it offline too.</li></ul>`};
+/* ---- Hakkında: canlı istatistikler (veri eklendikçe kendiliğinden güncellenir) ve güncelleme günlüğü.
+   Günlüğe yeni satır eklemek için CHANGELOG başına bir kayıt koy: [tarih, Türkçe, English] */
+const CHANGELOG=[
+ ['2026-12-28','Arayüz sadeleştirildi, kartlar sabitlendi, yakınlaşma takılması giderildi, Hakkında yenilendi.','Simplified interface, steadier cards, fixed stuck zoom, refreshed About page.'],
+ ['2026-12-27','Yumuşak pastel karanlık mod, yeni uygulama simgesi, hata izleme ve anonim istatistik.','Soft pastel dark mode, new app icon, error monitoring and anonymous statistics.']];
+const abNum=n=>n==null?'…':n.toLocaleString(L==='tr'?'tr-TR':'en-US');
+const AB_STATS=[
+ ['people',()=>PEOPLE.length,'Kişi','People'],
+ ['states',()=>Object.keys(COL).length,'Devlet ve siyasi yapı','States and polities'],
+ ['flags',()=>Object.keys(FLAGS).length,'Bayraklı devlet','States with flags'],
+ ['faces',()=>Object.keys(PORT).length,'Portre','Portraits'],
+ ['sites',()=>SITE.length,'Yapı ve anıt','Monuments and sites'],
+ ['events',()=>EVS.length,'Öne çıkan olay','Featured events'],
+ ['routes',()=>ROUTES.length,'Rota hikâyesi','Route stories'],
+ ['eras',()=>ERAS.length,'Çağ','Eras'],
+ ['rulers',null,'Hükümdar kaydı','Ruler records'],
+ ['otd',null,'“Bugün tarihte” kaydı','“On this day” entries']];
+function abStatsHTML(){const tr=L==='tr';
+ return `<div class="abStats">${AB_STATS.map(([k,f,a,b])=>`<div><b data-ab="${k}">${abNum(f?(()=>{try{return f()}catch(e){return null}})():null)}</b><span>${tr?a:b}</span></div>`).join('')}</div>
+ <p class="note">${tr?'Zaman aralığı: Erken Homo’dan (yaklaşık MÖ 300.000) bugüne. Diller: Türkçe ve İngilizce. Rakamlar uygulamadaki gerçek veriden hesaplanır; içerik eklendikçe kendiliğinden güncellenir.':'Time span: from early Homo (about 300,000 BCE) to today. Languages: Turkish and English. Figures are counted from the data in the app and update on their own as content grows.'}</p>`}
+function abStats(){const set=(k,v)=>{const e=document.querySelector(`[data-ab="${k}"]`);if(e)e.textContent=abNum(v)};
+ rulersData().then(r=>set('rulers',Object.values(r||{}).reduce((s,v)=>s+(v?.length||0),0))).catch(()=>{});
+ getJSON('otd.json').then(o=>set('otd',Object.values(o||{}).reduce((s,v)=>s+((v.tr||v.en||[]).length),0))).catch(()=>{});
+ const c=document.querySelector('.abLog');if(c)c.innerHTML=CHANGELOG.map(([d,a,b])=>`<li><time>${d}</time> ${L==='tr'?a:b}</li>`).join('')}
 function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L],a=(u,n)=>srcA(u,n),tr=L==='tr',A=ABOUT[L];
  const by=a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),bysa=a('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0');
  const rows=[
@@ -1208,16 +1232,17 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
  fill(t.about,'',`<div class="ab"><div class="abBrand"><strong>${A.name}</strong><span>${A.tag}</span></div>
  <div class="abSet"><button type="button" data-set="lang">${L==='tr'?'Dil: English':'Language: Türkçe'}</button><button type="button" data-set="theme">${isDark()?ico('sun'):ico('moon')} ${isDark()?(L==='tr'?'Aydınlık mod':'Light mode'):(L==='tr'?'Karanlık mod':'Dark mode')}</button></div>
- <h3>${A.purposeH}</h3><p>${A.purpose}</p><div class="chips"><button data-fb="oth">${FB[L].aboutBtn}</button></div>
+ <p class="abLead">${A.purpose}</p><div class="chips"><button data-fb="oth">${FB[L].aboutBtn}</button></div>
  <h3>${A.noticeH}</h3>${A.notice.map(p=>`<p class="legal">${p}</p>`).join('')}
  <div class="abList">
  ${sec('how',A.howH,HOWTO[L])}
- ${sec('method',A.methodH,`<p>${t.note} ${t.approxPlace}</p><p>${t.flagNote}</p>`)}
+ ${sec('method',A.methodH,`${abStatsHTML()}<p>${t.note} ${t.approxPlace}</p><p>${t.flagNote}</p>`)}
  ${sec('sources',t.sources,`<p>${A.srcIntro}</p><dl class="abSrc">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="licLinks">${tr?'Lisans dosyaları':'Licence files'}: ${[['emoji','Emoji'],['icons',tr?'Simgeler':'Icons'],['flags',tr?'Bayraklar':'Flags'],['fonts',tr?'Yazı tipleri':'Fonts']].map(([f,n])=>`<a href="LICENSE-${f}.txt" target="_blank" rel="noopener">${n}</a>`).join(' · ')}</p>`)}
+ ${sec('log',L==='tr'?'Güncelleme günlüğü':'Update log',`<p class="note">${L==='tr'?'Sürüm':'Version'} ${APP_VER}</p><ul class="abLog"></ul>`)}
  ${sec('owner',A.ownerH,`<p><b>${t.dev}: Tolga Tunahan</b><br>© 2026 Tolga Tunahan. ${t.rights}</p><p>${t.third}</p>
  <p id="abMail" hidden>${t.contact}<br><span class="fbTo"></span></p><div class="chips"><button data-fb="err">${FB[L].types.err}</button><button data-fb="oth">${FB[L].title}</button></div>`)}
  </div></div>`);
- fbAddr().then(a=>{const p=$('abMail');if(!a||!p)return;p.querySelector('.fbTo').textContent=a;p.hidden=false})})}
+ abStats();fbAddr().then(a=>{const p=$('abMail');if(!a||!p)return;p.querySelector('.fbTo').textContent=a;p.hidden=false})})}
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
