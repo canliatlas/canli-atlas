@@ -400,7 +400,7 @@ function drawFront(c){
    if(f.pt){const x=X(f.m.cx),y=Y(f.m.cy);if(x<0||x>W||y<0||y>H||view.k<(f.m.w>=4?1.5:6))continue;if(label(c,pname(f.n),x,y,C.fg,C.panel,'600 11px Inter,sans-serif',false,'Round pushpin')){hits.push({x,y,r:24,pol:f.n,at:[f.m.cx,f.m.cy]});done.add(f.n)}continue}
    if(w<24||h<11)continue;
    const size=Math.round(Math.max(10,Math.min(17,Math.sqrt(w*h)/12))),font=`600 ${size}px Inter,sans-serif`,text=pname(f.n);c.font=font;
-   if(c.measureText(text).width>w*(w<90?2.3:1.5))continue;AT=[X(f.m.cx),Y(f.m.cy)];for(const [dx,dy] of w>130?[[0,0],[0,-26],[0,26],[-w/6,0],[w/6,0],[0,-52],[0,52],[-w/4,34],[w/4,34],[-w/4,-34],[w/4,-34]]:[[0,0]])if(label(c,text,X(f.m.cx)+dx,Y(f.m.cy)+dy,C.fg,C.land,font,false,undefined,w>=70?flagIdx(f.n):undefined)){done.add(f.n);break}AT=null}}
+   if(c.measureText(text).width>w*(w<90?2.3:1.5))continue;AT=[X(f.m.cx),Y(f.m.cy)];for(const [dx,dy] of w>130?[[0,0],[0,-26],[0,26],[-w/6,0],[w/6,0],[0,-52],[0,52],[-w/4,34],[w/4,34],[-w/4,-34],[w/4,-34]]:[[0,0]])if(label(c,text,X(f.m.cx)+dx,Y(f.m.cy)+dy,C.fg,C.land,font,false,undefined,w>=44?flagIdx(f.n):undefined)){done.add(f.n);break}AT=null}}
  if(geo&&view.k>=3)for(const [tr,en,x,y,,rank] of geo.regions){if(rank>view.k/1.5+1)continue;label(c,(L==='tr'?tr:en)||en,X(x),Y(y),C.mute,C.land,'italic 500 11px Inter,sans-serif')}
  if(geo&&view.k>=6){const done=new Set();for(const [tr,en,r] of geo.rivers){const n=riverName(tr,en);if(!n||done.has(n))continue;
    let x=0,y=0;const m=r.length>>2<<1;for(let i=0;i<=m&&i<r.length;i+=2){x+=r[i];y+=r[i+1]}if(label(c,n,X(x/100),Y(y/100),C.river,C.land,'italic 600 11px Inter,sans-serif'))done.add(n)}}
@@ -507,12 +507,12 @@ function flagImg(f){const n=Math.floor(Math.floor(f/FLAG_COLS)/FLAG_ROWS);let im
  if(!im){im=flagImgs[n]=new Image();im.onload=()=>resetSprites();im.src=`fl${n}.webp`}return im.complete&&im.naturalWidth?im:null}
 function flagIdx(name){const f=flagOf(name,year);if(f&&!f[1])return flagImg(f[0])?f[0]:undefined;return 's'+name}
 function label(c,text,x,y,color,halo,font,force,ic,fl){
- const id=font+'|'+text;let w=widths.get(id);if(w===undefined){c.font=font;w=c.measureText(text).width;widths.set(id,w)}
- const h=parseInt(font.match(/(\d+)px/)[1])+2,I=ic||fl!=null,g=fl!=null?24:ic?17:0,r=[x-(w+g)/2-2,y-(I?11:h/2),x+(w+g)/2+2,y+(I?11:h/2)];
+ font=mapFont(font);const id=font+'|'+text;let w=widths.get(id);if(w===undefined){c.font=font;w=c.measureText(text).width;widths.set(id,w)}
+ const h=parseInt(font.match(/(\d+)px/)[1])+2,I=ic||fl!=null,g=fl!=null?27:ic?17:0,r=[x-(w+g)/2-2,y-(I?11:h/2),x+(w+g)/2+2,y+(I?11:h/2)];
  if(r[0]>W||r[2]<0||r[1]>H||r[3]<0)return false;
- if(!force&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))return false;boxes.push(r);
- stamp(c,sprite(`l|${id}|${color}|${halo}|${ic||''}|${fl??''}`,w+g+10,I?26:h+8,k=>{k.font=font;k.textAlign='center';k.textBaseline='middle';k.lineWidth=3;k.lineJoin='round';k.strokeStyle=halo;
-  let tx=0;if(typeof fl==='string'){const fw=18,fh=12,fx=-w/2-g/2-2,hh=hue(fl.slice(1));k.fillStyle='rgba(0,0,0,.35)';k.fillRect(fx-.5,-fh/2-.5,fw+1,fh+1);k.fillStyle=`hsl(${hh} 45% 62%)`;k.fillRect(fx,-fh/2,fw,fh);tx=g/2}else if(fl!=null){const im=flagImg(fl);if(im){const tw=im.naturalWidth/FLAG_COLS,th=im.naturalHeight/FLAG_ROWS,i=fl%(FLAG_COLS*FLAG_ROWS),sx=(i%FLAG_COLS)*tw,sy=Math.floor(i/FLAG_COLS)*th,fw=18,fh=Math.round(18*th/tw),fx=-w/2-g/2-2;k.fillStyle='rgba(0,0,0,.35)';k.fillRect(fx-.5,-fh/2-.5,fw+1,fh+1);k.drawImage(im,sx,sy,tw,th,fx,-fh/2,fw,fh)}tx=g/2}else if(ic){glyph(k,ic,-w/2-2,0,13,color);tx=g/2}k.strokeText(text,tx,0);k.fillStyle=color;k.fillText(text,tx,0)}),x,y,true);return true}
+ if(!force&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))return false;boxes.push(r);const pc=typeof fl==='string'?emblemCol(fl.slice(1)):'';
+ stamp(c,sprite(`l|${id}|${color}|${halo}|${ic||''}|${fl??''}|${pc}|${porto()?1:0}`,w+g+10,I?26:h+8,k=>{k.font=font;k.textAlign='center';k.textBaseline='middle';k.lineWidth=porto()?2.6:3;k.lineJoin='round';k.strokeStyle=halo;
+  let tx=0;if(fl!=null){emblem(k,fl,-w/2-g/2-2,pc,typeof fl==='string'?fl.slice(1):'');tx=g/2}else if(ic){glyph(k,ic,-w/2-2,0,13,color);tx=g/2}k.strokeText(text,tx,0);k.fillStyle=color;k.fillText(text,tx,0)}),x,y,true);return true}
 
 // nehir adları: veri kaynağındaki yerel yazımlar seçili dile çevrilir
 const RIVER={Nile:['Nil'],'Blue Nile':['Mavi Nil'],'White Nile':['Beyaz Nil'],'Victoria Nile':['Victoria Nili'],'Albert Nile':['Albert Nili'],'Mountain Nile':['Dağ Nili'],Danube:['Tuna'],Dnieper:['Dinyeper'],Dnepre:['Dinyeper','Dnieper'],Dniester:['Dinyester'],Euphrates:['Fırat'],Firat:['Fırat','Euphrates'],'Al Furat':['Fırat','Euphrates'],Tigris:['Dicle'],Dicle:['Dicle','Tigris'],Jordan:['Şeria'],Indus:['İndus'],Ganges:['Ganj'],Huang:['Sarı Irmak','Yellow River'],Yellow:['Sarı Irmak','Yellow River'],'Amu Darya':['Ceyhun'],'Syr Darya':['Seyhun'],Rhine:['Ren'],Rhein:['Ren','Rhine'],'Rhône':['Ron'],Seine:['Sen'],Vistula:['Vistül'],Tajo:['Tejo','Tagus'],Tagus:['Tejo'],Duero:['Douro'],Niger:['Nijer'],Congo:['Kongo'],Amazonas:['Amazon','Amazon'],Irtysh:['İrtiş'],Ertis:['İrtiş','Irtysh'],'Sénégal':['Senegal','Senegal'],'Panama Canal':['Panama Kanalı'],'Suez Canal':['Süveyş Kanalı'],'Shatt al Arab':['Şattülarap'],Tisza:['Tisa'],'R. des Outaouais':['Ottawa','Ottawa']};
@@ -523,7 +523,7 @@ const _sf={};
 function soften(hex,ks,kl){const key=hex+ks+kl;if(_sf[key])return _sf[key];const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,sat=0;const l=(mx+mn)/2,d=mx-mn;
  if(d){sat=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
  return _sf[key]=`hsl(${Math.round(h)} ${Math.round(sat*100*ks)}% ${Math.round(Math.min(92,(l*100)*kl+(100-l*100)*(1-kl)*0+0))}%)`}
-function colorOf(f){const hit=COL[f.s||f.n]||COL[f.n];if(hit)return[soften(hit[0],.42,.97),soften(hit[1],.5,1),soften(hit[2],.5,1)];const h=hue(f.s||f.n);return[`hsl(${h} 26% 78%)`,`hsl(${h} 28% 36%)`,`hsl(${h} 42% 36%)`]}
+function colorOf(f){if(porto())return portoCol(f);const hit=COL[f.s||f.n]||COL[f.n];if(hit)return[soften(hit[0],.42,.97),soften(hit[1],.5,1),soften(hit[2],.5,1)];const h=hue(f.s||f.n);return[`hsl(${h} 26% 78%)`,`hsl(${h} 28% 36%)`,`hsl(${h} 42% 36%)`]}
 
 // ---- döneme göre bayraklar (yalnızca kartlarda)
 const FLAG_ROWS=6;
@@ -1083,6 +1083,30 @@ const ABOUT={
    'To the extent permitted by applicable law, no liability is accepted for the accuracy or completeness of the statements, or for the consequences of actions based on them. For academic, legal or official use, consult the original sources.'],
   srcIntro:'Public-domain sources are used without conditions. CC BY and CC BY-SA sources require attribution, and adaptations of CC BY-SA texts are shared under the same licence. Licence texts for MIT and OFL images and fonts are included below.',howH:'How to use',methodH:'Data and display notes',ownerH:'Ownership and contact'}};
 
+// ---- sakin pastel devlet renkleri, ince italik ansiklopedi yazısı, yuvarlak çerçeveli simgeler
+const PASTEL=['#CBD5B2','#E5C3B4','#BFCDD0','#EBD8A3','#D2C8DA','#E2BE9F'];
+const PASTEL_D=['#8E9C6C','#B98A74','#7E9AA1','#B99A4B','#8F83A0','#B58662'];
+const MAPF='"EB Garamond",Georgia,"Times New Roman",serif';
+function mapFont(f){if(!porto())return f;const m=f.match(/(\d+)px/);if(!m)return f;const px=+m[1],sz=Math.round(px*1.1+1);return `italic ${px<=12?500:400} ${sz}px ${MAPF}`}
+let colSnap=null,colMap=null;
+function polyCols(){if(colSnap===snap&&colMap)return colMap;colSnap=snap;colMap=new Map();if(!snap)return colMap;
+ const u=new Map();for(const f of snap){if(!f.n||!f.m)continue;const k=f.s||f.n,m=f.m;let b=u.get(k);const x0=m.cx-m.w/2,x1=m.cx+m.w/2,y0=m.cy-m.h/2,y1=m.cy+m.h/2;
+  if(!b)u.set(k,{k,x0,x1,y0,y1,a:m.w*m.h});else{b.x0=Math.min(b.x0,x0);b.x1=Math.max(b.x1,x1);b.y0=Math.min(b.y0,y0);b.y1=Math.max(b.y1,y1);b.a+=m.w*m.h}}
+ const list=[...u.values()].sort((p,q)=>q.a-p.a||(p.k<q.k?-1:1)),used=new Array(PASTEL.length).fill(0);
+ for(const p of list){const near=new Array(PASTEL.length).fill(0);
+  for(const [k2,c] of colMap){const q=u.get(k2);if(p.x0<q.x1+.4&&p.x1>q.x0-.4&&p.y0<q.y1+.4&&p.y1>q.y0-.4)near[c]++}
+  let best=0;for(let i=1;i<PASTEL.length;i++)if(near[i]<near[best]||(near[i]===near[best]&&used[i]<used[best]))best=i;
+  colMap.set(p.k,best);used[best]++}
+ return colMap}
+function portoIdx(name){const i=polyCols().get(name);return i==null?(hue(name)%PASTEL.length):i}
+function portoCol(f){const i=portoIdx(f.s||f.n);return[PASTEL[i],PASTEL[i],'#6B5030']}
+function emblemCol(name){return PASTEL[portoIdx(name)]}
+function emblem(k,fl,fx,pc,name){const d=21,cx=fx+d/2,cy=0,r=d/2;
+ k.save();k.beginPath();k.arc(cx,cy,r,0,7);k.fillStyle='#F6EBCB';k.fill();
+ k.beginPath();k.arc(cx,cy,r-1.6,0,7);k.clip();
+ if(typeof fl==='string'){k.fillStyle=pc||'#E5C3B4';k.fillRect(cx-r,cy-r,d,d);k.fillStyle='#4A3320';k.font=`italic 500 12px ${MAPF}`;k.textAlign='center';k.textBaseline='middle';k.fillText((name||'?').trim().charAt(0).toUpperCase(),cx,cy+.5)}
+ else{const im=flagImg(fl);if(im){const tw=im.naturalWidth/FLAG_COLS,th=im.naturalHeight/FLAG_ROWS,i=fl%(FLAG_COLS*FLAG_ROWS),sx=(i%FLAG_COLS)*tw,sy=Math.floor(i/FLAG_COLS)*th,side=Math.min(tw,th*1.0);k.drawImage(im,sx+(tw-side)/2,sy,side,th,cx-r,cy-r,d,d)}}
+ k.restore();k.beginPath();k.arc(cx,cy,r-.8,0,7);k.strokeStyle='#3B2412';k.lineWidth=1.3;k.stroke();k.beginPath();k.arc(cx,cy,r+.4,0,7);k.strokeStyle='rgba(246,235,203,.9)';k.lineWidth=1;k.stroke()}
 // ---- portolan (Piri Reis) görünümü: parşömen, rüzgâr çizgileri, pusula gülleri
 const porto=()=>!isDark();
 let paper=null;
@@ -1436,7 +1460,7 @@ new MutationObserver(()=>{colors();drawFine()}).observe(document.documentElement
 addEventListener('resize',()=>{size();dockSize();drawFine();drawBase()});
 new ResizeObserver(dockSize).observe($('dock'));
 colors();size();home();lang(L);dockSize();wake();
-document.fonts?.addEventListener?.('loadingdone',resetSprites);
+document.fonts?.addEventListener?.('loadingdone',resetSprites);document.fonts?.load?.('italic 400 14px "EB Garamond"');document.fonts?.load?.('italic 500 12px "EB Garamond"');
 // ---- açılış ön yüklemesi: görüntüler, harita ve kişiler hazır olunca perde kalkar
 const until=ok=>new Promise(done=>{const go=()=>ok()?done():setTimeout(go,60);go()});
 const atMost=(p,ms)=>Promise.race([p,new Promise(done=>setTimeout(done,ms))]).catch(()=>{});
