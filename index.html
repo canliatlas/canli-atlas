@@ -344,6 +344,28 @@ ul.ysl{list-style:none;margin:0;padding:0}li.ys{display:flex;gap:10px;align-item
 li.ys:first-child{border-top:0}li.ys>i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c);transform:translateY(-1px)}
 li.ys>div{flex:1;min-width:0}.ysd{color:var(--mute);font-size:13px}li.ys button.link{font-weight:600;text-align:left}
 li.ys button.link+.ysd,li.ys b+.ysd{display:block;margin:1px 0 0}
+#zir{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#1c1914aa;backdrop-filter:blur(5px)}
+.zbox{width:min(460px,100vw);height:min(780px,100dvh);display:flex;flex-direction:column;border-radius:18px;overflow:hidden;padding:0}
+@media(max-width:520px){.zbox{border-radius:0;height:100dvh}}
+.zhead{display:flex;align-items:flex-start;justify-content:space-between;padding:16px 16px 6px}.zhead b{display:block;font:500 22px var(--head);color:var(--fg)}.zhead span{font-size:12.5px;color:var(--mute)}
+.zhead button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);display:grid;place-items:center}
+.ztabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;scrollbar-width:none}.ztabs::-webkit-scrollbar{display:none}
+.ztabs button{flex:none;font:500 12.5px var(--body);padding:6px 12px;border-radius:15px;border:1px solid var(--line);background:transparent;color:var(--mute)}.ztabs button.on{background:var(--fg);border-color:var(--fg);color:var(--panel)}
+.ztrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}.ztrack::-webkit-scrollbar{display:none}
+.zc{flex:0 0 100%;scroll-snap-align:center;box-sizing:border-box;padding:10px 22px 16px;overflow-y:auto}
+.zk{margin:0 0 8px;font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.zbig{margin:0;font:500 clamp(40px,12vw,56px)/1 var(--head);color:var(--fg)}.zbig small{display:block;margin-top:6px;font:500 14px var(--body);color:var(--mute)}
+.zh{margin:14px 0 8px;font:500 18px/1.3 var(--head);color:var(--fg)}
+.zt{margin:0 0 14px;font-size:14.5px;line-height:1.6;color:var(--fg)}
+.zd{margin:14px 0 0;padding:11px 13px;border-radius:10px;background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:13px;line-height:1.55;color:var(--fg)}.zd b{color:var(--accent)}
+.zbars{display:grid;gap:7px;margin:4px 0 6px}.zbr{display:grid;grid-template-columns:78px 1fr 40px;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.zb{height:8px;border-radius:4px;background:color-mix(in srgb,var(--fg) 8%,transparent);overflow:hidden}.zb u{display:block;height:100%;background:color-mix(in srgb,var(--fg) 35%,transparent)}
+.zbr.me{color:var(--fg);font-weight:600}.zbr.me .zb u{background:var(--accent)}.zbr em{font-style:normal;text-align:right}
+.zprog{height:3px;background:color-mix(in srgb,var(--fg) 10%,transparent);margin:0 16px}.zprog u{display:block;height:100%;background:var(--accent);transition:width .25s}
+.zfoot{display:flex;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.zfoot button{height:46px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--fg);display:grid;place-items:center;width:46px}
+.zfoot .zgo{flex:1;width:auto;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--fg);border-color:var(--fg);color:var(--panel);font:600 14px var(--body)}
+.zfoot .zgo svg{width:18px;height:18px;fill:currentColor}.zfoot button svg{width:18px;height:18px;fill:currentColor}
 </style>
 <div id="boot" role="status"><svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><circle class="orb" cx="100" cy="100" r="92"/><g class="spin"><circle class="sph" cx="100" cy="100" r="70"/>
 <ellipse class="mer" cx="100" cy="100" rx="70" ry="70"><animate attributeName="rx" values="70;0;70" dur="6s" repeatCount="indefinite"/></ellipse>
@@ -355,7 +377,7 @@ li.ys button.link+.ysd,li.ys b+.ysd{display:block;margin:1px 0 0}
 <div id="map" tabindex="0" aria-label="Harita / Map"><canvas id="base"></canvas><canvas id="over"></canvas></div>
 <div id="ping" hidden aria-hidden="true"><i></i><b></b><span></span></div>
 <button id="head" class="glass"><span id="year" aria-live="polite">…</span><span id="era"></span><span class="cta" id="cta"></span></button>
-<div id="tools"><button id="acct" aria-haspopup="dialog"></button><button id="find"></button><button id="lang"></button><button id="zin"></button><button id="zout"></button><button id="zhome"></button><button id="school"></button><button id="about"></button><button id="theme"></button></div>
+<div id="tools"><button id="acct" aria-haspopup="dialog"></button><button id="find"></button><button id="rec"></button><button id="lang"></button><button id="zin"></button><button id="zout"></button><button id="zhome"></button><button id="school"></button><button id="about"></button><button id="theme"></button></div>
 <div id="badge">…</div><div id="wpop" hidden></div>
 <div id="dock" class="glass">
  <div id="legend"></div>
