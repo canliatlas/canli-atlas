@@ -2433,25 +2433,22 @@ function egHubExtras(b){const sn=egStreakNow(),done=!!EG.days[egDay()],[n,all]=e
  const bd=b.querySelector('[data-ek=bd] span');if(bd)bd.textContent=ekT(`${n}/${all} rozet kazandın`,`${n}/${all} badges earned`)}
 
 /* ---------- rota hikâyeleri ---------- */
-let egRtVoice=ekLoad('rtvoice',true);
-{const el=document.createElement('div');el.id='rtstory';el.innerHTML=`<button id="rtsv" aria-label="${ekT('Sesli dinle','Listen')}"></button><em></em><b></b><p></p>`;document.body.appendChild(el);egRtIcon();$('rtsv').onclick=()=>{egRtVoice=!egRtVoice;ekSave('rtvoice',egRtVoice);egRtIcon();if(egRtVoice)egSay(egStoryText(),'story');else egSpeakStop()}}
+{const el=document.createElement('div');el.id='rtstory';el.innerHTML=`<em></em><b></b><p></p>`;document.body.appendChild(el);}
 function egStories(r){if(r._st)return r._st;const P=r.p,out=[],have=new Set();for(const [id,nm,tr,en] of RT_STORY){if(id!==r.id)continue;const i=P.findIndex(q=>q[3]===nm);if(i>=0){out.push({i,tr,en,nm:L==='tr'?P[i][3]:P[i][4],y:P[i][2]});have.add(i)}}
  for(const [id,i,tr,en] of [...RT_MORE1,...RT_MORE2,...RT_MORE3]){if(id!==r.id||have.has(i)||!P[i])continue;have.add(i);out.push({i,tr,en,nm:L==='tr'?P[i][3]:(P[i][4]||P[i][3]),y:P[i][2]})}
  out.sort((a,b)=>a.i-b.i);return r._st=out}
 let rtsK='',rtsX='';
-function egRtIcon(){const b=$('rtsv');if(!b)return;b.innerHTML=ico(egRtVoice?'vol':'volx');b.classList.toggle('off',!egRtVoice);const t=egRtVoice?ekT('Sesli anlatım açık (kapatmak için dokun)','Narration on (tap to mute)'):ekT('Sesli anlatım kapalı (açmak için dokun)','Narration off (tap to turn on)');b.title=t;b.setAttribute('aria-label',t)}
 {const el=$('rtstory');let s=null;
  el.style.touchAction='none';
- el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;s={x:e.clientX,y:e.clientY,dx:0,dy:0};try{el.setPointerCapture(e.pointerId)}catch(_){}});
+ el.addEventListener('pointerdown',e=>{s={x:e.clientX,y:e.clientY,dx:0,dy:0};try{el.setPointerCapture(e.pointerId)}catch(_){}});
  el.addEventListener('pointermove',e=>{if(!s)return;s.dx=e.clientX-s.x;s.dy=e.clientY-s.y;el.style.transition='none';el.style.transform=`translateX(calc(-50% + ${s.dx}px)) translateY(${Math.min(0,s.dy)}px)`;el.style.opacity=String(Math.max(.2,1-Math.hypot(s.dx,Math.min(0,s.dy))/260))});
  const end=()=>{if(!s)return;const far=Math.abs(s.dx)>70||s.dy<-50;s=null;el.style.transition='transform .2s,opacity .2s';
   if(far){rtsX=rtsK;egSpeakStop();el.style.opacity='0';setTimeout(()=>{el.style.display='none';el.style.transition='';el.style.transform='';el.style.opacity=''},200)}
   else{el.style.transform='';el.style.opacity='';setTimeout(()=>{el.style.transition=''},220)}};
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
-const egStoryText=()=>{const el=$('rtstory');return el.querySelector('b').textContent+'. '+el.querySelector('p').textContent};
 function egStory(R,cur){const el=$('rtstory');if(!el)return;const S=egStories(R.r);let s=null;for(const q of S)if(q.i<=cur.idx)s=q;
  if(!s){el.style.display='none';rtsK='';return}
- const k=R.r.id+'|'+s.i;if(k!==rtsK){rtsK=k;el.querySelector('em').textContent=ekYr(Math.round(s.y));el.querySelector('b').textContent=s.nm;el.querySelector('p').textContent=L==='tr'?s.tr:s.en;if(egRtVoice)setTimeout(()=>{if(rtsK===k)egSay(egStoryText(),'story')},120);else if(egSp.on)egSpeakStop()}
+ const k=R.r.id+'|'+s.i;if(k!==rtsK){rtsK=k;el.querySelector('em').textContent=ekYr(Math.round(s.y));el.querySelector('b').textContent=s.nm;el.querySelector('p').textContent=L==='tr'?s.tr:s.en;if(egSp.on)egSpeakStop()}
  if(rtsX===k){el.style.display='none';return}el.style.display='block';const bar=$('rtbar');if(bar)el.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px'}
 function egStoryHide(){const el=$('rtstory');if(el){el.style.display='none';el.style.transform='';el.style.opacity=''}rtsK='';rtsX='';egSpeakStop()}
 
