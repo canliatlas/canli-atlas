@@ -1586,6 +1586,7 @@ function warmUp(){const idle=window.requestIdleCallback||(f=>setTimeout(f,250));
  idle(()=>{if(!landHi){landHi=1;getJSON('landhi.json').then(d=>pathChunks(d,p=>{landHi=p;dirty=true})).catch(()=>landHi=null)}});
  setTimeout(()=>idle(()=>{for(let i=0;i<6;i++)fetch(`fl${i}.webp`).catch(()=>{})}),2500)}
 {const veil=$('boot'),fillBar=veil.querySelector('.bar i'),msg=veil.querySelector('.msg'),stat=veil.querySelector('.stat'),yrEl=veil.querySelector('.yr'),skip=veil.querySelector('.skip'),tr=L==='tr';
+ {const bv=veil.querySelector('.bver'),bl=veil.querySelector('.blog');if(bv)bv.textContent=APP_VER;if(bl){const c=CHANGELOG[0];bl.innerHTML=`<h4>${tr?'Son güncelleme':'Latest update'} · ${APP_VER} · ${c[1]}</h4><ul>${(tr?c[2]:c[3]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}}
  const LAB={top:tr?'Temel veriler':'Core data',b:tr?'Dönem haritaları':'Period maps',c:tr?'Devlet sınırları':'State borders',i:tr?'Devlet ve kişi kartları':'State and person cards',l:tr?'Kişi listeleri':'People lists',w:tr?'Zengin içerik':'Extended content',y:tr?'Yıl olayları':'Year events',t:tr?'Türkçe çeviriler':'Turkish translations',a:tr?'Vikipedi makaleleri':'Wikipedia articles'};
  skip.textContent=tr?'Şimdi aç, gerisi arkada yüklensin':'Open now, finish loading in the background';
  const mb=n=>(n/1e6).toFixed(n<1e7?1:0);
