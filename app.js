@@ -611,6 +611,7 @@ function fill(title,sub,body,em){if(cardKey!=='lock'&&Date.now()<_lockAt){cardKe
  const src=[...box.querySelectorAll('.src')];
  if(src.length){const d=document.createElement('details');d.className='srcbox';d.dataset.k='src';d.innerHTML=`<summary title="${T[L].sources}" aria-label="${T[L].sources}">${ico('info')}</summary>`;d.append(...src);box.append(d)}
  if(!['feedback','about','search','acct'].includes(cardKey))box.insertAdjacentHTML('beforeend',`<p class="fbLink"><button type="button" class="fbIco" data-fb="err" title="${FB[L].link}" aria-label="${FB[L].link}">${ico('flag')}</button></p>`);
+ {const sb=box.querySelector(':scope>details.srcbox'),fl=box.querySelector(':scope>.fbLink');if(sb&&fl){const w=document.createElement('div');w.className='cardFoot';box.append(w);w.append(sb,fl)}}
  for(const d of box.querySelectorAll('details'))if(open.has(d.dataset.k))d.open=true;
  $('card').scrollTop=top;enhance()}
 $('cardBody').addEventListener('toggle',e=>{if(e.target.open)enhance()},true);
@@ -1195,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.1','2026-12-28',['Açılış ekranında sürüm numarası ve son güncelleme notları gösteriliyor.','Kaynak ve hata bildirme simgeleri tüm kartlarda aynı satırda, düzenli biçimde yer alıyor.'],['The splash screen now shows the version number and the latest update notes.','The sources and report-an-error icons now sit neatly on one line on every card.']],
  ['1.0','2026-12-28',
   ['Canlı Atlas’ın ilk sürümü. Yıla göre gezilen etkileşimli dünya haritası: siyasi sınırlar, devletler ve bayraklar, kişiler ve portreler, olaylar, yapılar, ticaret yolları ve hükümdar listeleri.','Sesli anlatım, sınav modu, günün sorusu, “Bugün tarihte” bildirimi (günün tüm olayları liste halinde), kendi atlasını oluşturma ve paylaşım kartları.','Hesapla cihazlar arası eşitleme, açık ve koyu tema, Türkçe ve İngilizce arayüz, çevrimdışı kullanım.'],
   ['First release of Canlı Atlas. An interactive world map you explore by year: political borders, states and flags, people and portraits, events, structures, trade routes and ruler lists.','Narration, quiz mode, question of the day, the “On this day” notification (all of the day’s events as a list), your own atlas and share cards.','Account sync across devices, light and dark themes, Turkish and English interface, offline use.']]
@@ -1250,7 +1252,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.0',FB_MAX=1500;
+const APP_VER='v1.1',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
