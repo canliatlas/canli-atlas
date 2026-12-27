@@ -2892,6 +2892,7 @@ const Auth=(()=>{
   access:t=>sb.call('/rest/v1/rpc/my_access',{method:'POST',token:t,body:{}}),
   otp:(email)=>sb.call('/auth/v1/otp?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{email,create_user:false}}),
   del:t=>sb.call('/rest/v1/rpc/delete_my_account',{method:'POST',token:t,body:{}}),
+  setFrame:(t,f)=>sb.call('/rest/v1/rpc/set_my_frame',{method:'POST',token:t,body:{p_frame:f||''}}),
   adm:(t,fn,body)=>sb.call('/rest/v1/rpc/'+fn,{method:'POST',token:t,body:body||{}}),
  };
 
@@ -2911,7 +2912,8 @@ const Auth=(()=>{
   async user(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');return dm.tok(u).user},
   async signOut(){},
   async oauth(provider){const e=provider+'.kullanici@demo.test',d=dm.db();let u=d.users[e];if(!u){u=dm.mk(e,provider==='google'?'Google Kullanıcı':'Apple Kullanıcı',{prov:provider});d.users[e]=u;dm.put(d)}const s=dm.tok(u);s.user.app_metadata.provider=provider;await finish(norm(s))},
-  async access(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');const live=u.plan==='pro'&&(!u.until||Date.parse(u.until)>Date.now());return {role:u.role,pro:live||u.role==='owner'||u.role==='admin',plan:u.plan,until:u.until}},
+  async access(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');const live=u.plan==='pro'&&(!u.until||Date.parse(u.until)>Date.now());return {role:u.role,pro:live||u.role==='owner'||u.role==='admin',plan:u.plan,until:u.until,frame:u.frame||null}},
+  async setFrame(t,f){const d=dm.db(),u=dm.by(t);if(!u)throw new AErr('forbidden');u.frame=f||null;dm.put(d);return {frame:u.frame}},
   async del(t){const d=dm.db(),u=dm.by(t);if(!u)throw new AErr('forbidden');delete d.users[u.email];dm.put(d)},
   async adm(t,fn,b){const d=dm.db(),me=dm.by(t);if(!me||!['owner','admin'].includes(me.role))throw new AErr('forbidden');const u=b&&b.p_email&&d.users[b.p_email.toLowerCase()];
    if(fn==='admin_notifications_list')return d.notes||[];
@@ -2985,6 +2987,7 @@ const Auth=(()=>{
   recover:email=>P.recover(email),
   async setPassword(pw){await P.setPassword(await tok(),pw)},
   async requestDelete(){const e=sess&&sess.user&&sess.user.email;if(!e)throw new AErr('forbidden');if(mode==='supabase')await sb.otp(e);try{localStorage.setItem('za2_delreq',String(Date.now()))}catch(_){}},
+  async setFrame(f){const t=await tok();await P.setFrame(t,f);if(acc){acc={...acc,frame:f||null};jset(AK,{uid:sess.user&&sess.user.id,acc,at:Date.now()})}emit()},
   async del(){await P.del(await tok());save(null);acc=null;jset(AK,null);emit()},
   admin:{
    find:async email=>P.adm(await tok(),'admin_find_user',{p_email:email}),
@@ -3062,10 +3065,14 @@ const tierOf=r=>r.role==='owner'?'owner':r.role==='admin'?'admin':r.pro?'pro':'f
 const BADGE_I={owner:'crown',admin:'castle-turret',pro:'crown',free:'user'};
 const FR_C=['','#A9703B','#8A9199','#C99A1E','#7B4FB0','#B3261E'];
 const frKey=()=>'za2_frame_'+((Auth.user&&Auth.user.id)||'');
-const frGet=()=>{try{return localStorage.getItem(frKey())||''}catch(e){return ''}};
-const frSet=v=>{try{if(v)localStorage.setItem(frKey(),v);else localStorage.removeItem(frKey())}catch(e){}};
+const frSrv=()=>{const v=Auth.access&&Auth.access.frame;if(!v||typeof v!=='string')return null;const [id,k]=v.split(':');return id?{id,k:+k||1}:null};
+const frLoc=()=>{try{return localStorage.getItem(frKey())||''}catch(e){return ''}};
+const frGet=()=>{const s=frSrv();return s?s.id:frLoc()};
 const frEarned=()=>{try{return EG_BD.map(b=>{const T=egTiers(b),k=T.filter(t=>b.m()>=t).length;return k?{b,k,n:T.length}:null}).filter(Boolean)}catch(e){return []}};
-const frCur=()=>{const id=frGet();return id?frEarned().find(x=>x.b.id===id)||null:null};
+const frCur=()=>{const id=frGet();if(!id)return null;const e=frEarned().find(x=>x.b.id===id);if(e)return e;const s=frSrv(),b=EG_BD.find(x=>x.id===id);return s&&b?{b,k:s.k,n:egTiers(b).length}:null};
+const frSet=async id=>{try{if(id)localStorage.setItem(frKey(),id);else localStorage.removeItem(frKey())}catch(e){}
+ const e=id?frEarned().find(x=>x.b.id===id):null;try{await Auth.setFrame(e?`${id}:${Math.min(e.k,5)}`:'')}catch(x){}};
+const frSync=()=>{try{const s=frSrv(),c=frCur();if(s&&c&&c.b.id===s.id&&Math.min(c.k,5)>s.k&&!frSync.busy){frSync.busy=1;Auth.setFrame(`${s.id}:${Math.min(c.k,5)}`).catch(()=>{}).finally(()=>{frSync.busy=0})}}catch(e){}};
 const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class="acAv2${f?' fr':''}" data-t="${tier}" ${f?`data-f="${Math.min(f.k,5)}" style="--s:${size}px;--fc:${FR_C[Math.min(f.k,5)]}"`:`style="--s:${size}px"`}><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i>${f?`<i class="acFr" title="${esc(f.b[L][0])}">${ico(f.b.ic)}</i>`:''}</span>`};
 function framePicker(){const p=AP[L],e=frEarned(),cur=frCur();
  return `<details class="acSec" data-k="frame" ${AV.sec&&AV.sec.frame?'open':''}><summary>${p.frame}</summary>${e.length?`<p class="note">${p.frameHint}</p><div class="acFrames" role="group"><button type="button" data-ac="fr:" aria-pressed="${!cur}" class="none">${p.frameNone}</button>${e.map(x=>`<button type="button" data-ac="fr:${x.b.id}" aria-pressed="${!!cur&&cur.b.id===x.b.id}" style="--fc:${FR_C[Math.min(x.k,5)]}">${ico(x.b.ic)}<b>${esc(x.b[L][0])}</b><span>${p.lvl} ${x.k}/${x.n}</span></button>`).join('')}</div>`:`<p class="note">${p.frameEmpty}</p>`}</details>`}
@@ -3125,7 +3132,7 @@ function acctDraw(){
    const joined=u.created_at?dl(u.created_at):'',ends=t==='pro'&&Auth.access&&Auth.access.until?dl(Auth.access.until):'';
    h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
    h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}${joined?`<div><dt>${a.rJoined}</dt><dd>${joined}</dd></div>`:''}<div><dt>${a.rEmail}</dt><dd>${esc(u.email||'')}</dd></div></dl>`;
-   h+=framePicker();
+   h+=framePicker();frSync();
    if(t==='owner')h+=ownerPanel();
    else if(t==='admin'){
     const st=AV.stats;
@@ -3179,7 +3186,7 @@ async function acAct(act){
  if(act==='delfinal'){AV.delStep='final';return acctDraw()}
  if(act==='delyes')return run(async()=>{await Auth.del();AV.delStep='';AV.confirmDel=false;AV.stats=null;AV.found=null;AV.info=a.deleted});
 
- if(act.startsWith('fr:')){frSet(act.slice(3));AV.sec=AV.sec||{};AV.sec.frame=true;return acctDraw()}
+ if(act.startsWith('fr:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frSet(act.slice(3))})}
  if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;return acctDraw()}
  if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
