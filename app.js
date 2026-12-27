@@ -1183,19 +1183,20 @@ const HOWTO={
  <li><b>Araçlar:</b> Karşılaştırma, rota hikâyeleri, bugün tarihte, sınav (quiz), günün sorusu, rozetler, okul turları ve “Atlasım” (favoriler ve notlar, paylaşılabilir).</li>
  <li><b>Sesli anlatım:</b> Kartlardaki hoparlör düğmesi metni sesli okur.</li>
  <li><b>Hesap:</b> İstersen hesap açıp ilerlemeni cihazlar arasında eşitleyebilir, çerçeveler kazanabilirsin. Hesap olmadan da uygulama çalışır. Günlük “bugün tarihte” bildirimini Araçlar’dan açıp kapatabilirsin.</li>
- <li><b>Ayarlar:</b> Dil ve karanlık mod bu sayfanın üstündedir. Uygulamayı ana ekrana ekleyerek çevrimdışı da kullanabilirsin.</li></ul>`,
+ <li><b>Ayarlar:</b> Dil, karanlık mod ve günlük bildirim Hesap kartındaki “Kişisel seçenekler” bölümündedir. Uygulamayı ana ekrana ekleyerek çevrimdışı da kullanabilirsin.</li></ul>`,
  en:`<ul class="abHow"><li><b>Year:</b> Pick a year on the timeline at the bottom; press play to let time run, or jump straight to a year from the year box. “What happened this year?” at the top left opens everything for that year.</li>
  <li><b>Map:</b> Zoom with the wheel, two fingers or + / −, and drag to move. Rivers, mountains, monuments and people appear as you get closer. Tap a state, person or marker to open its card.</li>
  <li><b>Search:</b> Find people, states, monuments and events by name and narrow with filters.</li>
  <li><b>Tools:</b> Compare, route stories, today in history, quiz, daily question, badges, school tours and “My Atlas” (favourites and notes you can share).</li>
  <li><b>Narration:</b> The speaker button on cards reads the text aloud.</li>
- <li><b>Account:</b> You can create an account to sync progress across devices and earn frames. The app works without one. The daily “on this day” notification can be switched on or off in Tools.</li>
- <li><b>Settings:</b> Language and dark mode are at the top of this page. Add the app to your home screen to use it offline too.</li></ul>`};
+ <li><b>Account:</b> You can create an account to sync progress across devices and earn frames. The app works without one.</li>
+ <li><b>Settings:</b> Language, dark mode and the daily notification are in “Personal options” on the Account card. Add the app to your home screen to use it offline too.</li></ul>`};
 /* ---- Hakkında: canlı istatistikler (veri eklendikçe kendiliğinden güncellenir) ve güncelleme günlüğü.
    Her yayında CHANGELOG başına yeni kayıt koy: [sürüm, tarih, [Türkçe maddeler], [English items]] ve APP_VER'i artır (1.1, 1.2 …) */
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.4','2026-12-28',['Dil, karanlık mod ve günlük bildirim ayarları Hesap kartında “Kişisel seçenekler” altında toplandı; küçük aç-kapa düğmeleriyle tek yerden yönetiliyor.'],['Language, dark mode and the daily notification are now gathered under “Personal options” on the Account card, managed from one place with compact switches.']],
  ['1.3','2026-12-28',['Hakkında sayfası sadeleştirildi: dil ve tema seçenekleri küçük düğmelere dönüştü, tekrarlayan tanıtım metni kaldırıldı.'],['The About page was simplified: language and theme options are now compact buttons and the repeated introduction text was removed.']],
  ['1.2','2026-12-28',['Geri bildirim ekranındaki seçenekler tek satıra sığdırıldı.','Kartlardaki düğme grupları ekran genişliğine göre ölçeklenerek düzenli, yan yana görünüyor.'],['The feedback options now fit on a single line.','Button groups on cards scale to the screen width and stay neatly side by side.']],
  ['1.1','2026-12-28',['Açılış ekranında sürüm numarası gösteriliyor.','Kaynak ve hata bildirme simgeleri tüm kartlarda aynı satırda, düzenli biçimde yer alıyor.'],['The splash screen now shows the version number.','The sources and report-an-error icons now sit neatly on one line on every card.']],
@@ -1239,7 +1240,6 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
   [tr?'Yazı tipleri':'Fonts','Inter, Fraunces, EB Garamond (SIL Open Font License)']];
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
  fill(t.about,'',`<div class="ab"><div class="abBrand"><strong>${A.name}</strong><span>${A.tag}</span></div>
- <div class="abSet"><button type="button" data-set="lang">${L==='tr'?'English':'Türkçe'}</button><button type="button" data-set="theme">${isDark()?ico('sun'):ico('moon')} ${isDark()?(L==='tr'?'Aydınlık':'Light'):(L==='tr'?'Karanlık':'Dark')}</button></div>
  <h3>${A.noticeH}</h3>${A.notice.map(p=>`<p class="legal">${p}</p>`).join('')}
  <div class="abList">
  ${sec('how',A.howH,HOWTO[L])}
@@ -1253,7 +1253,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.3',FB_MAX=1500;
+const APP_VER='v1.4',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2606,10 +2606,6 @@ setTimeout(()=>{try{egNotifyToday()}catch(e){}},6000);
 function egHubExtras(b){const sn=egStreakNow(),done=!!EG.days[egDay()],[n,all]=egEarned();
  const ban=document.createElement('button');ban.className='egbanner';ban.innerHTML=`${ico('flame')}<div><b>${sn?ekT(`${sn} günlük seri`,`${sn}-day streak`):ekT('Günün sorusu','Daily question')}</b><span>${done?ekT('Bugünkü soruyu çözdün. Seri güvende.','Done for today. Your streak is safe.'):sn?ekT('Bugünün sorusu seni bekliyor. Seriyi sürdür!','Today’s question is waiting. Keep the streak!'):ekT('Her gün bir soru. Seri yap, rozet kazan.','One question a day. Build a streak, earn badges.')}</span></div>`;
  ban.onclick=egDaily;b.prepend(ban);
- const row=document.createElement('div');row.className='egrow';const s=egNotifS();const on=!!s.on,needPerm=on&&!egNotifOK();
- row.innerHTML=`<span>${ekT('Her gün “bugün tarihte” bildirimi','Daily “on this day” notification')}${needPerm?`<small class="egnp">${ekT('Hesabında açık; bu cihazda izin vermek için anahtarı kapatıp yeniden aç.','On in your account; to allow it on this device, switch off and on again.')}</small>`:''}</span><button class="egsw${on?' on':''}" role="switch" aria-checked="${on}" aria-label="${ekT('Günlük bildirim','Daily notification')}"></button>`;
- row.querySelector('button').onclick=async e=>{const bt=e.currentTarget,v=await egToggleNotif(!bt.classList.contains('on'));bt.classList.toggle('on',v);bt.setAttribute('aria-checked',v)};
- const ft=b.querySelector('.ekfoot');ft?ft.before(row):b.append(row);
  const bd=b.querySelector('[data-ek=bd] span');if(bd)bd.textContent=ekT(`${n}/${all} rozet kazandın`,`${n}/${all} badges earned`)}
 
 /* ---------- rota hikâyeleri ---------- */
@@ -3320,6 +3316,16 @@ function pwSave(e,p,fresh){try{if(!e||!p)return;let f=document.getElementById('p
  f=document.createElement('form');f.id='pwSink';f.method='post';f.action='about:blank';f.target='pwFrame';f.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;width:200px';
  const u=document.createElement('input');u.type='text';u.name='username';u.value=e;u.setAttribute('autocomplete','username');const w=document.createElement('input');w.type='password';w.name='password';w.value=p;w.setAttribute('autocomplete',fresh?'new-password':'current-password');f.append(u,w);document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),1500)}catch(_){}}
 function acctBtn(){const b=$('acct');if(!b)return;b.dataset.n=(AV.notes||[]).filter(n=>!n.read_at).length||'';const t=Auth.tier(),a=AU[L];b.classList.toggle('on',t!=='guest');b.dataset.t=t;const lab=a.title+(t==='guest'?'':' — '+a.plan[t]);b.setAttribute('aria-label',lab);b.title=lab}
+function persHTML(){const tr=L==='tr',s=(()=>{try{return egNotifS()}catch(e){return {}}})(),on=!!s.on,needPerm=on&&!egNotifOK(),dk=isDark();
+ const sw=(k,on,lab)=>`<div class="persRow"><span>${lab}</span><button type="button" class="egsw${on?' on':''}" role="switch" aria-checked="${on}" data-pers="${k}" aria-label="${lab}"></button></div>`;
+ return `<div class="persBox"><h3>${tr?'Kişisel seçenekler':'Personal options'}</h3>
+ <div class="persRow"><span>${tr?'Dil':'Language'}</span><span class="persSeg" role="group"><button type="button" data-pers="lang:tr" aria-pressed="${tr}">TR</button><button type="button" data-pers="lang:en" aria-pressed="${!tr}">EN</button></span></div>
+ ${sw('theme',dk,tr?'Karanlık mod':'Dark mode')}
+ ${sw('notif',on,tr?'Günlük “bugün tarihte” bildirimi':'Daily “on this day” notification')}${needPerm?`<small class="egnp">${tr?'Hesabında açık; bu cihazda izin vermek için anahtarı kapatıp yeniden aç.':'On in your account; to allow it on this device, switch off and on again.'}</small>`:''}</div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-pers]');if(!b)return;const k=b.dataset.pers;
+ if(k.startsWith('lang:')){if(k.slice(5)!==L){$('lang').click();setTimeout(()=>{if(cardKey==='acct')acctDraw()},80)}}
+ else if(k==='theme'){$('theme').click();setTimeout(()=>{if(cardKey==='acct')acctDraw()},80)}
+ else if(k==='notif'){const v=await egToggleNotif(!b.classList.contains('on'));b.classList.toggle('on',v);b.setAttribute('aria-checked',v)}});
 function acctDraw(){
  const a=AU[L],t=Auth.tier(),u=Auth.user,mode=Auth.mode;let h='';
  const fld=(id,label,type,val,ac)=>`<label class="fbL" for="ac_${id}">${label}</label><input id="ac_${id}" name="${id}" type="${type}" autocomplete="${ac}" ${val!=null?`value="${esc(val)}"`:''} ${type==='email'?'autocapitalize="off" autocorrect="off" spellcheck="false"':''}>`;
@@ -3362,6 +3368,7 @@ function acctDraw(){
     h+=`</details>`}
    h+=`<details class="acSec" data-k="pw" ${AV.sec.pw?'open':''}><summary>${a.secH}: ${a.changePw}</summary><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form></details>`;
    h+=`<div class="acFoot">${AV.delStep==='ask'?`<p class="note">${a.delAsk}</p>${t==='pro'?`<p class="note acErr">${a.delPro}</p>`:''}${(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?'':`${pwf('delpw',L==='tr'?'Şifrenle onayla (önerilen)':'Confirm with your password (recommended)','current-password')}<div class="row2">${btn('delpw',L==='tr'?'Şifremle onayla':'Confirm with password','prim')}</div>`}<div class="row2">${btn('delmail',(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?a.delSend:(L==='tr'?'Bunun yerine e-posta ile onayla':'Confirm by email instead'),(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?'prim':'')}${btn('delno',a.cancel)}</div>`:AV.delStep==='sent'?`<p class="note acOk">${a.delSent(u.email||'')}</p><div class="row2">${mode==='demo'?btn('delfinal','Demo: bağlantıya tıkladım'):''}${btn('delmail',a.delResend)}${btn('delno',a.cancel)}</div>`:AV.delStep==='final'?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<div class="acFootRow"><button type="button" data-ac="out" class="acOutL">${a.out}</button><button type="button" data-ac="delask" class="acDel">${a.del}</button></div>`}</div>`}}
+ if(mode!=='off'){const pb=persHTML();if(u&&h.includes('</dl>'))h=h.replace('</dl>','</dl>'+pb);else h=pb+h}
  fill(a.title,t==='guest'?a.guest:a.plan[t],`<div class="ac">${h}</div>`);
  const box=$('cardBody');
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
