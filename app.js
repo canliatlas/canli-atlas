@@ -943,7 +943,7 @@ function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
   fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
-   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(pd?.ar||p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
+   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(pd?.ar||p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}${contempHTML(p)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 var SIMG=null;const simgP=()=>SIMG?Promise.resolve(SIMG):getJSON('sites_img.json').then(j=>SIMG=j).catch(()=>SIMG={});
 const siteFig=t=>{const m=SIMG&&SIMG[t.n.en];if(!m)return'';const au=(m.a||'').replace(/[<>]/g,'').slice(0,60);return `<figure class="siteFig"><img src="s/${m.i}.webp" alt="${esc(t.n[L])}" loading="lazy" decoding="async"></figure><p class="note src">${L==='tr'?'Görsel':'Image'}: <a href="${esc(m.p)}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${esc(m.l||'')}${au?` · ${esc(au)}`:''}</p>`};
@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.5','2026-12-28',['Kişi kartlarında “Aynı dönemde yaşayanlar” bölümü eklendi.','Araçlar’a “Doğum günün” eklendi: doğduğun yıl ve gün tarihte neler oldu, paylaşılabilir kart.','Araçlar’a “Sınır değişim videosu” eklendi: haritanın seçtiğin yıllar arasındaki değişimi cihazında video olarak hazırlanır ve paylaşılır.'],['Person cards now show “Lived at the same time”.','New in Tools: “Your birthday” shows what happened in the year and on the day you were born, with a shareable card.','New in Tools: “Border-change video” turns the map’s changes across the years you pick into a video made on your device, ready to share.']],
  ['1.4','2026-12-28',['Dil, karanlık mod ve günlük bildirim ayarları Hesap kartında “Kişisel seçenekler” altında toplandı; küçük aç-kapa düğmeleriyle tek yerden yönetiliyor.'],['Language, dark mode and the daily notification are now gathered under “Personal options” on the Account card, managed from one place with compact switches.']],
  ['1.3','2026-12-28',['Hakkında sayfası sadeleştirildi: dil ve tema seçenekleri küçük düğmelere dönüştü, tekrarlayan tanıtım metni kaldırıldı.'],['The About page was simplified: language and theme options are now compact buttons and the repeated introduction text was removed.']],
  ['1.2','2026-12-28',['Geri bildirim ekranındaki seçenekler tek satıra sığdırıldı.','Kartlardaki düğme grupları ekran genişliğine göre ölçeklenerek düzenli, yan yana görünüyor.'],['The feedback options now fit on a single line.','Button groups on cards scale to the screen width and stay neatly side by side.']],
@@ -1253,7 +1254,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.4',FB_MAX=1500;
+const APP_VER='v1.5',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2105,11 +2106,13 @@ function ekHub(){
   ['bd','medal',ekT('Rozetler','Badges'),ekT('Keşfettikçe rozet kazan','Earn badges as you explore')],
   ['fav','pin',ekT('Atlasım','My atlas'),ekT('Favorilerin, notların ve kendi iğnelerin; paylaş','Favourites, notes and your own pins; share it')],
     ['anek','crown',ekT('Tarih Anekdotları','History Anecdotes'),ekT('En büyükler, en eskiler, ilkler','The biggest, oldest and firsts')],
+  ['bday','cal',ekT('Doğum günün','Your birthday'),ekT('Doğduğun gün dünya nasıldı? Kartını paylaş','What was the world like the day you were born? Share a card')],
+  ['vid','play',ekT('Sınır değişim videosu','Border-change video'),ekT('Bir bölgenin yıllar içindeki değişimini video yap','Turn a region’s changes over the years into a video')],
   ['okul','graduation-cap',ekT('Okul modu','School mode'),ekT('Dersle uyumlu turlar ve çalışma','Guided tours and study')]];
  const b=ekPanel(ekT('Atlas araçları','Atlas tools'),ekT('Keşfetmenin yeni yolları','New ways to explore'),`<div class="ekgrid">${it.map(([k,i,t,d])=>`<button class="ektool" data-ek="${k}">${ico(i)}<b>${t}</b><span>${d}</span></button>`).join('')}</div>${ekInstallRow()}`);
  b.querySelectorAll('[data-ek]').forEach(x=>x.onclick=()=>ekGo(x.dataset.ek));
  const ins=b.querySelector('#ekInst');if(ins)ins.onclick=ekInstall;try{egHubExtras(b)}catch(e){}}
-function ekGo(k){({cmp:()=>ekCompare(),rt:ekRoutes,otd:ekToday,qz:ekQuiz,fav:egMy,dq:egDaily,bd:egBadges,anek:()=>{ekClose();recCard()},okul:()=>{ekClose();$('school').click()}})[k]()}
+function ekGo(k){({cmp:()=>ekCompare(),rt:ekRoutes,otd:ekToday,qz:ekQuiz,fav:egMy,dq:egDaily,bd:egBadges,anek:()=>{ekClose();recCard()},okul:()=>{ekClose();$('school').click()},bday:()=>ekBday(),vid:ekVideoPanel})[k]()}
 let ekDefer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ekDefer=e});
 const ekInstallRow=()=>`<p class="ekfoot"><button class="ekbtn" id="ekInst">${ico('dl')}<span>${ekT('Uygulamayı yükle ve çevrimdışı kullan','Install and use offline')}</span></button></p>`;
 async function ekInstall(){if(ekDefer){ekDefer.prompt();try{await ekDefer.userChoice}catch(e){}ekDefer=null;return}
@@ -2795,6 +2798,104 @@ ekQuiz=async function(h){h=typeof h==='number'?h:5;const Y=year;ekPanel(ekT('Dö
  document.querySelector('#zir .zhead span').textContent=`${ekYr(Y-h)} – ${ekYr(Y+h)}`;
  b.innerHTML=`<p class="ekp">${ekT('Kaç soru çözmek istersin?','How many questions would you like?')}</p><p class="ekfoot">${sizes.map((n,i)=>`<button class="ekbtn${i===0?' pri':''}" data-n="${n}"><span>${n} ${ekT('soru','questions')}</span></button>`).join('')}</p><p class="ekn">${ekT('Yılı değiştirip yeni bir dönem seçebilirsin.','Change the year to pick another period.')}</p>`;
  b.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{const n=+x.dataset.n;qz={Q:eqPick(B.Q,n),i:0,s:0};qzBackHide();ekQ()})};
+/* ===== v1.5 ekleri: çağdaşlar, doğum günü kartı, sınır değişim videosu ===== */
+function contempHTML(p){try{const b=p.b,d=p.d;if(typeof b!=='number'||typeof d!=='number'||p.nb)return'';
+ const t=ekT;const l=PEOPLE.filter(q=>q!==p&&!q.nb&&typeof q.b==='number'&&typeof q.d==='number'&&Math.min(d,q.d)-Math.max(b,q.b)>=15).sort((a,c)=>c.score-a.score).slice(0,6);
+ if(!l.length)return'';
+ return `<h3>${t('Aynı dönemde yaşayanlar','Lived at the same time')}</h3><div class="chips">${l.map(q=>`<button data-p="${q.i}">${esc(q.n[L])}</button>`).join('')}</div>`}catch(e){return''}}
+
+/* ---------- doğum günün ve doğum yılın ---------- */
+const BD_MON={tr:['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
+function ekBday(v){const t=ekT,M=BD_MON[L];v=v||{d:1,m:1,y:1990};
+ const b=ekPanel(t('Doğum günün ve doğum yılın','Your birthday and birth year'),t('Doğduğun gün dünyada neler oluyordu?','What was the world like on the day you were born?'),
+ `<div class="bdForm"><select id="bdD" aria-label="${t('Gün','Day')}">${Array.from({length:31},(_,i)=>`<option${i+1===v.d?' selected':''}>${i+1}</option>`).join('')}</select><select id="bdM" aria-label="${t('Ay','Month')}">${M.map((m,i)=>`<option value="${i+1}"${i+1===v.m?' selected':''}>${m}</option>`).join('')}</select><input id="bdY" type="number" inputmode="numeric" min="1" max="${new Date().getFullYear()}" value="${v.y}" aria-label="${t('Yıl','Year')}"></div><p class="ekfoot">${ekBtn('go',t('Göster','Show'),'cal',true)}</p><div id="bdOut"></div>`);
+ const run=()=>{const d=+$('bdD').value,m=+$('bdM').value,y=Math.round(+$('bdY').value);if(!y||y<1||y>new Date().getFullYear()){$('bdOut').innerHTML=`<p class="ekp">${t('Geçerli bir yıl yaz.','Enter a valid year.')}</p>`;return}
+  const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1){$('bdOut').innerHTML=`<p class="ekp">${t('Bu tarih geçerli değil.','That date is not valid.')}</p>`;return}
+  bdRender({d,m,y})};
+ b.querySelector('[data-ek=go]').onclick=run;b.querySelector('#bdY').onkeydown=e=>{if(e.key==='Enter')run()}}
+async function bdData(v){const {d,m,y}=v,k=String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+ const alive=PEOPLE.filter(p=>!p.nb&&typeof p.b==='number'&&p.b<=y&&(p.d==null||p.d>=y)&&!(p.b===y)).sort((a,c)=>c.score-a.score).slice(0,5);
+ const born=PEOPLE.filter(p=>!p.nb&&p.b===y).sort((a,c)=>c.score-a.score).slice(0,5);
+ let same=[];try{const D=(await otdData())[k];if(D){const l=(L==='tr'&&D.tr.length?D.tr:D.en).filter(e=>e[1].length<150);same=[...l].sort((a,c)=>Math.abs(a[0]-y)-Math.abs(c[0]-y)).slice(0,3).sort((a,c)=>a[0]-c[0])}}catch(e){}
+ const now=new Date(),dt=new Date(y,m-1,d),days=Math.floor((now-dt)/864e5);let age=now.getFullYear()-y;if(now<new Date(now.getFullYear(),m-1,d))age--;
+ return {alive,born,same,days,age,k}}
+async function bdRender(v){const t=ekT,M=BD_MON[L],o=$('bdOut');o.innerHTML=`<p class="ekp">…</p>`;const r=await bdData(v);if(!$('bdOut'))return;
+ const names=a=>a.map(p=>`<button class="link" data-p="${p.i}">${esc(p.n[L])}</button>`).join(', ');
+ const dstr=`${v.d} ${M[v.m-1]} ${v.y}`;
+ o.innerHTML=`<h3 class="bdH">${dstr}</h3><p class="note">${t(`${r.age} yaşındasın, bu dünyada ${r.days.toLocaleString('tr-TR')} gündür varsın.`,`You are ${r.age} and have been around for ${r.days.toLocaleString('en-US')} days.`)}</p>
+ ${r.born.length?`<h4>${t('Senle aynı yıl doğanlar','Born in your year')}</h4><p>${names(r.born)}</p>`:''}
+ ${r.alive.length?`<h4>${t('Sen doğarken yaşayanlar','Alive when you were born')}</h4><p>${names(r.alive)}</p>`:''}
+ ${r.same.length?`<h4>${t('Tarihte senin doğum günün','Your birthday in history')}</h4><ul class="ekl2 otd">${r.same.map(([y,x])=>`<li><div><b>${esc(ekYr(y))}</b><span>${esc(x)}</span></div></li>`).join('')}</ul>`:''}
+ <p class="ekfoot">${ekBtn('map',t('O yılın haritasını aç','Open the map of that year'),'map-pin',false)}${ekBtn('card',t('Kartı paylaş','Share card'),'share',true)}</p>`;
+ o.querySelector('[data-ek=map]').onclick=()=>{ekClose();egOtdOpen(v.y)};
+ o.querySelector('[data-ek=card]').onclick=()=>bdCard(v,r);
+ o.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{ekClose();const p=PEOPLE[+x.dataset.p];try{stop()}catch(e){}if(!aliveAt(p,year))set(Math.min(end(p),p.b+35));if(p.x!=null)focusOn(p.x,p.y,8);infoPerson(p)})}
+function bdCard(v,r){const W0=1080,H0=1350,cv=document.createElement('canvas');cv.width=W0;cv.height=H0;const g=cv.getContext('2d'),dk=isDark(),M=BD_MON[L],t=ekT;
+ const bg=dk?'#17110B':'#EBDDB4',fg=dk?'#EADBB8':'#3B2412',mt=dk?'#A58C64':'#7A5A38',ac=dk?'#D9704F':'#9B2D20',ln=dk?'#4B3A25':'#C9AC72';
+ const HF='"Fraunces",Georgia,serif',BF='"Inter",system-ui,sans-serif';
+ g.fillStyle=bg;g.fillRect(0,0,W0,H0);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H0-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H0-72);
+ g.fillStyle=mt;g.font=`600 26px ${BF}`;g.letterSpacing='6px';g.fillText('CANLI ATLAS',84,110);g.letterSpacing='0px';
+ g.fillStyle=ac;g.font=`600 30px ${BF}`;g.fillText(t('SENİN DOĞUM GÜNÜN','YOUR BIRTHDAY').toUpperCase(),84,230);
+ g.fillStyle=fg;g.font=`500 120px ${HF}`;g.fillText(String(v.y),78,360);g.font=`500 54px ${HF}`;g.fillText(`${v.d} ${M[v.m-1]}`,84,430);
+ let y0=530;const fw=W0-168;
+ const block=(lab,arr,fmt)=>{if(!arr.length)return;g.fillStyle=ac;g.font=`600 24px ${BF}`;g.fillText(lab.toUpperCase(),84,y0);g.fillStyle=fg;g.font=`500 34px ${HF}`;let s=arr.map(fmt).join(' · ');while(g.measureText(s).width>fw&&s.includes(' · '))s=s.slice(0,s.lastIndexOf(' · '));g.fillText(s,84,y0+46);y0+=110};
+ block(t('Senle aynı yıl doğanlar','Born in your year'),r.born,p=>p.n[L]);block(t('Sen doğarken yaşayanlar','Alive when you were born'),r.alive,p=>p.n[L]);
+ if(r.same.length){g.fillStyle=ac;g.font=`600 24px ${BF}`;g.fillText(t('TARİHTE SENİN DOĞUM GÜNÜN','YOUR BIRTHDAY IN HISTORY'),84,y0);y0+=20;
+  for(const [yy,x] of r.same){g.fillStyle=fg;g.font=`600 30px ${BF}`;g.fillText(String(ekYr(yy)),84,y0+44);g.font=`400 30px ${BF}`;let words=x.split(' '),line='',lines=[];for(const w of words){const tt=line?line+' '+w:w;if(g.measureText(tt).width>fw-170&&line){lines.push(line);line=w}else line=tt}lines.push(line);lines.slice(0,2).forEach((ln2,i)=>g.fillText(ln2+(i===1&&lines.length>2?'…':''),84+170,y0+44+i*40));y0+=Math.min(lines.length,2)*40+44}}
+ g.fillStyle=fg;g.font=`italic 500 34px ${HF}`;g.fillText(t(`${r.age} yaşındasın, ${r.days.toLocaleString('tr-TR')} gündür buradasın.`,`${r.age} years, ${r.days.toLocaleString('en-US')} days and counting.`),84,H0-170);
+ g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',84,H0-92);g.font=`400 18px ${BF}`;g.fillText(t('Veri: Wikidata (CC0) · Vikipedi “Bugün tarihte” (CC BY-SA 4.0)','Data: Wikidata (CC0) · Wikipedia “On this day” (CC BY-SA 4.0)'),84,H0-60);
+ try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-dogum-${v.y}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
+
+/* ---------- sınır değişim videosu (cihazda üretilir, sunucuya yük bindirmez) ---------- */
+const VID={W:720,H:1280,MAX:36,HOLD:420,FADE:4};
+const vidMime=()=>{if(typeof MediaRecorder==='undefined')return'';for(const m of['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return''};
+function ekVideoPanel(){const t=ekT;if(!vidMime()){ekPanel(t('Sınır değişim videosu','Border-change video'),'',`<p class="ekp">${t('Bu tarayıcı video kaydını desteklemiyor. Güncel Chrome, Safari veya Edge kullan.','This browser cannot record video. Use a current Chrome, Safari or Edge.')}</p>`);return}
+ const y0=Math.max(-3000,year-100);
+ const b=ekPanel(t('Sınır değişim videosu','Border-change video'),t('Haritanın şu anki görünümü yıllar boyunca kaydedilir','Records the current map view across the years'),
+ `<p class="ekp">${t('Önce haritada ilgilendiğin bölgeye yakınlaş. Başlangıç ve bitiş yılını seç; video telefonunda hazırlanır.','First zoom the map to your region. Pick the start and end year; the video is made on your device.')}</p>
+ <div class="bdForm"><input id="vdA" type="number" inputmode="numeric" value="${y0}" aria-label="${t('Başlangıç yılı','Start year')}"><input id="vdB" type="number" inputmode="numeric" value="${year}" aria-label="${t('Bitiş yılı','End year')}"></div>
+ <p class="ekfoot">${ekBtn('go',t('Videoyu hazırla','Create video'),'play',true)}</p><p class="ekfoot ekn" id="vdMsg"></p>`);
+ b.querySelector('[data-ek=go]').onclick=()=>{ekVideo(Math.round(+$('vdA').value),Math.round(+$('vdB').value))}}
+let VID_BUSY=false;
+async function ekVideo(a,b){const t=ekT,msg=m=>{const e=$('vdMsg');if(e)e.textContent=m};
+ if(VID_BUSY)return;if(isNaN(a)||isNaN(b)||a===b){msg(t('İki farklı yıl yaz.','Enter two different years.'));return}
+ if(a>b)[a,b]=[b,a];if(b-a<2){msg(t('Aralık en az 2 yıl olmalı.','The range must be at least 2 years.'));return}
+ const n=Math.min(VID.MAX,b-a+1),yrs=Array.from({length:n},(_,i)=>Math.round(a+(b-a)*i/(n-1)));
+ for(const y of yrs)if(!gateOK(y)){msg(t('Bu yıllar PRO üyelikle açılır.','These years need a PRO account.'));try{gateNote(y)}catch(e){}return}
+ const mime=vidMime();if(!mime){msg(t('Video desteklenmiyor.','Video is not supported.'));return}
+ VID_BUSY=true;const y00=year,v00={x:view.x,y:view.y,k:view.k},t0=performance.now(),W=VID.W,H=VID.H;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),dk=isDark();
+ const bg=dk?'#17110B':'#EBDDB4',fg=dk?'#EADBB8':'#3B2412',mt=dk?'#A58C64':'#7A5A38',ac=dk?'#D9704F':'#9B2D20';
+ const HF='"Fraunces",Georgia,serif',BF='"Inter",system-ui,sans-serif',mx=24,my=210,mw=W-2*mx,mh=830;
+ const stream=cv.captureStream(30),chunks=[],rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000});
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const done=new Promise(r=>rec.onstop=r);
+ const frame=(src,y,alpha,prev)=>{g.globalAlpha=1;g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.save();g.beginPath();g.roundRect(mx,my,mw,mh,18);g.clip();
+  const draw=(im,al)=>{if(!im)return;g.globalAlpha=al;const sc=Math.max(mw/im.width,mh/im.height),dw=im.width*sc,dh=im.height*sc;g.drawImage(im,mx+(mw-dw)/2,my+(mh-dh)/2,dw,dh)};
+  if(prev)draw(prev,1);draw(src,alpha);g.restore();g.globalAlpha=1;g.strokeStyle=fg;g.lineWidth=2;g.beginPath();g.roundRect(mx,my,mw,mh,18);g.stroke();
+  g.fillStyle=mt;g.font=`600 20px ${BF}`;g.letterSpacing='5px';g.fillText('CANLI ATLAS',mx+4,70);g.letterSpacing='0px';
+  g.fillStyle=fg;g.font=`500 110px ${HF}`;g.fillText(ekYr(y),mx,170);
+  g.fillStyle=mt;g.font=`500 20px ${BF}`;g.fillText('tolgahantunahan-spec.github.io/canli-atlas',mx+4,H-60);g.font=`400 15px ${BF}`;g.fillText(t('Sınırlar: Cliopatria (CC BY 4.0) · Kıyılar: Natural Earth','Borders: Cliopatria (CC BY 4.0) · Coasts: Natural Earth'),mx+4,H-34)};
+ const snapOf=()=>{const s=ekMap(),c=document.createElement('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);return c};
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ let ok=false,maxJs=0;
+ try{rec.start(250);let prev=null;
+  for(let i=0;i<n;i++){const y=yrs[i];msg(t(`Hazırlanıyor… %${Math.round(i/n*100)}`,`Creating… ${Math.round(i/n*100)}%`));
+   set(y);await new Promise(r=>{const s=performance.now(),go=()=>snapYear===wantSnap||performance.now()-s>9000?r():setTimeout(go,50);go()});
+   view.x=v00.x;view.y=v00.y;view.k=v00.k;drawBase();const cur=snapOf();
+   for(let f=1;f<=VID.FADE;f++){frame(cur,y,f/VID.FADE,prev);await sleep(40)}
+   frame(cur,y,1,null);await sleep(VID.HOLD);prev=cur;
+   if(performance.memory)maxJs=Math.max(maxJs,performance.memory.usedJSHeapSize)}
+  ok=true}catch(e){console.error(e)}
+ try{rec.stop()}catch(e){}await done;
+ set(y00);view.x=v00.x;view.y=v00.y;view.k=v00.k;dirty=true;VID_BUSY=false;
+ const bl=new Blob(chunks,{type:mime.split(';')[0]});window.VID_LAST={ms:Math.round(performance.now()-t0),bytes:bl.size,frames:n,heap:maxJs,mime};
+ if(!ok||!bl.size){msg(t('Video oluşturulamadı.','Could not create the video.'));return}
+ ekVideoDone(bl,`canli-atlas-${a}-${b}.${mime.includes('mp4')?'mp4':'webm'}`)}
+function ekVideoDone(bl,fn){const t=ekT,url=URL.createObjectURL(bl),f=new File([bl],fn,{type:bl.type}),can=!!navigator.share&&!!navigator.canShare?.({files:[f]});
+ const b=ekPanel(t('Video hazır','Video ready'),`${(bl.size/1048576).toFixed(1)} MB`,`<video class="ekimg" src="${url}" controls playsinline muted loop autoplay></video><p class="ekfoot">${can?ekBtn('sh',t('Paylaş','Share'),'share',true):''}${ekBtn('dl',t('Videoyu indir','Download video'),'dl',!can)}</p>`);
+ b.querySelector('[data-ek=dl]').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove()};
+ const sh=b.querySelector('[data-ek=sh]');if(sh)sh.onclick=async()=>{try{await navigator.share({files:[f],title:'Canlı Atlas'})}catch(e){}}}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
