@@ -1191,12 +1191,14 @@ const HOWTO={
  <li><b>Account:</b> You can create an account to sync progress across devices and earn frames. The app works without one. The daily “on this day” notification can be switched on or off in Tools.</li>
  <li><b>Settings:</b> Language and dark mode are at the top of this page. Add the app to your home screen to use it offline too.</li></ul>`};
 /* ---- Hakkında: canlı istatistikler (veri eklendikçe kendiliğinden güncellenir) ve güncelleme günlüğü.
-   Günlüğe yeni satır eklemek için CHANGELOG başına bir kayıt koy: [tarih, Türkçe, English] */
+   Her yayında CHANGELOG başına yeni kayıt koy: [sürüm, tarih, [Türkçe maddeler], [English items]] ve APP_VER'i artır (1.1, 1.2 …) */
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
- ['2026-12-28','Arayüz sadeleştirildi, kartlar sabitlendi, yakınlaşma takılması giderildi, Hakkında yenilendi (canlı istatistikler), bildirim tercihi hesaba bağlandı, devlet paylaşım kartında doğru harita gösteriliyor, günlük bildirim artık günün tüm olaylarını liste halinde gösteriyor.','Simplified interface, steadier cards, fixed stuck zoom, refreshed About page (live statistics), notification preference tied to your account, state share cards now show the right map, the daily notification now lists all of the day\'s events.'],
- ['2026-12-27','Yumuşak pastel karanlık mod, yeni uygulama simgesi, hata izleme ve anonim istatistik.','Soft pastel dark mode, new app icon, error monitoring and anonymous statistics.']];
+ ['1.0','2026-12-28',
+  ['Canlı Atlas’ın ilk sürümü. Yıla göre gezilen etkileşimli dünya haritası: siyasi sınırlar, devletler ve bayraklar, kişiler ve portreler, olaylar, yapılar, ticaret yolları ve hükümdar listeleri.','Sesli anlatım, sınav modu, günün sorusu, “Bugün tarihte” bildirimi (günün tüm olayları liste halinde), kendi atlasını oluşturma ve paylaşım kartları.','Hesapla cihazlar arası eşitleme, açık ve koyu tema, Türkçe ve İngilizce arayüz, çevrimdışı kullanım.'],
+  ['First release of Canlı Atlas. An interactive world map you explore by year: political borders, states and flags, people and portraits, events, structures, trade routes and ruler lists.','Narration, quiz mode, question of the day, the “On this day” notification (all of the day’s events as a list), your own atlas and share cards.','Account sync across devices, light and dark themes, Turkish and English interface, offline use.']]
+];
 const abNum=n=>n==null?'…':n.toLocaleString(L==='tr'?'tr-TR':'en-US');
 const AB_STATS=[
  ['people',()=>PEOPLE.length,'Kişi','People'],
@@ -1215,7 +1217,7 @@ function abStatsHTML(){const tr=L==='tr';
 function abStats(){const set=(k,v)=>{const e=document.querySelector(`[data-ab="${k}"]`);if(e)e.textContent=abNum(v)};
  rulersData().then(r=>set('rulers',Object.values(r||{}).reduce((s,v)=>s+(v?.length||0),0))).catch(()=>{});
  getJSON('otd.json').then(o=>set('otd',Object.values(o||{}).reduce((s,v)=>s+((v.tr||v.en||[]).length),0))).catch(()=>{});
- const c=document.querySelector('.abLog');if(c)c.innerHTML=CHANGELOG.map(([d,a,b])=>`<li><time>${d}</time> ${L==='tr'?a:b}</li>`).join('')}
+ const c=document.querySelector('.abLog');if(c)c.innerHTML=CHANGELOG.map(([v,d,a,b])=>`<li><b>v${v}</b> <time>${d}</time><ul>${(L==='tr'?a:b).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')}
 function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L],a=(u,n)=>srcA(u,n),tr=L==='tr',A=ABOUT[L];
  const by=a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),bysa=a('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0');
  const rows=[
@@ -1248,7 +1250,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v52',FB_MAX=1500;
+const APP_VER='v1.0',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
