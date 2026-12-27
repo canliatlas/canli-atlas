@@ -1401,19 +1401,32 @@ fine.onpointercancel=()=>fDrag=null;
 fine.onwheel=e=>{e.preventDefault();stop();nudge(-(e.deltaX||e.deltaY)*.4)};
 fine.onkeydown=e=>{const n={ArrowLeft:-1,ArrowRight:1,PageDown:-10,PageUp:10}[e.key];if(n){e.preventDefault();stop();set(shift(year,n))}};
 
-// ---- tekerlek tipi yıl seçici
-const ITEM=40;
-const wheel=(id,list,value)=>{const el=$(id);el.innerHTML=`<i></i><i></i>${list.map(([v,t])=>`<div data-v="${v}">${t}</div>`).join('')}<i></i><i></i>`;
- el.scrollTop=Math.max(0,list.findIndex(([v])=>v===value))*ITEM};
-const picked=id=>{const el=$(id),list=el.querySelectorAll('[data-v]');return +list[Math.max(0,Math.min(list.length-1,Math.round(el.scrollTop/ITEM)))].dataset.v};
-function openPicker(){stop();closeInfo();$('picker').hidden=false;const a=Math.min(9999,Math.abs(year));
- wheel('wEra',[[-1,T[L].bce],[1,T[L].ce]],year<0?-1:1);
- wheel('wCen',[...Array(100)].map((_,i)=>[i,String(i).padStart(2,'0')]),Math.floor(a/100));
- wheel('wYear',[...Array(100)].map((_,i)=>[i,String(i).padStart(2,'0')]),a%100)}
-const closePicker=()=>$('picker').hidden=true;
+// ---- iOS tarzı yıl seçici
+let pkEra=1;
+const pkVal=()=>Math.max(0,+(($('pyIn').value||'').replace(/\D/g,''))||0);
+const pkYear=()=>{let v=pkVal();v=pkEra<0?Math.min(300000,Math.max(1,v)):Math.min(NOW,Math.max(1,v));return pkEra*v};
+function pkSync(){document.querySelectorAll('#pkEra button').forEach(b=>b.classList.toggle('on',+b.dataset.e===pkEra));const y=pkYear();const era=ERAS.filter(e=>e.a<=y).pop();$('pkEraName').textContent=`${fmt(y)}${era?' · '+era.n[L]:''}`}
+function pkSet(y){pkEra=y<0?-1:1;$('pyIn').value=Math.abs(y);pkSync()}
+function openPicker(){stop();closeInfo();const p=$('picker');p.hidden=false;p.style.removeProperty('--dy');requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));
+ document.querySelectorAll('#pkEra button').forEach(b=>b.textContent=b.dataset.e<0?T[L].bce:T[L].ce);
+ $('pkChips').innerHTML=[-300000,-100000,-40000,-10000,-3000,-500,1,476,1000,1453,1789,1914,1945,2000,NOW].map(y=>`<button data-y="${y}">${fmt(y)}</button>`).join('');
+ pkSet(year)}
+function closePicker(){const p=$('picker');if(p.hidden)return;p.classList.remove('on');setTimeout(()=>{p.hidden=true},300)}
 $('pickBtn').onclick=openPicker;$('pickX').onclick=closePicker;
-$('pickOk').onclick=()=>{const y=picked('wEra')*(picked('wCen')*100+picked('wYear'));closePicker();set(y||1);showYear()};
-for(const id of ['wEra','wCen','wYear'])$(id).onclick=e=>{const d=e.target.closest('[data-v]');if(d)$(id).scrollTo({top:([...$(id).querySelectorAll('[data-v]')].indexOf(d))*ITEM,behavior:still?'auto':'smooth'})};
+$('picker').addEventListener('click',e=>{if(e.target===$('picker'))closePicker()});
+$('pyIn').addEventListener('input',()=>{const v=$('pyIn').value.replace(/\D/g,'');$('pyIn').value=v;pkSync()});
+$('pyIn').addEventListener('focus',e=>e.target.select());
+$('pkEra').onclick=e=>{const b=e.target.closest('button');if(!b)return;pkEra=+b.dataset.e;pkSync()};
+document.querySelector('.pkStep').onclick=e=>{const b=e.target.closest('button');if(!b)return;pkSet(Math.max(-300000,Math.min(NOW,pkYear()+ +b.dataset.d*(pkEra<0?-1:1)))||1)};
+$('pkChips').onclick=e=>{const b=e.target.closest('button');if(b)pkSet(+b.dataset.y)};
+$('pyIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pickOk').click()}});
+// aşağı çekerek kapatma
+{let sy=null,dy=0;const sh=()=>$('picker').firstElementChild;
+ $('pkGrab').addEventListener('pointerdown',e=>{sy=e.clientY;dy=0;$('pkGrab').setPointerCapture(e.pointerId);sh().style.transition='none'});
+ $('pkGrab').addEventListener('pointermove',e=>{if(sy==null)return;dy=Math.max(0,e.clientY-sy);sh().style.transform=`translateY(${dy}px)`});
+ const end=()=>{if(sy==null)return;sy=null;sh().style.transition='';sh().style.transform='';if(dy>90)closePicker()};
+ $('pkGrab').addEventListener('pointerup',end);$('pkGrab').addEventListener('pointercancel',end)}
+$('pickOk').onclick=()=>{const y=pkYear();closePicker();set(y||1);showYear()};
 
 // ---- telefonda kartı başlığından sürükle: yukarı büyüt, aşağı kapat
 let sheet=null;
@@ -2072,7 +2085,7 @@ const rtCv=document.createElement('canvas');rtCv.id='rtcv';rtCv.setAttribute('ar
 const rtBar=document.createElement('div');rtBar.id='rtbar';rtBar.hidden=true;rtBar.className='glass';document.body.appendChild(rtBar);
 let rtRaf=0;
 function rtCard(){try{selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true}catch(e){}}
-function ekStop(){try{egStoryHide()}catch(e){}ekRoute=null;rtG=null;cancelAnimationFrame(rtRaf);rtBar.hidden=true;const g=rtCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,rtCv.width,rtCv.height);rtCv.style.display='none'}
+function ekStop(){document.body.classList.remove('rton');try{egStoryHide()}catch(e){}ekRoute=null;rtG=null;cancelAnimationFrame(rtRaf);rtBar.hidden=true;const g=rtCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,rtCv.width,rtCv.height);rtCv.style.display='none'}
 function rtSyncYear(R,y){y=Math.round(y);if(!R.sync||y===R.ly)return;
  if(year!==R.ly){R.sync=false;R.paused=true;R.last=performance.now();rtUI(R);return}   // kullanıcı yılı kendisi değiştirdi: senkron bırakılır
  const now=performance.now();if(now-R.ls<160)return;
@@ -2086,9 +2099,10 @@ function rtUI(R){const r=R.r;rtBar.innerHTML=`<div class="rtt"><b>${esc(ekT(r.n[
  $('rts').oninput=e=>{R.t=e.target.value/1000;R.free=false;if(R.cam==='follow'){const c=rtAt(R.r,R.t);rtAim(c.lon,c.lat,Math.max(view.k,5.2),500,true)}R.paused=true;R.last=performance.now();$('rtp').innerHTML=ico('play');R.ls=0;rtSyncYear(R,rtAt(R.r,R.t).year)}}
 /* ---------- rota kamerası: yumuşak geçiş + izleme (sert sıçrama yok, ağır yeniden çizim yok) ---------- */
 let rtG=null,rtInset={t:0,b:0,at:0};
-function rtInsets(force){const n=performance.now();if(!force&&n-rtInset.at<400)return rtInset;const m=$('map').getBoundingClientRect();let top=0;
- for(const id of ['rtbar','rtstory']){const e=$(id);if(e&&!e.hidden&&e.style.display!=='none'&&e.offsetHeight){const r=e.getBoundingClientRect();if(r.bottom>top)top=r.bottom}}
- const dk=$('dock');rtInset={t:Math.max(0,top-m.top)+12,b:Math.max(0,m.bottom-(dk?dk.getBoundingClientRect().top:m.bottom))+12,at:n};return rtInset}
+function rtInsets(force){const n=performance.now();if(!force&&n-rtInset.at<400)return rtInset;const m=$('map').getBoundingClientRect();let top=0,bot=0;
+ for(const id of ['rtbar','rtstory','dock']){const e=$(id);if(!e||e.hidden||!e.offsetHeight||getComputedStyle(e).display==='none')continue;const r=e.getBoundingClientRect();
+  if(r.top+r.height/2<m.top+m.height/2)top=Math.max(top,r.bottom-m.top);else bot=Math.max(bot,m.bottom-r.top)}
+ rtInset={t:top+12,b:bot+12,at:n};return rtInset}
 function rtAim(lon,lat,k,ms,force){const I=rtInsets(force),s1=W/360*k,ys=(I.t+(H-I.b))/2;let tx=lon,ty=lat+(ys-H/2)/s1;
  let dx=tx-view.x;if(dx>180)dx-=360;if(dx<-180)dx+=360;
  rtG={x0:view.x,y0:view.y,k0:view.k,dx,dy:ty-view.y,k1:k,t0:performance.now(),ms}}
@@ -2102,7 +2116,7 @@ function rtFollow(R,cur,now){if(R.cam!=='follow'||R.free||R.paused||rtG||R.t>=1)
  if(off){rtAim(a.lon,a.lat,rtPick(a.lon,a.lat,5.2,.22),950);return}
  const kt=rtPick(a.lon,a.lat,5.2,.3);if(kt>view.k*1.15)rtAim(a.lon,a.lat,kt,1200)}
 function rtTapGuard(hasHit){const R=ekRoute;if(!R)return false;if(!hasHit)return true;if(!R.paused&&R.t<1){R.paused=true;R.last=performance.now();const b=$('rtp');if(b)b.innerHTML=ico('play')}return false}
-function ekPlay(i){const r=ROUTES[i];ekStop();rtCard();const g=rtGeom(r);
+function ekPlay(i){const r=ROUTES[i];ekStop();document.body.classList.add('rton');rtCard();const g=rtGeom(r);
  const R=ekRoute={r,t:0,paused:false,last:performance.now(),dur:Math.min(70000,Math.max(12000,g.named*2300)),spd:1,sync:true,ly:null,ls:0,gated:false};
  if(!gateOK(r.a)){R.sync=false;R.gated=true}else{R.ly=Math.round(r.p[0][2]);set(R.ly);R.ly=year}
  rtCard();
@@ -2354,7 +2368,7 @@ Object.assign(ICON,{
 .egb{padding:12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egb.l{opacity:.55}.egb svg{width:26px;height:26px;fill:var(--mute)}.egb.t1 svg{fill:#A9703B}.egb.t2 svg{fill:#8A9199}.egb.t3 svg{fill:#C99A1E}.egb.t4 svg{fill:#7B4FB0}
 .egb b{display:block;font:600 14px var(--body);margin-top:4px}.egb span{display:block;font-size:12px;line-height:1.35;color:var(--mute);margin-top:2px}.egb u{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--fg) 12%,transparent);margin-top:8px;overflow:hidden}.egb u i{display:block;height:100%;background:var(--accent)}.egb em{font:600 11px var(--body);font-style:normal;color:var(--accent);margin-top:6px;display:block}
 .egtoast{position:fixed;z-index:60;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;max-width:92vw;padding:10px 16px;border-radius:14px;background:var(--fg);color:var(--bg);font:500 13.5px/1.35 var(--body);transition:all .3s;box-shadow:0 8px 28px rgba(0,0,0,.3)}.egtoast.on{opacity:1;transform:translate(-50%,0)}.egtoast svg{width:22px;height:22px;fill:#E9B06B;flex:none}
-#rtstory.in{animation:rtin .34s ease both}@keyframes rtin{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}\n#rtstory{position:fixed;z-index:19;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel,var(--bg));box-shadow:0 8px 28px rgba(0,0,0,.18);display:none}
+#rtstory.in{animation:rtin .34s ease both}@keyframes rtin{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}\n#rtstory{box-sizing:border-box;position:fixed;z-index:19;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel,var(--bg));box-shadow:0 8px 28px rgba(0,0,0,.18);display:none}
 #rtstory b{display:block;font:600 14px var(--body)}#rtstory em{font:italic 500 12px var(--body);color:var(--accent);font-style:normal}#rtstory p{margin:4px 0 0;font-size:13.5px;line-height:1.45}#rtstory button{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;padding:0}#rtstory button svg{width:15px;height:15px;fill:var(--fg)}#rtstory button.off{opacity:.65}
 .egpano{display:grid;gap:10px}.egreg{padding:12px 13px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egreg h4{margin:0 0 6px;font:600 14.5px var(--body);color:var(--accent)}.egreg dl{margin:0}.egreg dt{font:600 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:8px 0 2px}.egreg dd{margin:0;font-size:13.5px;line-height:1.45}.egreg dd button{all:unset;cursor:pointer;color:var(--fg);text-decoration:underline dotted;text-underline-offset:3px}
 .egnav{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap;justify-content:center}.egnav button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 13px var(--body)}
@@ -2499,7 +2513,7 @@ let rtsK='',rtsX='';
 function egStory(R,cur){const el=$('rtstory');if(!el)return;const S=egStories(R.r);let s=null;for(const q of S)if(q.i<=cur.idx)s=q;
  if(!s){el.style.display='none';rtsK='';return}
  const k=R.r.id+'|'+s.i;if(k!==rtsK){rtsK=k;el.querySelector('em').textContent=ekYr(Math.round(s.y));el.querySelector('b').textContent=s.nm;el.querySelector('p').textContent=L==='tr'?s.tr:s.en;if(egSp.on)egSpeakStop();el.classList.remove('in');void el.offsetWidth;el.classList.add('in')}
- if(rtsX===k){el.style.display='none';return}el.style.display='block';const bar=$('rtbar');if(bar)el.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px'}
+ if(rtsX===k){el.style.display='none';return}el.style.display='block';const bar=$('rtbar');if(bar){if(innerWidth<=700){el.style.top='auto';el.style.bottom=(innerHeight-bar.getBoundingClientRect().top+8)+'px'}else{el.style.bottom='auto';el.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px'}}}
 function egStoryHide(){const el=$('rtstory');if(el){el.style.display='none';el.style.transform='';el.style.opacity=''}rtsK='';rtsX='';egSpeakStop()}
 
 /* ---------- sesli anlatım (tarayıcı konuşma sentezi, ücretsiz) ---------- */
