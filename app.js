@@ -2135,13 +2135,22 @@ async function egOtdLine(){try{const D=await otdData(),dt=new Date(),k=egPad(dt.
  const l=(L==='tr'&&d.tr.length?d.tr:d.en).filter(e=>e[1].length<160),r=egRng(egDN(egDay()));if(!l.length)return null;const [y,t]=l[Math.floor(r()*l.length)];return {title:ekT('Bugün tarihte · ','On this day · ')+ekYr(y),body:t,y}}catch(e){return null}}
 async function egShowNotif(n){try{const reg=await navigator.serviceWorker?.ready;if(reg?.showNotification){await reg.showNotification(n.title,{body:n.body,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd='+n.y,y:n.y}});return true}}catch(e){}
  try{const x=new Notification(n.title,{body:n.body,icon:'icon-192.png'});x.onclick=()=>{window.focus();egOtdOpen(n.y);x.close()};return true}catch(e){return false}}
-async function egNotifyToday(){const s=egNotifS();if(!s.on||!egNotifOK()||s.last===egDay())return;const n=await egOtdLine();if(!n)return;if(await egShowNotif(n)){s.last=egDay();ekSave('notif',s)}}
+async function egNotifyToday(){const s=egNotifS();if(s.on&&egNotifOK()&&!s.push)egPush(true).then(ok=>{if(ok){s.push=true;ekSave('notif',s)}});if(!s.on||!egNotifOK()||s.last===egDay()||s.push)return;const n=await egOtdLine();if(!n)return;if(await egShowNotif(n)){s.last=egDay();ekSave('notif',s)}}
+const egPushUrl=()=>((window.ATLAS_CFG&&ATLAS_CFG.url)||'https://smrqcmvhcuyqafojxosc.supabase.co').replace(/\/$/,'')+'/functions/v1/push-subscribe';
+const egU8=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function egPush(on){try{const reg=await navigator.serviceWorker?.ready;if(!reg?.pushManager)return false;
+ if(on){const k=(await (await fetch(egPushUrl())).json()).key;let sub=await reg.pushManager.getSubscription();
+  if(sub){const cur=sub.options?.applicationServerKey;if(cur&&b64cmp(cur,k)===false){await sub.unsubscribe();sub=null}}
+  sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:egU8(k)});
+  const r=await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),lang:L})});return r.ok}
+ const sub=await reg.pushManager.getSubscription();if(sub){try{await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,unsubscribe:true})})}catch(e){}await sub.unsubscribe()}return true}catch(e){return false}}
+const b64cmp=(buf,k)=>{try{const a=new Uint8Array(buf),b=egU8(k);return a.length===b.length&&a.every((v,i)=>v===b[i])}catch(e){return null}};
 async function egToggleNotif(on){const s=egNotifS();
  if(on){if(!('Notification' in window)){egToast(ekT('Bu tarayıcı bildirimleri desteklemiyor.','This browser does not support notifications.'));return false}
   let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){egToast(ekT('Bildirim izni verilmedi.','Notification permission was not granted.'));return false}
-  s.on=true;s.last='';ekSave('notif',s);try{const reg=await navigator.serviceWorker?.ready;if(reg?.periodicSync)await reg.periodicSync.register('otd-daily',{minInterval:864e5})}catch(e){}
+  s.on=true;s.last='';s.push=await egPush(true);ekSave('notif',s);try{const reg=await navigator.serviceWorker?.ready;if(!s.push&&reg?.periodicSync)await reg.periodicSync.register('otd-daily',{minInterval:864e5})}catch(e){}
   const n=await egOtdLine();if(n&&await egShowNotif(n)){s.last=egDay();ekSave('notif',s)}return true}
- s.on=false;ekSave('notif',s);try{const reg=await navigator.serviceWorker?.ready;if(reg?.periodicSync)await reg.periodicSync.unregister('otd-daily')}catch(e){}return false}
+ s.on=false;s.push=false;ekSave('notif',s);await egPush(false);try{const reg=await navigator.serviceWorker?.ready;if(reg?.periodicSync)await reg.periodicSync.unregister('otd-daily')}catch(e){}return false}
 setTimeout(()=>{try{egNotifyToday()}catch(e){}},6000);
 
 /* ---------- hub: seri bandı, bildirim anahtarı ---------- */

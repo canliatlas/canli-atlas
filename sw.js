@@ -13,3 +13,7 @@ self.addEventListener('periodicsync',e=>{if(e.tag==='otd-daily')e.waitUntil((asy
  const D=await (await fetch('otd.json')).json(),x=D[k];if(!x)return;const l=(tr&&x.tr.length?x.tr:x.en).filter(v=>v[1].length<160);if(!l.length)return;
  const [y,t]=l[(d.getDate()*7+d.getMonth())%l.length];
  await self.registration.showNotification((tr?'Bugün tarihte · ':'On this day · ')+y,{body:t,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./#otd='+y,y}})}catch(err){}})())});
+
+// Sunucudan gelen günlük "bugün tarihte" bildirimi (Web Push)
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(err){d={title:'Canlı Atlas',body:e.data?e.data.text():''}}
+ e.waitUntil(self.registration.showNotification(d.title||'Canlı Atlas',{body:d.body||'',icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./'+(d.y!=null?'#otd='+d.y:''),y:d.y}}))});
