@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.7','2026-12-28',['Doğum günü paylaşım kartı yeniden tasarlandı: daha okunaklı yerleşim, aydınlık ve karanlık tema desteği ve uygulama tanıtım bandı.'],['The birthday share card was redesigned: a clearer layout, light and dark theme support and an app promo banner.']],
  ['1.6','2026-12-28',['Kart kapatıldığında ya da uygulama arka plana alındığında sesli anlatım artık duruyor.'],['Narration now stops when you close the card or send the app to the background.']],
  ['1.5','2026-12-28',['Kişi kartlarında “Aynı dönemde yaşayanlar” bölümü eklendi.','Araçlar’a “Doğum günün” eklendi: doğduğun yıl ve gün tarihte neler oldu, paylaşılabilir kart.'],['Person cards now show “Lived at the same time”.','New in Tools: “Your birthday” shows what happened in the year and on the day you were born, with a shareable card.']],
  ['1.4','2026-12-28',['Dil, karanlık mod ve günlük bildirim ayarları Hesap kartında “Kişisel seçenekler” altında toplandı; küçük aç-kapa düğmeleriyle tek yerden yönetiliyor.'],['Language, dark mode and the daily notification are now gathered under “Personal options” on the Account card, managed from one place with compact switches.']],
@@ -1255,7 +1256,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.6',FB_MAX=1500;
+const APP_VER='v1.7',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2835,19 +2836,39 @@ async function bdRender(v){const t=ekT,M=BD_MON[L],o=$('bdOut');o.innerHTML=`<p 
  o.querySelector('[data-ek=card]').onclick=()=>bdCard(v,r);
  o.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{ekClose();const p=PEOPLE[+x.dataset.p];try{stop()}catch(e){}if(!aliveAt(p,year))set(Math.min(end(p),p.b+35));if(p.x!=null)focusOn(p.x,p.y,8);infoPerson(p)})}
 function bdCard(v,r){const W0=1080,H0=1350,cv=document.createElement('canvas');cv.width=W0;cv.height=H0;const g=cv.getContext('2d'),dk=isDark(),M=BD_MON[L],t=ekT;
- const bg=dk?'#17110B':'#EBDDB4',fg=dk?'#EADBB8':'#3B2412',mt=dk?'#A58C64':'#7A5A38',ac=dk?'#D9704F':'#9B2D20',ln=dk?'#4B3A25':'#C9AC72';
- const HF='"Fraunces",Georgia,serif',BF='"Inter",system-ui,sans-serif';
- g.fillStyle=bg;g.fillRect(0,0,W0,H0);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H0-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H0-72);
- g.fillStyle=mt;g.font=`600 26px ${BF}`;g.letterSpacing='6px';g.fillText('CANLI ATLAS',84,110);g.letterSpacing='0px';
- g.fillStyle=ac;g.font=`600 30px ${BF}`;g.fillText(t('SENİN DOĞUM GÜNÜN','YOUR BIRTHDAY').toUpperCase(),84,230);
- g.fillStyle=fg;g.font=`500 120px ${HF}`;g.fillText(String(v.y),78,360);g.font=`500 54px ${HF}`;g.fillText(`${v.d} ${M[v.m-1]}`,84,430);
- let y0=530;const fw=W0-168;
- const block=(lab,arr,fmt)=>{if(!arr.length)return;g.fillStyle=ac;g.font=`600 24px ${BF}`;g.fillText(lab.toUpperCase(),84,y0);g.fillStyle=fg;g.font=`500 34px ${HF}`;let s=arr.map(fmt).join(' · ');while(g.measureText(s).width>fw&&s.includes(' · '))s=s.slice(0,s.lastIndexOf(' · '));g.fillText(s,84,y0+46);y0+=110};
- block(t('Senle aynı yıl doğanlar','Born in your year'),r.born,p=>p.n[L]);block(t('Sen doğarken yaşayanlar','Alive when you were born'),r.alive,p=>p.n[L]);
- if(r.same.length){g.fillStyle=ac;g.font=`600 24px ${BF}`;g.fillText(t('TARİHTE SENİN DOĞUM GÜNÜN','YOUR BIRTHDAY IN HISTORY'),84,y0);y0+=20;
-  for(const [yy,x] of r.same){g.fillStyle=fg;g.font=`600 30px ${BF}`;g.fillText(String(ekYr(yy)),84,y0+44);g.font=`400 30px ${BF}`;let words=x.split(' '),line='',lines=[];for(const w of words){const tt=line?line+' '+w:w;if(g.measureText(tt).width>fw-170&&line){lines.push(line);line=w}else line=tt}lines.push(line);lines.slice(0,2).forEach((ln2,i)=>g.fillText(ln2+(i===1&&lines.length>2?'…':''),84+170,y0+44+i*40));y0+=Math.min(lines.length,2)*40+44}}
- g.fillStyle=fg;g.font=`italic 500 34px ${HF}`;g.fillText(t(`${r.age} yaşındasın, ${r.days.toLocaleString('tr-TR')} gündür buradasın.`,`${r.age} years, ${r.days.toLocaleString('en-US')} days and counting.`),84,H0-170);
- g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',84,H0-92);g.font=`400 18px ${BF}`;g.fillText(t('Veri: Wikidata (CC0) · Vikipedi “Bugün tarihte” (CC BY-SA 4.0)','Data: Wikidata (CC0) · Wikipedia “On this day” (CC BY-SA 4.0)'),84,H0-60);
+ const bg=dk?'#17110B':'#EBDDB4',bg2=dk?'#100B07':'#E2CF9C',pn=dk?'#241A10':'#F4E9C9',fg=dk?'#EADBB8':'#3B2412',mt=dk?'#A58C64':'#7A5A38',ac=dk?'#D9704F':'#9B2D20',ln=dk?'#4B3A25':'#C9AC72',cream='#FBF3DC';
+ const HF='"Fraunces",Georgia,serif',BF='"Inter",system-ui,sans-serif',X=72,PW=W0-2*X;
+ const gr=g.createLinearGradient(0,0,0,H0);gr.addColorStop(0,bg);gr.addColorStop(1,bg2);g.fillStyle=gr;g.fillRect(0,0,W0,H0);
+ // süs: soluk küre çizgileri
+ g.save();g.globalAlpha=dk?.10:.13;g.strokeStyle=mt;g.lineWidth=2;const gx=900,gy=250,gR=330;g.beginPath();g.arc(gx,gy,gR,0,7);g.stroke();
+ for(const k of[.25,.55,.85]){g.beginPath();g.ellipse(gx,gy,gR*k,gR,0,0,7);g.stroke()}for(const k of[-.5,0,.5]){g.beginPath();g.ellipse(gx,gy+gR*k,gR*Math.sqrt(1-k*k),gR*.16,0,0,7);g.stroke()}g.restore();
+ g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H0-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H0-72);
+ const wrap=(txt,font,maxW,maxL)=>{g.font=font;const w=txt.split(' '),out=[];let l='';for(const x of w){const tt=l?l+' '+x:x;if(g.measureText(tt).width>maxW&&l){out.push(l);l=x}else l=tt}if(l)out.push(l);if(out.length>maxL){out.length=maxL;let z=out[maxL-1];while(g.measureText(z+'…').width>maxW&&z.includes(' '))z=z.slice(0,z.lastIndexOf(' '));out[maxL-1]=z+'…'}return out};
+ // logo
+ g.save();g.translate(X+26,104);g.strokeStyle=ac;g.lineWidth=3;g.beginPath();g.arc(0,0,24,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.ellipse(0,0,10,24,0,0,7);g.stroke();g.beginPath();g.moveTo(-24,0);g.lineTo(24,0);g.stroke();g.beginPath();g.ellipse(0,0,24,9,0,0,7);g.stroke();g.restore();
+ g.fillStyle=fg;g.font=`700 30px ${BF}`;g.letterSpacing='7px';g.fillText('CANLI ATLAS',X+68,115);g.letterSpacing='0px';
+ g.textAlign='right';g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText(t('Tarihi haritada gez','Explore history on the map'),W0-X,114);g.textAlign='left';
+ // başlık ve tarih
+ g.fillStyle=ac;g.font=`700 26px ${BF}`;g.letterSpacing='6px';g.fillText(t('SENİN DOĞUM GÜNÜN','YOUR BIRTHDAY'),X,215);g.letterSpacing='0px';
+ g.fillStyle=fg;g.font=`500 170px ${HF}`;g.fillText(String(v.y),X-6,372);
+ g.fillStyle=ac;g.font=`italic 500 64px ${HF}`;g.fillText(`${v.d} ${M[v.m-1]}`,X,436);
+ g.fillStyle=mt;g.font=`500 27px ${BF}`;g.fillText(t(`${r.age} yaşındasın · ${r.days.toLocaleString('tr-TR')} gündür buradasın`,`${r.age} years · ${r.days.toLocaleString('en-US')} days and counting`),X,484);
+ // ayraç
+ g.strokeStyle=ln;g.lineWidth=2;g.beginPath();g.moveTo(X,516);g.lineTo(W0/2-18,516);g.moveTo(W0/2+18,516);g.lineTo(W0-X,516);g.stroke();g.fillStyle=ac;g.save();g.translate(W0/2,516);g.rotate(Math.PI/4);g.fillRect(-7,-7,14,14);g.restore();
+ // paneller
+ let y0=548;
+ const panel=(lab,lines,h)=>{g.fillStyle=pn;g.beginPath();g.roundRect(X,y0,PW,h,18);g.fill();g.strokeStyle=ln;g.lineWidth=1.5;g.stroke();g.fillStyle=ac;g.beginPath();g.roundRect(X,y0,8,h,[18,0,0,18]);g.fill();
+  g.fillStyle=ac;g.font=`700 21px ${BF}`;g.letterSpacing='3px';g.fillText(lab.toUpperCase(),X+34,y0+40);g.letterSpacing='0px';lines();y0+=h+16};
+ const nameP=(lab,arr)=>{if(!arr.length)return;const ls=wrap(arr.map(p=>p.n[L]).join(' · '),`500 34px ${HF}`,PW-70,2);panel(lab,()=>{g.fillStyle=fg;g.font=`500 34px ${HF}`;ls.forEach((x,i)=>g.fillText(x,X+34,y0+80+i*42))},64+ls.length*42+6)};
+ nameP(t('Senle aynı yıl doğanlar','Born in your year'),r.born.slice(0,3));nameP(t('Sen doğarken yaşayanlar','Alive when you were born'),r.alive.slice(0,3));
+ if(r.same.length){const ev=[...r.same].sort((a,c)=>Math.abs(a[0]-v.y)-Math.abs(c[0]-v.y)).slice(0,y0>884?1:2).sort((a,c)=>a[0]-c[0]).map(([yy,x])=>({y:ekYr(yy),ls:wrap(x,`400 27px ${BF}`,PW-70-130,2)}));
+  const h=58+ev.reduce((s,e)=>s+e.ls.length*36+16,0);panel(t('Tarihte senin doğum günün','Your birthday in history'),()=>{let yy=y0+82;for(const e of ev){g.fillStyle=ac;g.font=`700 28px ${BF}`;g.fillText(String(e.y),X+34,yy);g.fillStyle=fg;g.font=`400 27px ${BF}`;e.ls.forEach((x,i)=>g.fillText(x,X+34+130,yy+i*36));yy+=e.ls.length*36+16}},h)}
+ // reklam bandı
+ const by=Math.max(y0+2,1130),bh=H0-by-52;g.fillStyle=ac;g.beginPath();g.roundRect(X,by,PW,bh,22);g.fill();
+ g.fillStyle=cream;g.font=`600 40px ${HF}`;g.fillText(t('Kendi doğum günü kartını oluştur','Make your own birthday card'),X+36,by+62);
+ g.font=`400 25px ${BF}`;g.globalAlpha=.9;g.fillText(t(`${PEOPLE.length.toLocaleString('tr-TR')} kişi · ${Object.keys(COL).length.toLocaleString('tr-TR')} devlet · ${(typeof QS_COUNT==='number'?QS_COUNT:62000).toLocaleString('tr-TR')} soru · yıla göre gezilen dünya haritası`,`${PEOPLE.length.toLocaleString('en-US')} people · ${Object.keys(COL).length.toLocaleString('en-US')} states · ${(typeof QS_COUNT==='number'?QS_COUNT:62000).toLocaleString('en-US')} questions · an interactive map of history`),X+36,by+104);g.globalAlpha=1;
+ g.font=`700 27px ${BF}`;g.fillText('tolgahantunahan-spec.github.io/canli-atlas',X+36,by+bh-24);
+ g.fillStyle=mt;g.font=`400 15px ${BF}`;g.textAlign='center';g.fillText(t('Veri: Wikidata (CC0) · Vikipedi “Bugün tarihte” (CC BY-SA 4.0)','Data: Wikidata (CC0) · Wikipedia “On this day” (CC BY-SA 4.0)'),W0/2,H0-28);g.textAlign='left';
  try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-dogum-${v.y}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
