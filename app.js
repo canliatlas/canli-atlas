@@ -1036,7 +1036,7 @@ async function placeCard(){
 
 let ptab='ov',ptabFor='';
 $('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-ptab]');if(!b)return;ptab=b.dataset.ptab;cardFn?.()});
-const flagCard=(name,y)=>{const f=flagOf(name,y);if(f)return `<figure class="flagbox">${flagTag(f[0],108)}<figcaption>${f[2]?T[L].flagApprox(fmt(y)):f[1]?T[L].armsIn(fmt(y)):T[L].flagIn(fmt(y))}</figcaption></figure>`;const ini=initials(pname(name)).slice(0,2);return `<figure class="flagbox"><span class="flag sym" style="width:108px;height:72px;background:hsl(${hue(name)} 45% 62%)">${esc(ini)}</span><figcaption>${T[L].flagNone}</figcaption></figure>`};
+const flagCard=(name,y)=>{const f=flagOf(name,y);if(f)return `<figure class="flagbox">${flagTag(f[0],156)}<p class="note src">${f[2]?T[L].flagApprox(fmt(y)):f[1]?T[L].armsIn(fmt(y)):T[L].flagIn(fmt(y))}</p></figure>`;const ini=initials(pname(name)).slice(0,2);return `<figure class="flagbox"><span class="flag sym" style="width:156px;height:104px;background:hsl(${hue(name)} 45% 62%)">${esc(ini)}</span><p class="note src">${T[L].flagNone}</p></figure>`};
 let licCache='';
 $('cardBody').addEventListener('toggle',e=>{if(!e.target.open||e.target.dataset.k!=='lic')return;const pre=$('licText');if(licCache){pre.textContent=licCache;return}
  Promise.all(['LICENSE-emoji.txt','LICENSE-flags.txt','LICENSE-icons.txt'].map(f=>fetch(f).then(r=>r.ok?r.text():''))).then(t=>{licCache=t.join('\n\n');pre.textContent=licCache}).catch(()=>{})},true);
