@@ -1194,6 +1194,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
   [tr?'Yazı tipleri':'Fonts','Inter, Fraunces (SIL Open Font License)']];
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
  fill(t.about,'',`<div class="ab"><div class="abBrand"><strong>${A.name}</strong><span>${A.tag}</span></div>
+ <div class="abSet"><button type="button" data-set="lang">${L==='tr'?'Dil: English':'Language: Türkçe'}</button><button type="button" data-set="theme">${isDark()?ico('sun'):ico('moon')} ${isDark()?(L==='tr'?'Aydınlık mod':'Light mode'):(L==='tr'?'Karanlık mod':'Dark mode')}</button></div>
  <h3>${A.purposeH}</h3><p>${A.purpose}</p><div class="chips"><button data-fb="oth">${FB[L].aboutBtn}</button></div>
  <h3>${A.noticeH}</h3>${A.notice.map(p=>`<p class="legal">${p}</p>`).join('')}
  <div class="abList">
@@ -1461,6 +1462,7 @@ phoneDock.addEventListener?.('change',()=>{legendState();dockSize()});legendStat
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;
  const done=ok=>{b.textContent=ok?T[L].copied:T[L].copyFail;if(!ok){const r=document.createRange();r.selectNodeContents($('mail'));getSelection().removeAllRanges();getSelection().addRange(r)}};
  navigator.clipboard?navigator.clipboard.writeText(b.dataset.copy).then(()=>done(true),()=>done(false)):done(false)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set;if(k==='lang'){$('lang').click();setTimeout(()=>{if(cardKey==='about')aboutCard()},60)}else if(k==='theme'){$('theme').click();setTimeout(()=>{if(cardKey==='about')aboutCard()},60)}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault());
 /* sayfa yakınlaşması takılı kalırsa otomatik sıfırla (iOS giriş-odak zoom'u, çift dokunma, çimdik) */
