@@ -2576,20 +2576,21 @@ async function egPush(on){try{const reg=await navigator.serviceWorker?.ready;if(
   const r=await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),lang:L})});return r.ok}
  const sub=await reg.pushManager.getSubscription();if(sub){try{await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,unsubscribe:true})})}catch(e){}await sub.unsubscribe()}return true}catch(e){return false}}
 const b64cmp=(buf,k)=>{try{const a=new Uint8Array(buf),b=egU8(k);return a.length===b.length&&a.every((v,i)=>v===b[i])}catch(e){return null}};
+const egNotifSync=()=>{try{syTouch('notif');syPush()}catch(e){}};
 async function egToggleNotif(on){const s=egNotifS();
  if(on){if(!('Notification' in window)){egToast(ekT('Bu tarayıcı bildirimleri desteklemiyor.','This browser does not support notifications.'));return false}
   let p=Notification.permission;if(p==='default')p=await Notification.requestPermission();if(p!=='granted'){egToast(ekT('Bildirim izni verilmedi.','Notification permission was not granted.'));return false}
-  s.on=true;s.last='';s.push=await egPush(true);ekSave('notif',s);try{const reg=await navigator.serviceWorker?.ready;if(!s.push&&reg?.periodicSync)await reg.periodicSync.register('otd-daily',{minInterval:864e5})}catch(e){}
+  s.on=true;s.last='';s.push=await egPush(true);ekSave('notif',s);egNotifSync();try{const reg=await navigator.serviceWorker?.ready;if(!s.push&&reg?.periodicSync)await reg.periodicSync.register('otd-daily',{minInterval:864e5})}catch(e){}
   const n=await egOtdLine();if(n&&await egShowNotif(n)){s.last=egDay();ekSave('notif',s)}return true}
- s.on=false;s.push=false;ekSave('notif',s);await egPush(false);try{const reg=await navigator.serviceWorker?.ready;if(reg?.periodicSync)await reg.periodicSync.unregister('otd-daily')}catch(e){}return false}
+ s.on=false;s.push=false;ekSave('notif',s);egNotifSync();await egPush(false);try{const reg=await navigator.serviceWorker?.ready;if(reg?.periodicSync)await reg.periodicSync.unregister('otd-daily')}catch(e){}return false}
 setTimeout(()=>{try{egNotifyToday()}catch(e){}},6000);
 
 /* ---------- hub: seri bandı, bildirim anahtarı ---------- */
 function egHubExtras(b){const sn=egStreakNow(),done=!!EG.days[egDay()],[n,all]=egEarned();
  const ban=document.createElement('button');ban.className='egbanner';ban.innerHTML=`${ico('flame')}<div><b>${sn?ekT(`${sn} günlük seri`,`${sn}-day streak`):ekT('Günün sorusu','Daily question')}</b><span>${done?ekT('Bugünkü soruyu çözdün. Seri güvende.','Done for today. Your streak is safe.'):sn?ekT('Bugünün sorusu seni bekliyor. Seriyi sürdür!','Today’s question is waiting. Keep the streak!'):ekT('Her gün bir soru. Seri yap, rozet kazan.','One question a day. Build a streak, earn badges.')}</span></div>`;
  ban.onclick=egDaily;b.prepend(ban);
- const row=document.createElement('div');row.className='egrow';const s=egNotifS();const on=s.on&&egNotifOK();
- row.innerHTML=`<span>${ekT('Her gün “bugün tarihte” bildirimi','Daily “on this day” notification')}</span><button class="egsw${on?' on':''}" role="switch" aria-checked="${on}" aria-label="${ekT('Günlük bildirim','Daily notification')}"></button>`;
+ const row=document.createElement('div');row.className='egrow';const s=egNotifS();const on=!!s.on,needPerm=on&&!egNotifOK();
+ row.innerHTML=`<span>${ekT('Her gün “bugün tarihte” bildirimi','Daily “on this day” notification')}${needPerm?`<small class="egnp">${ekT('Hesabında açık; bu cihazda izin vermek için anahtarı kapatıp yeniden aç.','On in your account; to allow it on this device, switch off and on again.')}</small>`:''}</span><button class="egsw${on?' on':''}" role="switch" aria-checked="${on}" aria-label="${ekT('Günlük bildirim','Daily notification')}"></button>`;
  row.querySelector('button').onclick=async e=>{const bt=e.currentTarget,v=await egToggleNotif(!bt.classList.contains('on'));bt.classList.toggle('on',v);bt.setAttribute('aria-checked',v)};
  const ft=b.querySelector('.ekfoot');ft?ft.before(row):b.append(row);
  const bd=b.querySelector('[data-ek=bd] span');if(bd)bd.textContent=ekT(`${n}/${all} rozet kazandın`,`${n}/${all} badges earned`)}
@@ -3422,7 +3423,7 @@ const syTouch=k=>{const t=syT();t[k]=Date.now();ekSave(SY.T,t)};
 const syObj=(a,b)=>Object.assign({},a||{},b||{});
 const syNum=(a,b)=>Math.max(+a||0,+b||0);
 function syLocal(){return {v:1,eg:{streak:EG.streak,best:EG.best,last:EG.last,freeze:EG.freeze,days:EG.days,fr:EG.fr||{},fq:EG.fq||{},qb:EG.qb||{},qa:EG.qa||'',st:EG.st},favs:ekLoad('favs',[]),pins:ekLoad('pins',[]),mylayer:ekLoad('mylayer',true),
- eqSeen:(()=>{try{return JSON.parse(localStorage.getItem('eqSeen')||'[]')}catch(e){return[]}})(),grade:(()=>{try{return localStorage.getItem('za2_grade')||null}catch(e){return null}})(),t:syT()}}
+ eqSeen:(()=>{try{return JSON.parse(localStorage.getItem('eqSeen')||'[]')}catch(e){return[]}})(),grade:(()=>{try{return localStorage.getItem('za2_grade')||null}catch(e){return null}})(),notifOn:!!ekLoad('notif',{}).on,t:syT()}}
 const syFq=(a,b)=>{a=a||{};b=b||{};const o={};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))o[k]={c:syNum((a[k]||{}).c,(b[k]||{}).c),w:syNum((a[k]||{}).w,(b[k]||{}).w)};return o};
 function syMergeEG(a,b){a=a||{};b=b||{};const sa=a.st||{},sb=b.st||{},st={};
  for(const k of new Set([...Object.keys(sa),...Object.keys(sb)])){const x=sa[k],y=sb[k];st[k]=(x&&typeof x==='object')||(y&&typeof y==='object')?syObj(x,y):syNum(x,y)}
@@ -3437,25 +3438,26 @@ function syMerge(l,s,first){if(!s||!s.eg)return l;const T={},tl=l.t||{},ts=s.t||
  const f=syList(l.favs,tl.favs,s.favs,ts.favs,first),p=syList(l.pins,tl.pins,s.pins,ts.pins,first);T.favs=f.t;T.pins=p.t;
  const lw=(k,lv,sv)=>{if((tl[k]||0)>(ts[k]||0)){T[k]=tl[k];return lv}T[k]=ts[k]||0;return sv??lv};
  const seen=[...new Set([...(s.eqSeen||[]),...(l.eqSeen||[])])].slice(-8000);
- return {v:1,eg,favs:f.v,pins:p.v,mylayer:lw('mylayer',l.mylayer,s.mylayer),eqSeen:seen,grade:lw('grade',l.grade,s.grade),t:T}}
+ return {v:1,eg,favs:f.v,pins:p.v,mylayer:lw('mylayer',l.mylayer,s.mylayer),eqSeen:seen,grade:lw('grade',l.grade,s.grade),notifOn:lw('notif',l.notifOn,s.notifOn),t:T}}
 const syRaw={save:ekSave};window.__syHook=k=>{if(SY.applying)return;if(k==='favs'||k==='pins'||k==='mylayer')syTouch(k);if(k==='eqSeen'||SY.KEYS.includes(k))syPush()};
 function syApply(m){const sv=syRaw.save;SY.applying=true;try{
  Object.assign(EG,{streak:m.eg.streak,best:m.eg.best,last:m.eg.last,freeze:m.eg.freeze,days:m.eg.days,fr:m.eg.fr||{},fq:m.eg.fq||{},qb:m.eg.qb||{},qa:m.eg.qa||''});EG.st=Object.assign(egDef().st,m.eg.st);
  sv('eg',EG);sv('favs',m.favs);sv('pins',m.pins);sv('mylayer',m.mylayer);egLayer=m.mylayer;
  try{localStorage.setItem('eqSeen',JSON.stringify(m.eqSeen))}catch(e){}
  try{if(m.grade){localStorage.setItem('za2_grade',m.grade);sGrade=m.grade}}catch(e){}
+ {const ns=ekLoad('notif',{on:false,last:''});if(typeof m.notifOn==='boolean'&&ns.on!==m.notifOn){ns.on=m.notifOn;if(!m.notifOn)ns.push=false;sv('notif',ns)}}
  sv(SY.T,m.t);}finally{SY.applying=false}try{egPinsLayout(true)}catch(e){}try{if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 const syCan=()=>{try{return !!Auth.user&&Auth.mode!=='off'}catch(e){return false}};
 async function syRun(){if(SY.busy||!syCan())return;SY.busy=true;SY.dirty=false;
  try{const uid=Auth.user.id,prev=localStorage.getItem(SY.U);
-  if(prev&&prev!==uid)syWipe(true);
+  if(prev&&prev!==uid){syWipe(true);try{localStorage.removeItem('notif')}catch(e){}}
   const first=!localStorage.getItem(SY.U)||prev!==uid;
   const r=await Auth.progress.get(),m=syMerge(syLocal(),r&&r.data,first);
   localStorage.setItem(SY.U,uid);
   const before=JSON.stringify(r&&r.data||{});
   syApply(m);
   if(!r||!r.data||!r.data.eg||JSON.stringify(syLocal())!==before)await Auth.progress.put(syLocal());
-  SY.last=Date.now()}
+  SY.last=Date.now();try{egNotifyToday()}catch(e){}}
  catch(e){SY.dirty=true}
  finally{SY.busy=false}}
 function syWipe(keepFrame){try{for(const k of ['eg','favs','pins','mylayer','eqSeen','za2_grade',SY.T])localStorage.removeItem(k)}catch(e){}
