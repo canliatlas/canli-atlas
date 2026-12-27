@@ -2212,7 +2212,7 @@ function ekQ(){const b=document.querySelector('#zir .ekb');if(!b)return;
   try{bdgEv('quiz')}catch(e){}b.innerHTML=`<div class="ekres"><div class="ekbig">${s}/${n}</div><p class="ekp">${m}</p><p class="ekfoot">${ekBtn('again',ekT('Yeni sınav','New quiz'),'quiz',true)}${ekBtn('shr',ekT('Sonucu paylaş','Share result'),'share')}</p></div>`;
   b.querySelector('[data-ek=again]').onclick=ekQuiz;b.querySelector('[data-ek=shr]').onclick=()=>{const t=ekT(`Canlı Atlas tarih sınavında ${s}/${n} yaptım!`,`I scored ${s}/${n} on the Canlı Atlas history quiz!`)+' '+location.origin+location.pathname;if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{navigator.clipboard.writeText(t)}catch(e){}alert(ekT('Metin kopyalandı.','Text copied.'))}};return}
  const q=qz.Q[qz.i];b.innerHTML=`<div class="ekq"><div class="ekqp"><u style="width:${qz.i/qz.Q.length*100}%"></u></div><p class="zk">${ekT('Soru','Question')} ${qz.i+1}/${qz.Q.length}</p><h3 class="zh">${esc(q.q)}</h3><div class="ekopts">${q.o.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('')}</div><p class="ekx" id="ekxp" hidden></p><p class="ekfoot"><button class="ekbtn pri" id="ekNext" hidden>${ekT('Sonraki','Next')}</button>${q.go?`<button class="ekbtn" id="ekGoC" hidden>${ekT('Cevabın olduğu kartı aç','Open the card with the answer')}</button>`:''}</p></div>`;
- const apply=(x,fresh)=>{if(x.parentNode.dataset.done)return;x.parentNode.dataset.done=1;const ok=q.o[+x.dataset.o]===q.a;if(fresh){if(ok)qz.s++;qz.ans={i:qz.i,pick:+x.dataset.o}}
+ const apply=(x,fresh)=>{if(x.parentNode.dataset.done)return;x.parentNode.dataset.done=1;const ok=q.o[+x.dataset.o]===q.a;if(fresh){if(ok)qz.s++;qz.ans={i:qz.i,pick:+x.dataset.o};try{eqSeenAdd(q)}catch(e){}}
   b.querySelectorAll('[data-o]').forEach(y=>{const c=q.o[+y.dataset.o]===q.a;y.classList.toggle('ok',c);if(y===x&&!c)y.classList.add('bad')});
   const e=$('ekxp');e.hidden=false;e.textContent=(ok?ekT('Doğru! ','Correct! '):ekT('Yanlış. ','Not quite. '))+(q.x||'');$('ekNext').hidden=false;if(q.go&&$('ekGoC')){$('ekGoC').hidden=false;$('ekGoC').onclick=()=>qzGo(q.go)}if(fresh)$('ekNext').focus()};
  b.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>apply(x,true));
@@ -2676,16 +2676,24 @@ function eqBuild(P,Y,N){const r=Math.random,Q=[];
  const g={};for(const q of Q)(g[q.t]??=[]).push(q);for(const k in g)g[k]=egShuf(g[k],r);
  const out=[];while(out.length<N&&Object.values(g).some(a=>a.length))for(const k of Object.keys(g)){const q=g[k].shift();if(q&&out.length<N)out.push(q)}
  return {all:Q.length,Q:egShuf(out,r)}}
-async function eqStart(Y,h,N){ekPanel(ekT('Dönem sınavı','Period quiz'),'',`<p class="ekp">…</p>`);const P=await eqPool(Y,h),B=eqBuild(P,Y,50);if(!$('zir'))return;
- qz={Q:B.Q.slice(0,N),i:0,s:0};qzBackHide();if(qz.Q.length<N)qz.Q=B.Q;ekQ()}
+
+/* sınav: görülen soruları hatırla, yeni sınavda henüz çıkmamışlardan seç */
+const eqKey=q=>{const s=q.q+'|'+q.a;let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36)};
+const eqSeenGet=()=>{try{return JSON.parse(localStorage.getItem('eqSeen')||'[]')}catch(e){return[]}};
+const eqSeenAdd=q=>{try{const k=q.k||eqKey(q),a=eqSeenGet();if(a.includes(k))return;a.push(k);localStorage.setItem('eqSeen',JSON.stringify(a.slice(-8000)))}catch(e){}};
+function eqPick(all,n){const seen=new Set(eqSeenGet());for(const q of all)q.k=eqKey(q);let fresh=all.filter(q=>!seen.has(q.k));
+ if(fresh.length<n){try{const a=eqSeenGet().filter(k=>!all.some(q=>q.k===k));localStorage.setItem('eqSeen',JSON.stringify(a))}catch(e){}const used=new Set(fresh.map(q=>q.k));fresh=fresh.concat(egShuf(all.filter(q=>!used.has(q.k)),Math.random))}
+ return fresh.slice(0,n)}
+async function eqStart(Y,h,N){ekPanel(ekT('Dönem sınavı','Period quiz'),'',`<p class="ekp">…</p>`);const P=await eqPool(Y,h),B=eqBuild(P,Y,1e5);if(!$('zir'))return;
+ qz={Q:eqPick(B.Q,N),i:0,s:0};qzBackHide();if(qz.Q.length<N)qz.Q=B.Q;ekQ()}
 ekQuiz=async function(h){h=typeof h==='number'?h:5;const Y=year;ekPanel(ekT('Dönem sınavı','Period quiz'),`${ekYr(Y-h)} – ${ekYr(Y+h)}`,`<p class="ekp">…</p>`);
- let P=await eqPool(Y,h),B=eqBuild(P,Y,50);while(B.Q.length<10&&h<25){h+=5;P=await eqPool(Y,h);B=eqBuild(P,Y,50)}
+ let P=await eqPool(Y,h),B=eqBuild(P,Y,1e5);while(B.Q.length<10&&h<25){h+=5;P=await eqPool(Y,h);B=eqBuild(P,Y,1e5)}
  if(!$('zir'))return;const avail=B.all,b=document.querySelector('#zir .ekb');
  if(B.Q.length<4){b.innerHTML=`<p class="ekp">${ekT('Bu dönem için yeterli soru çıkarılamadı. Başka bir yıl seç.','Not enough questions for this period. Pick another year.')}</p>`;return}
  const sizes=[10,25,50].filter(n=>n<=B.Q.length);if(!sizes.length||sizes[sizes.length-1]<B.Q.length&&B.Q.length<50)sizes.push(Math.min(50,B.Q.length));
  document.querySelector('#zir .zhead span').textContent=`${ekYr(Y-h)} – ${ekYr(Y+h)}`;
- b.innerHTML=`<p class="ekp">${ekT(`${ekYr(Y-h)} – ${ekYr(Y+h)} dönemi için atlas içeriğinden ${avail} soru hazırlanabiliyor. Kaç soru çözmek istersin?`,`${avail} questions can be made from the atlas content for ${ekYr(Y-h)} – ${ekYr(Y+h)}. How many would you like?`)}</p><p class="ekfoot">${sizes.map((n,i)=>`<button class="ekbtn${i===0?' pri':''}" data-n="${n}"><span>${n} ${ekT('soru','questions')}</span></button>`).join('')}</p><p class="ekn">${ekT('Yılı değiştirip yeni bir dönem seçebilirsin.','Change the year to pick another period.')}</p>`;
- b.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{const n=+x.dataset.n;qz={Q:B.Q.slice(0,n),i:0,s:0};qzBackHide();ekQ()})};
+ b.innerHTML=`<p class="ekp">${ekT('Kaç soru çözmek istersin?','How many questions would you like?')}</p><p class="ekfoot">${sizes.map((n,i)=>`<button class="ekbtn${i===0?' pri':''}" data-n="${n}"><span>${n} ${ekT('soru','questions')}</span></button>`).join('')}</p><p class="ekn">${ekT('Yılı değiştirip yeni bir dönem seçebilirsin.','Change the year to pick another period.')}</p>`;
+ b.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{const n=+x.dataset.n;qz={Q:eqPick(B.Q,n),i:0,s:0};qzBackHide();ekQ()})};
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
