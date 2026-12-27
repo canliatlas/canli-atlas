@@ -1462,6 +1462,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if
  const done=ok=>{b.textContent=ok?T[L].copied:T[L].copyFail;if(!ok){const r=document.createRange();r.selectNodeContents($('mail'));getSelection().removeAllRanges();getSelection().addRange(r)}};
  navigator.clipboard?navigator.clipboard.writeText(b.dataset.copy).then(()=>done(true),()=>done(false)):done(false)});
 document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});document.addEventListener('gestureend',e=>e.preventDefault());
+/* sayfa yakınlaşması takılı kalırsa otomatik sıfırla (iOS giriş-odak zoom'u, çift dokunma, çimdik) */
+(()=>{const vv=window.visualViewport;if(!vv)return;const mv=document.querySelector('meta[name=viewport]');if(!mv)return;
+ const BASE=mv.content;let busy=0,t=0;
+ const fix=()=>{if(busy)return;if(vv.scale<=1.01&&Math.abs(vv.offsetLeft)<2&&Math.abs(vv.offsetTop)<2)return;
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&vv.scale<=1.01)return;
+  busy=1;mv.content=BASE.replace(/maximum-scale=[^,]*,?/,'')+',maximum-scale=1.0';
+  scrollTo(0,0);document.documentElement.scrollLeft=0;document.body.scrollLeft=0;
+  setTimeout(()=>{mv.content=BASE;busy=0},350)};
+ const later=()=>{clearTimeout(t);t=setTimeout(fix,260)};
+ vv.addEventListener('resize',later);vv.addEventListener('scroll',later);
+ addEventListener('pageshow',later);addEventListener('orientationchange',()=>setTimeout(fix,400));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)later()});
+ document.addEventListener('focusout',()=>setTimeout(fix,300));
+ document.addEventListener('touchend',later,{passive:true});
+ setInterval(()=>{if(vv.scale>1.01||Math.abs(vv.offsetLeft)>2)fix()},1500)})();
 
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STEP=1000;
