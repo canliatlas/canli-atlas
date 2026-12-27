@@ -1375,11 +1375,12 @@ const shift=(y,n)=>{for(let i=0;i<Math.abs(n);i++){y+=Math.sign(n)*stepAt(n>0?y:
 const ERAC=['#8C6F4A','#A8584B','#B58A3C','#6E8F8A','#7D6A94','#5F7D4E','#B5694A','#4F7391','#9B8346','#8A5A6B'];
 function drawFine(){const w=fine.clientWidth,h=fine.clientHeight;if(!w)return;const d=Math.min(2,devicePixelRatio||1);
  if(fine.width!==Math.round(w*d)){fine.width=Math.round(w*d);fine.height=Math.round(h*d)}
- fx.setTransform(d,0,0,d,0,0);fx.clearRect(0,0,w,h);const gap=12,n=Math.ceil(w/2/gap)+1,st=stepAt(year);fx.textAlign='center';fx.textBaseline='bottom';fx.font='500 10px Inter,sans-serif';
+ fx.setTransform(d,0,0,d,0,0);fx.clearRect(0,0,w,h);const gap=12,n=Math.ceil(w/2/gap)+1,st=stepAt(year);fx.textAlign='center';fx.textBaseline='bottom';fx.font='700 12px Inter,sans-serif';const cw=fx.measureText(yr(year)).width/2;fx.font='500 10px Inter,sans-serif';let lastR=-1e9;
  for(let i=-n;i<=n;i++){const v=year+i*st;if(v>NOW||v<-300000||v===0)continue;const x=w/2+i*gap,major=v%(10*st)===0,mid=v%(5*st)===0;
   {let ei=0;for(let q=ERAS.length-1;q>=0;q--)if(ERAS[q].a<=v){ei=q;break}fx.globalAlpha=isDark()?.7:.85;fx.fillStyle=ERAC[ei%ERAC.length];fx.fillRect(x-gap/2,0,gap+.5,3)}
   fx.fillStyle=C.mute;fx.globalAlpha=major?1:.55;fx.fillRect(x-.5,4,1,major?16:mid?12:8);
-  if(major&&Math.abs(i)>2)fx.fillText(v<0?(L==='tr'?'MÖ ':'')+(-v)+(L==='tr'?'':' BCE'):v,x,h-2)}
+  if(major&&Math.abs(i)>2){const tx=v<0?(L==='tr'?'MÖ ':'')+(-v)+(L==='tr'?'':' BCE'):String(v),hw=fx.measureText(tx).width/2;
+   if(x-hw>=2&&x+hw<=w-2&&Math.abs(x-w/2)>cw+hw+8&&x-hw>lastR+8){fx.fillText(tx,x,h-2);lastR=x+hw}}}
  fx.globalAlpha=1;fx.fillStyle=C.accent;fx.fillRect(w/2-1.5,0,3,24);fx.font='700 12px Inter,sans-serif';fx.fillText(yr(year),w/2,h-1)}
 let fDrag=null,fVel=0,fRaf=0,fRest=0,fGlide=false;
 // dokunsal tık: Android'de titreşim; iOS 18+ Safari'de gizli "switch" onay kutusuna dokunma (sistem tık hissi verir)

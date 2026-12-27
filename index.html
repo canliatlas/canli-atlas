@@ -408,6 +408,10 @@ li.ys button.link+.ysd,li.ys b+.ysd{display:block;margin:1px 0 0}
 .zfoot button{height:46px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--fg);display:grid;place-items:center;width:46px}
 .zfoot .zgo{flex:1;width:auto;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--fg);border-color:var(--fg);color:var(--panel);font:600 14px var(--body)}
 .zfoot .zgo svg{width:18px;height:18px;fill:currentColor}.zfoot button svg{width:18px;height:18px;fill:currentColor}
+
+#cardHead{flex-wrap:wrap}#cardHead>div{flex:1 1 150px}#cardHead h2{overflow-wrap:anywhere;word-break:break-word}.headBtns{margin-left:auto}
+@media (max-width:480px){#cardHead button{width:36px!important;height:36px!important}.headBtns{gap:4px}}
+@media (max-width:360px){#dock #pickBtn{font-size:14px;padding-inline:8px;min-width:0}#dock #pickBtn .i{display:none}}
 </style>
 <div id="boot" role="status"><svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><circle class="orb" cx="100" cy="100" r="92"/><g class="spin"><circle class="sph" cx="100" cy="100" r="70"/>
 <ellipse class="mer" cx="100" cy="100" rx="70" ry="70"><animate attributeName="rx" values="70;0;70" dur="6s" repeatCount="indefinite"/></ellipse>
