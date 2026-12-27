@@ -165,8 +165,11 @@ window.EVS_TXT=`
 `;
 // yıldan itibaren|Türkçe=English|Türkçe|English
 window.ERAS_TXT=`
--300000|Eski Taş Çağı=Old Stone Age|Hâkim devlet yok. Küçük avcı-toplayıcı gruplar, ateş ve taş aletler.|No states. Small foraging bands, fire and stone tools.
+-300000|Eski Taş Çağı=Old Stone Age|Hâkim devlet yok. Küçük avcı-toplayıcı gruplar, ateş ve taş aletler. Taş alet kullanımı 3 milyon yıl öncesine uzanır; harita, bilinen en eski Homo sapiens'in yaşadığı 300 bin yıl öncesinden başlar.|No states. Small foraging bands, fire and stone tools. Stone tool use goes back about 3 million years; the map begins 300,000 years ago, when the oldest known Homo sapiens lived.
+-50000|Üst Paleolitik: Sanatın ve Gelişmiş Aletlerin Çağı=Upper Palaeolithic: Age of Art and Advanced Tools|Modern insan dünyaya yayılıyor: mağara resimleri, müzik, süs eşyası, mızrak fırlatıcı ve ilk dikişli giysiler. Neandertaller ve Denisovalılar yok oluyor.|Modern humans spread across the world: cave paintings, music, ornaments, spear-throwers and the first sewn clothing. Neanderthals and Denisovans disappear.
+-13000|Epipaleolitik ve Mezolitik: Buzul Çağı'ndan Çıkış=Epipalaeolithic and Mesolithic: Leaving the Ice Age|İklim ısınıyor; Natuf gibi topluluklar yerleşik düzene geçiyor, köpek evcilleştiriliyor, avcı-toplayıcılar tarıma yaklaşıyor.|The climate warms; communities such as the Natufians settle, dogs are domesticated and foragers move closer to farming.
 -9600|Yeni Taş Çağı=New Stone Age|Tarım ve köyler yayılıyor; güç yerel topluluklarda.|Farming and villages spread; power is local.
+-5500|Bakır Taş Çağı=Copper Age|Bakır ve altın işleniyor; Ubeyd, Vinča, Varna, Cucuteni gibi büyük köyler ve ilk sınıflaşma belirginleşiyor.|Copper and gold are worked; large villages such as Ubaid, Vinča, Varna and Cucuteni appear along with early social ranking.
 -3300|Tunç Çağı=Bronze Age|Nehir vadileri öne çıkıyor: Mezopotamya, Mısır, İndus, Çin.|River valleys lead: Mesopotamia, Egypt, Indus, China.
 -1200|Demir Çağı ve Antik Çağ=Iron Age and Antiquity|İmparatorluklar çağı: Asur, Pers, Yunan dünyası, Roma ve Çin.|Age of empires: Assyria, Persia, the Greek world, Rome and China.
 476|Orta Çağ=Middle Ages|Dinler ve hanedanlar belirleyici: Bizans, Halifelikler, Çin, Moğollar.|Faiths and dynasties: Byzantium, the Caliphates, China, the Mongols.

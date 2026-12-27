@@ -86,7 +86,7 @@ en:{flagIn:y=>`Flag in use in ${y}`,armsIn:y=>`Arms in use in ${y}`,flagApprox:y
 let L='tr';try{L=localStorage.getItem('lang')||(navigator.language.startsWith('tr')?'tr':'en')}catch(e){}
 
 // ---- içerik
-const CIVS=rows(CIVS_TXT).map(r=>{const [x,y,rad]=r[3].split(',').map(Number);return{a:+r[0],b:r[1]==='now'?NOW:+r[1],n:two(r[2]),x,y,rad,d:{tr:r[4],en:r[5]}}});
+const CIVS=rows(CIVS_TXT).map(r=>{const [x,y,rad,ci]=r[3].split(',').map(Number);return{ci,ph:r[6]==='p',a:+r[0],b:r[1]==='now'?NOW:+r[1],n:two(r[2]),x,y,rad,d:{tr:r[4],en:r[5]}}});
 const EVS=rows(EVS_TXT).map(r=>{const [x,y]=r[2].split(',').map(Number);return{y0:+r[0],n:two(r[1]),x,y,d:{tr:r[3],en:r[4]}}});
 rows(MORE_EVS).forEach(r=>{const y0=+r[0],[x,y]=r[2].split(',').map(Number);
  if(!EVS.some(e=>Math.abs(e.y0-y0)<=1&&Math.hypot(e.x-x,e.y-y)<3))EVS.push({y0,n:two(r[1]),x,y,d:{tr:'',en:''}})});
@@ -2308,6 +2308,31 @@ function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(
 {const b=document.createElement('button');b.id='ek';b.innerHTML=ico('apps');const t=ekT('Atlas araçları','Atlas tools');b.title=t;b.setAttribute('aria-label',t);b.onclick=ekHub;const r=$('rec');r.after(b)}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 $('map').addEventListener('wheel',()=>{if(ekRoute){ekRoute.free=true;rtG=null}},{passive:true});
+
+/* ---------- Tarih öncesi toplulukların ve kültürlerin haritada gösterimi (sınır verisi olmayan çağlar) ---------- */
+const CUL_COL=['#c0772c','#5f8f4e','#4f7fa8','#a85a7a','#8a6fb0','#b8943a','#3f9a8c','#b5503c'];
+const culList=y=>CIVS.filter(c=>y>=c.a&&y<=c.b&&(c.ph||(c.a<-3300&&!/^(Mesopotamia|Ancient Egypt)$/.test(c.n.en))));
+let culHits=[];
+function drawCultures(c){culHits=[];const list=culList(year);if(!list.length)return;const s=scale(),dark=isDark(),boxes=[];let labels=0;
+ list.sort((a,b)=>b.rad-a.rad);
+ c.save();c.setLineDash([5,4]);c.font='600 12px Inter,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ for(const cv of list){const x=X(cv.x),y=Y(cv.y),r0=cv.rad*s,r=Math.max(r0,9);if(x+r<0||x-r>W||y+r<0||y-r>H)continue;
+  const col=CUL_COL[(cv.ci||0)%8],sel=cardKey==='civ'+cv.n.en;
+  const g=c.createRadialGradient(x,y,r*.1,x,y,r);g.addColorStop(0,col+'10');g.addColorStop(.8,col+'26');g.addColorStop(1,col+'4d');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();
+  c.strokeStyle=col;c.globalAlpha=sel?1:.6;c.lineWidth=sel?2.4:1.3;c.stroke();c.globalAlpha=1;
+  if(r0<12){c.fillStyle=col;c.beginPath();c.arc(x,y,3,0,7);c.fill()}
+  culHits.push({x,y,r:Math.max(r,14),fn:()=>infoCiv(cv)});
+  if(labels<16&&(r0>=20||sel)){const t=cv.n[L].replace(/\s*\(.*\)/,''),w=c.measureText(t).width+10;const lx=Math.max(w/2+4,Math.min(W-w/2-4,x)),ly=Math.max(40,Math.min(H-120,y));
+   const bx0=lx-w/2,by0=ly-9;if(!boxes.some(b=>bx0<b[2]&&bx0+w>b[0]&&by0<b[3]&&by0+18>b[1])){boxes.push([bx0,by0,bx0+w,by0+18]);labels++;
+    c.lineWidth=3;c.strokeStyle=dark?'rgba(20,14,8,.85)':'rgba(245,234,205,.92)';c.strokeText(t,lx,ly);c.fillStyle=dark?'#EBDDBA':'#3B2412';c.fillText(t,lx,ly)}}}
+ c.restore()}
+function infoCiv(cv){selected=null;person=null;const key='civ'+cv.n.en;
+ openCard(key,async()=>{const art=await articleFast(cv.n.en);if(cardKey!==key)return;
+  const span=`${fmt(cv.a)} – ${fmt(cv.b)}`;
+  fill(cv.n[L],span,`<p class="note src">${L==='tr'?'Kültür ve topluluk alanı yaklaşık olarak gösterilir; sınırlar kesin değildir.':'The area of this culture or community is shown approximately; its limits are not exact.'}</p><p>${cv.d[L]}</p>${artFold(art,false)}<p class="src">${wiki(cv.n[L])}</p>`);
+  setGo(()=>showSpot(cv.x,cv.y,Math.max(2,Math.min(8,40/cv.rad)),cv.n[L]))});dirty=true}
+{const _dm=drawMarks;drawMarks=function(c){try{drawCultures(c)}catch(e){}const r=_dm.apply(this,arguments);for(const h of culHits)hits.push(h);return r}}
 /* ===== Alışkanlık modülü: günlük soru + seri, rozetler, bildirim, rota hikâyeleri, dünya panoraması, Atlasım, sesli anlatım ===== */
 Object.assign(ICON,{
  flame:'M128 16c8 40 56 64 56 120a56 56 0 01-112 0c0-24 12-40 24-52 4 20 16 28 24 28 0-32-8-56 8-96z',
