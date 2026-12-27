@@ -610,7 +610,7 @@ function fill(title,sub,body,em){if(cardKey!=='lock'&&Date.now()<_lockAt){cardKe
  box.innerHTML=body;
  const src=[...box.querySelectorAll('.src')];
  if(src.length){const d=document.createElement('details');d.className='srcbox';d.dataset.k='src';d.innerHTML=`<summary title="${T[L].sources}" aria-label="${T[L].sources}">${ico('info')}</summary>`;d.append(...src);box.append(d)}
- if(!['feedback','about','search','acct'].includes(cardKey))box.insertAdjacentHTML('beforeend',`<p class="fbLink"><button class="inl" data-fb="err">${FB[L].link}</button></p>`);
+ if(!['feedback','about','search','acct'].includes(cardKey))box.insertAdjacentHTML('beforeend',`<p class="fbLink"><button type="button" class="fbIco" data-fb="err" title="${FB[L].link}" aria-label="${FB[L].link}">${ico('flag')}</button></p>`);
  for(const d of box.querySelectorAll('details'))if(open.has(d.dataset.k))d.open=true;
  $('card').scrollTop=top;enhance()}
 $('cardBody').addEventListener('toggle',e=>{if(e.target.open)enhance()},true);
@@ -1192,8 +1192,10 @@ const HOWTO={
  <li><b>Settings:</b> Language and dark mode are at the top of this page. Add the app to your home screen to use it offline too.</li></ul>`};
 /* ---- Hakkında: canlı istatistikler (veri eklendikçe kendiliğinden güncellenir) ve güncelleme günlüğü.
    Günlüğe yeni satır eklemek için CHANGELOG başına bir kayıt koy: [tarih, Türkçe, English] */
+/* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
+const QS_COUNT=62200;
 const CHANGELOG=[
- ['2026-12-28','Arayüz sadeleştirildi, kartlar sabitlendi, yakınlaşma takılması giderildi, Hakkında yenilendi.','Simplified interface, steadier cards, fixed stuck zoom, refreshed About page.'],
+ ['2026-12-28','Arayüz sadeleştirildi, kartlar sabitlendi, yakınlaşma takılması giderildi, Hakkında yenilendi (canlı istatistikler), bildirim tercihi hesaba bağlandı, devlet paylaşım kartında doğru harita gösteriliyor.','Simplified interface, steadier cards, fixed stuck zoom, refreshed About page (live statistics), notification preference tied to your account, state share cards now show the right map.'],
  ['2026-12-27','Yumuşak pastel karanlık mod, yeni uygulama simgesi, hata izleme ve anonim istatistik.','Soft pastel dark mode, new app icon, error monitoring and anonymous statistics.']];
 const abNum=n=>n==null?'…':n.toLocaleString(L==='tr'?'tr-TR':'en-US');
 const AB_STATS=[
@@ -1204,7 +1206,7 @@ const AB_STATS=[
  ['sites',()=>SITE.length,'Yapı ve anıt','Monuments and sites'],
  ['events',()=>EVS.length,'Öne çıkan olay','Featured events'],
  ['routes',()=>ROUTES.length,'Rota hikâyesi','Route stories'],
- ['eras',()=>ERAS.length,'Çağ','Eras'],
+ ['qs',()=>QS_COUNT,'Sınav sorusu (üretilebilir)','Quiz questions (generated)'],
  ['rulers',null,'Hükümdar kaydı','Ruler records'],
  ['otd',null,'“Bugün tarihte” kaydı','“On this day” entries']];
 function abStatsHTML(){const tr=L==='tr';
@@ -1232,7 +1234,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
  fill(t.about,'',`<div class="ab"><div class="abBrand"><strong>${A.name}</strong><span>${A.tag}</span></div>
  <div class="abSet"><button type="button" data-set="lang">${L==='tr'?'Dil: English':'Language: Türkçe'}</button><button type="button" data-set="theme">${isDark()?ico('sun'):ico('moon')} ${isDark()?(L==='tr'?'Aydınlık mod':'Light mode'):(L==='tr'?'Karanlık mod':'Dark mode')}</button></div>
- <p class="abLead">${A.purpose}</p><div class="chips"><button data-fb="oth">${FB[L].aboutBtn}</button></div>
+ <p class="abLead">${A.purpose}</p>
  <h3>${A.noticeH}</h3>${A.notice.map(p=>`<p class="legal">${p}</p>`).join('')}
  <div class="abList">
  ${sec('how',A.howH,HOWTO[L])}
@@ -1240,7 +1242,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
  ${sec('sources',t.sources,`<p>${A.srcIntro}</p><dl class="abSrc">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="licLinks">${tr?'Lisans dosyaları':'Licence files'}: ${[['emoji','Emoji'],['icons',tr?'Simgeler':'Icons'],['flags',tr?'Bayraklar':'Flags'],['fonts',tr?'Yazı tipleri':'Fonts']].map(([f,n])=>`<a href="LICENSE-${f}.txt" target="_blank" rel="noopener">${n}</a>`).join(' · ')}</p>`)}
  ${sec('log',L==='tr'?'Güncelleme günlüğü':'Update log',`<p class="note">${L==='tr'?'Sürüm':'Version'} ${APP_VER}</p><ul class="abLog"></ul>`)}
  ${sec('owner',A.ownerH,`<p><b>${t.dev}: Tolga Tunahan</b><br>© 2026 Tolga Tunahan. ${t.rights}</p><p>${t.third}</p>
- <p id="abMail" hidden>${t.contact}<br><span class="fbTo"></span></p><div class="chips"><button data-fb="err">${FB[L].types.err}</button><button data-fb="oth">${FB[L].title}</button></div>`)}
+ <p id="abMail" hidden>${t.contact}<br><span class="fbTo"></span></p><p class="fbMini"><button type="button" data-fb="err" title="${FB[L].types.err}">${ico('flag')}<span>${FB[L].types.err}</span></button><button type="button" data-fb="oth" title="${FB[L].title}">${ico('info')}<span>${FB[L].types.oth}</span></button></p>`)}
  </div></div>`);
  abStats();fbAddr().then(a=>{const p=$('abMail');if(!a||!p)return;p.querySelector('.fbTo').textContent=a;p.hidden=false})})}
 
@@ -2342,6 +2344,13 @@ function ekBlocks(root){const out=[],SKIP='.ptabs,.tabs,script,style,.hsb,.fbLin
   else if(c.querySelector(BLK)){walk(c)}
   else{const t=tx(c);if(t&&!/^\d{1,4}$/.test(t))out.push({t:/^(SMALL|SPAN|EM|B)$/.test(tg)?'note':(c.classList.contains('note')||c.classList.contains('src')?'note':'p'),s:t})}}};
  walk(root);return out}
+/* paylaşım kartı: açık devletin kendi bölgesini ortalayıp haritayı o görünümde çizer (ekran görünümünü bozmadan) */
+function ekPolyMap(){try{const name=selected;if(!name||!snap)return null;const list=snap.filter(f=>f.n===name);if(!list.length)return null;
+ const g=list.reduce((a,b)=>a.a>b.a?a:b),m=g.m,k=Math.max(1.5,Math.min(14,140/Math.max(m.w,m.h,4)));
+ const keep={x:view.x,y:view.y,k:view.k};let out=null;
+ try{view.x=m.cx;view.y=m.cy;view.k=k;drawBase();const src=ekMap(),c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);out=c}
+ finally{view.x=keep.x;view.y=keep.y;view.k=keep.k;clampView();dirty=true;try{drawBase()}catch(e){}}
+ return out}catch(e){return null}}
 function ekShareCard(){
  if($('card').hidden){ekShare();return}
  const W0=1080,M=84,TW=W0-2*M,dk=isDark();
@@ -2352,7 +2361,7 @@ function ekShareCard(){
  let im=null;{const cvs=document.querySelector('#cardHead canvas,#cardBody canvas.face');if(cvs&&cvs.width>30&&(()=>{try{cvs.getContext('2d').getImageData(0,0,1,1);return true}catch(e){return false}})()){im=cvs;im.naturalWidth=cvs.width;im.naturalHeight=cvs.height}}
  if(!im)for(const el of document.querySelectorAll('#cardBody img,#cardHead img')){if(el.naturalWidth>40&&(el.src.startsWith('data:')||el.src.startsWith('blob:')||el.src.startsWith(location.origin))){im=el;break}}
  let flagSpr=null;{const fl=document.querySelector('#cardBody .flagbox .flag');if(fl&&typeof flagImgs!=='undefined'){const cs=getComputedStyle(fl),u=(cs.backgroundImage.match(/([^\/"')]+\.webp)/)||[])[1],imf=Object.values(flagImgs).find(i=>i&&u&&i.src.endsWith(u)&&i.naturalWidth);if(imf){const [bw]=cs.backgroundSize.split(' ').map(parseFloat),[px,py]=cs.backgroundPosition.split(' ').map(parseFloat),k=imf.naturalWidth/bw,w=parseFloat(cs.width),h=parseFloat(cs.height);flagSpr={im:imf,sx:-px*k,sy:-py*k,sw:w*k,sh:h*k,w,h}}}}
- const mapOn=cardKey==='polity'||cardKey==='year',MB=mapOn?ekMap():null,mapH=480;
+ const mapOn=cardKey==='polity'||cardKey==='year',MB=mapOn?(cardKey==='polity'?(ekPolyMap()||ekMap()):ekMap()):null,mapH=480;
  const blocks=[];
  {const sl=[...document.querySelectorAll('#cardSub .sl')];if(sl.length)for(const e of sl){const b=e.querySelector('b'),k=b?b.textContent.replace(/:\s*$/,'').trim():'',v=e.textContent.replace(b?b.textContent:'','').replace(/\s+/g,' ').replace(/\s+,/g,',').trim();if(v)blocks.push({t:'kv',k,s:v})}}
  blocks.push(...ekBlocks($('cardBody')));
