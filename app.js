@@ -2441,7 +2441,7 @@ const EG_BD=[
  {id:'cmp',ic:'bars',tr:['Karşılaştırmacı','{n} karşılaştırma aç'],en:['Comparer','Open {n} comparisons'],T:[5,25,100],m:()=>EG.st.cmp},
  {id:'otd',ic:'cal',tr:['Günün Tarihçisi','"Günün olayı"nı {n} kez aç'],en:['Chronicler','Open “On this day” {n} times'],T:[5,25,100],m:()=>EG.st.otd},
  {id:'right',ic:'check-circle',tr:['Bilge','{n} soruyu doğru cevapla'],en:['Sage','Answer {n} questions correctly'],T:[25,100,300,800,2000],m:()=>EG.st.right||0},
- {id:'frames',ic:'crown',tr:['Çerçeve Avcısı','{n} tarihî çerçeve kazan'],en:['Frame Hunter','Earn {n} historical frames'],T:[1,3,6,10,18],m:()=>Object.keys(EG.fr||{}).length},
+ {id:'frames',ic:'crown',tr:['Çerçeve Avcısı','{n} tarihî çerçeve kazan'],en:['Frame Hunter','Earn {n} historical frames'],T:[1,4,8,14,20],m:()=>Object.keys(EG.fr||{}).length},
  {id:'meta',ic:'medal',tr:['Koleksiyon Ustası','{n} farklı rozet türünde seviye kazan'],en:['Master Collector','Earn a level in {n} badge types'],T:[6,12,18],m:()=>EG_BD.filter(b=>b.id!=='meta'&&b.id!=='legend'&&b.m()>=egTiers(b)[0]).length},
  {id:'legend',ic:'crown',tr:['Efsane','{n} rozeti son seviyeye çıkar'],en:['Legend','Max out {n} badges'],T:[1,4,10],m:()=>EG_BD.filter(b=>b.id!=='meta'&&b.id!=='legend'&&b.m()>=egTiers(b)[egTiers(b).length-1]).length}];
 const egTiers=b=>b.id==='routes'?[3,15,ROUTES.length]:b.T;
@@ -2864,9 +2864,11 @@ const FRM=[
  {id:'kopernik',k:2,a:1473,b:1543,n:['Kopernik','Copernicus'],e:['Göklerin Yeniden Mimarı','Re-architect of the Heavens']},
  {id:'ibnisina',k:2,a:980,b:1037,n:['İbn-i Sînâ','Avicenna'],e:['Tıbbın Efendisi','Prince of Physicians']},
  {id:'sinan',k:2,a:1490,b:1588,n:['Mimar Sinan','Mimar Sinan'],e:['Çağın Baş Mimarı','Chief Architect of an Age']},
+ {id:'ibnbattuta',k:2,a:1304,b:1369,n:['İbn Battûta','Ibn Battuta'],e:['Dünya Gezgini','Traveller of the World']},
  {id:'sezar',k:3,a:-100,b:-44,n:['Jül Sezar','Julius Caesar'],e:['Rubicon’u Geçen','Crosser of the Rubicon']},
  {id:'newton',k:3,a:1643,b:1727,n:['Isaac Newton','Isaac Newton'],e:['Evrenin Yasaları','Laws of the Universe']},
  {id:'napolyon',k:3,a:1769,b:1821,n:['Napolyon','Napoleon'],e:['Avrupa’nın Fatihi','Conqueror of Europe']},
+ {id:'ulubey',k:3,a:1394,b:1449,n:['Uluğ Bey','Ulugh Beg'],e:['Gök Gözlemcisi','Observer of the Heavens']},
  {id:'ibnhaldun',k:3,a:1332,b:1406,n:['İbn-i Haldun','Ibn Khaldun'],e:['Tarih Felsefesinin Babası','Father of Historiography']},
  {id:'descartes',k:4,a:1596,b:1650,n:['Descartes','Descartes'],e:['Aklın Şövalyesi','Knight of Reason']},
  {id:'yavuz',k:4,a:1470,b:1520,n:['Yavuz Sultan Selim','Selim I'],e:['Hilâfetin Kılıcı','Sword of the Caliphate']},
@@ -2877,6 +2879,31 @@ const FRM=[
  {id:'fatih',k:5,a:1432,b:1481,n:['Fatih Sultan Mehmed','Mehmed the Conqueror'],e:['İstanbul’un Fatihi','Conqueror of Constantinople']}];
 const FR_I={sinan:'MS',yavuz:'YS',kanuni:'KS',ataturk:'MK',cengizhan:'CH',newton:'N',kleopatra:'K'};
 const frIni=f=>{if(FR_I[f.id])return FR_I[f.id];if(f.id==='iskender')return L==='tr'?'Bİ':'AG';if(f.id==='fatih')return L==='tr'?'F':'MC';const w=f.n[L==='tr'?0:1].split(/\s+/);return (w[0][0]+(w[1]?w[1][0]:'')).toLocaleUpperCase(L)};
+
+/* her çerçeve benzersiz: halka renkleri, ikinci halka tipi, hareket, parıltı, sembol */
+const FRS={
+ leonardo:{c:'#5B3A1A,#D9A066,#8C5A2B,#F0C792,#5B3A1A',g:'#D9A066',p:3,r:'dot',rc:'#B87333',sp:0,ic:'magnifying-glass'},
+ marcopolo:{c:'#8A3B1E,#E6A56B,#2F7F86,#E6A56B,#8A3B1E',g:'#2F7F86',p:3,r:'dash',rc:'#2F7F86',sp:0,s2:30,ic:'route'},
+ gutenberg:{c:'#2B2118,#C58B52,#3B2A1B,#E0AE78,#2B2118',g:'#C58B52',p:3.5,r:'dbl',rc:'#8C5A2B',sp:0,ic:'stack'},
+ kleopatra:{c:'#0E7C86,#F2D27A,#0E7C86,#F2D27A,#0E7C86',g:'#35C0C9',p:3,r:'rays',rc:'#E8C25A',sp:0,s2:40,ic:'sun'},
+ kopernik:{c:'#6A7A93,#F5F8FD,#8FA2BF,#DDE6F3,#6A7A93',g:'#9FB4D6',p:3.5,r:'dash',rc:'#9FB4D6',sp:18,s2:9,ic:'globe2'},
+ ibnisina:{c:'#6F8F7E,#F0F7F2,#7FA08E,#D9E9DF,#6F8F7E',g:'#86B79F',p:3.5,r:'dbl',rc:'#9CC2AE',sp:0,ic:'graduation-cap'},
+ sinan:{c:'#7C8791,#F3F6F8,#2F8F9D,#E1E6EB,#7C8791',g:'#3AA6B5',p:4,r:'dot',rc:'#3AA6B5',sp:0,ic:'buildings'},
+ ibnbattuta:{c:'#9A8466,#FBF3E3,#B59B72,#EAD9B8,#9A8466',g:'#D6B77A',p:3.5,r:'dash',rc:'#C9AE82',sp:24,s2:16,ic:'route'},
+ sezar:{c:'#8A5F00,#FFE58F,#2E7D32,#FFF1B5,#8A5F00,#FFD35E,#8A5F00',g:'#F2C23C',p:4,r:'rays',rc:'#3E9B43',sp:0,s2:50,ic:'sword'},
+ newton:{c:'#B8860B,#FFFFFF,#E8B63A,#FFF6D6,#B8860B',g:'#FFE9A0',p:4,r:'dash',rc:'#FFD35E',sp:14,s2:7,pl:1,ic:'star'},
+ napolyon:{c:'#12306B,#F6D56A,#1F4A9E,#FFE9A0,#12306B,#F6D56A,#12306B',g:'#F2C23C',p:4.5,r:'dbl',rc:'#F6D56A',sp:0,ic:'flag'},
+ ulubey:{c:'#2B2E6E,#FFE08A,#5A4FCF,#FFF0B8,#2B2E6E',g:'#8F86FF',p:4,r:'dot',rc:'#FFE08A',sp:16,s2:22,pl:1,ic:'moon'},
+ ibnhaldun:{c:'#6B4A12,#FFDE85,#A67C1B,#FFF1B8,#6B4A12',g:'#E0B030',p:4,r:'dbl',rc:'#C58F0A',sp:0,ic:'book-open'},
+ descartes:{c:'#38B6F5,#FFFFFF,#8F7BFF,#E8F6FF,#38B6F5',g:'#7CC8F5',p:4.5,r:'dash',rc:'#BFE6FF',sp:9,s2:12,pl:1,ic:'magnifying-glass'},
+ yavuz:{c:'#0B6B3A,#FFE08A,#14A05A,#E7FFEF,#0B6B3A',g:'#2EE08A',p:4.5,r:'rays',rc:'#2EC87A',sp:7,s2:30,ic:'sword'},
+ kanuni:{c:'#5B2C9F,#FFE08A,#9B6BFF,#FFF0B8,#5B2C9F',g:'#B58CFF',p:4.5,r:'dbl',rc:'#FFD35E',sp:12,s2:0,pl:1,ic:'bank'},
+ cengizhan:{c:'#20436B,#EAF6FF,#5CA8E6,#FFFFFF,#20436B,#9FD3FF,#20436B',g:'#A9DBFF',p:4.5,r:'dash',rc:'#CFEAFF',sp:5,s2:8,ic:'flag'},
+ iskender:{c:'#1A237E,#FFD54F,#3F51B5,#FFF8E1,#1A237E,#FFD54F,#1A237E',g:'#FFD54F',p:5,r:'rays',rc:'#FFD54F',sp:6,s2:36,pl:1,ic:'sword'},
+ ataturk:{c:'#B3121B,#FFFFFF,#E53935,#FFF3C4,#B3121B,#FFFFFF,#B3121B',g:'#FF6B63',p:5,r:'dash',rc:'#FFFFFF',sp:7,s2:10,pl:1,ic:'flag'},
+ fatih:{c:'#7A0E0E,#FFD36A,#D8352A,#FFF3C4,#8E1B1B,#FFD36A,#7A0E0E',g:'#F5B93B',p:5,r:'rays',rc:'#FFD36A',sp:5,s2:24,pl:1,ic:'castle-turret'}};
+const frSty=f=>{const s=FRS[f.id];if(!s)return '';return `--fb:conic-gradient(from 0deg,${s.c});--fg2:${s.g};--fp:${s.p}px;--r2c:${s.rc};--sp:${s.sp||0}s;--sp2:${s.s2||0}s`};
+const FR_CI=['','medal','medal','star','flame','crown'];
 const frF=id=>FRM.find(f=>f.id===id);
 const frTitle=f=>`${f.n[L==='tr'?0:1]} ${L==='tr'?'Çerçevesi':'Frame'}`;
 const frFr=()=>{EG.fr=EG.fr||{};return EG.fr};
@@ -2937,8 +2964,8 @@ function frFinish(){const b=document.querySelector('#zir .ekb');if(!b)return;con
   b.innerHTML=`<div class="ekres frx"><div class="ekbig">${s}/${n}</div><h3>${esc(frTitle(f))}</h3><p class="ekp">${ekT(`Geçmek için ${x.need} doğru gerekiyordu. Biraz dönemi keşfedip 10 dakika sonra tekrar dene.`,`You needed ${x.need} correct. Explore the era and retry in 10 minutes.`)}</p><p class="ekfoot"><button class="ekbtn pri" id="frOk">${ekT('Kapat','Close')}</button></p></div>`;$('frOk').onclick=()=>ekClose()}
  qz=null}
 /* görünüm */
-function frAv(f,size,name,ini){const nm=name||(Auth.user&&((Auth.user.user_metadata&&Auth.user.user_metadata.name)||Auth.user.email))||'?';
- return `<span class="acAv2 fr" data-t="free" data-f="${f.k}" data-fid="${f.id}" style="--s:${size}px"><b>${ini===true?ico(['','medal','medal','star','crown','crown'][f.k]):esc(ini||(tcase(nm)||'?')[0])}</b><i class="acFr" data-f="${f.k}">${ico(f.k>=3?'crown':'medal')}</i></span>`}
+function frAv(f,size,name,ini){const nm=name||(Auth.user&&((Auth.user.user_metadata&&Auth.user.user_metadata.name)||Auth.user.email))||'?',s=FRS[f.id]||{};
+ return `<span class="acAv2 fr" data-t="free" data-f="${f.k}" data-fid="${f.id}" data-r="${s.r||'none'}" ${s.pl?'data-pl="1"':''} style="--s:${size}px;${frSty(f)}"><b>${ini===true?ico(s.ic||'medal'):esc(ini||(tcase(nm)||'?')[0])}</b>${f.k>=3?'<s class="frSpk"></s>':''}<i class="acFr" data-f="${f.k}">${ico(FR_CI[f.k])}</i></span>`}
 function frPickerHTML(){const e=frEarned(),cur=frCur(),have=e.length,tl=L==='tr',own=frOwn(),m=new Proxy(frFr(),{get:(t,k)=>t[k]||(own&&typeof k==='string'&&frF(k)?{t:0,s:0,n:0,h:'owner'}:undefined)}),sel=AV.frSel&&frF(AV.frSel);
  const dot=f=>{const got=!!m[f.id],on=cur&&cur.f.id===f.id;return `<button type="button" class="frd${got?' got':' lock'}${on?' worn':''}${sel&&sel.id===f.id?' sel':''}" data-ac="fi:${f.id}" aria-label="${esc(frTitle(f))}" title="${esc(frTitle(f))}">${frAv(f,44,'',true)}</button>`};
  let det='';
@@ -3180,7 +3207,7 @@ const frCur=()=>{const id=frGet();if(!id)return null;return frEarned().find(x=>x
 const frSet=async id=>{if(id&&!frEarned().some(x=>x.f.id===id))id='';try{if(id)localStorage.setItem(frKey(),id);else localStorage.removeItem(frKey())}catch(e){}
  const e=id?frEarned().find(x=>x.f.id===id):null;if(e&&!frOwn()){try{await syRun()}catch(x){}}try{await Auth.setFrame(e?`${id}:${e.k}`:'')}catch(x){}};
 const frSync=()=>{try{const s=frSrv();if(s&&!frF(s.id)&&!frSync.busy){frSync.busy=1;Auth.setFrame('').catch(()=>{}).finally(()=>{frSync.busy=0})}}catch(e){}};
-const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class="acAv2${f?' fr':''}" data-t="${tier}" ${f?`data-f="${f.k}" data-fid="${f.f.id}" style="--s:${size}px"`:`style="--s:${size}px"`}><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i>${f?`<i class="acFr" data-f="${f.k}" title="${esc(frTitle(f.f))}">${ico(f.k>=3?'crown':'medal')}</i>`:''}</span>`};
+const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class="acAv2${f?' fr':''}" data-t="${tier}" ${f?`data-f="${f.k}" data-fid="${f.f.id}" data-r="${(FRS[f.f.id]||{}).r||'none'}" ${(FRS[f.f.id]||{}).pl?'data-pl="1"':''} style="--s:${size}px;${frSty(f.f)}"`:`style="--s:${size}px"`}><b>${esc(((tcase(name)||'?')[0]||'?'))}</b><i class="acBd" data-t="${tier}" title="${esc(AP[L].badge[tier])}">${ico(BADGE_I[tier])}</i>${f?`${f.k>=3?'<s class="frSpk"></s>':''}<i class="acFr" data-f="${f.k}" title="${esc(frTitle(f.f))}">${ico(FR_CI[f.k])}</i>`:''}</span>`};
 function framePicker(){return frPickerHTML()}
 
 const ago=d=>{if(!d)return AP[L].never;const m=Math.max(0,(Date.now()-Date.parse(d))/6e4);if(m<2)return L==='tr'?'şimdi':'now';if(m<60)return Math.round(m)+(L==='tr'?' dk önce':' min ago');if(m<1440)return Math.round(m/60)+(L==='tr'?' sa önce':' h ago');if(m<43200)return Math.round(m/1440)+(L==='tr'?' gün önce':' d ago');return new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')};
