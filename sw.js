@@ -5,3 +5,11 @@ self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
  e.respondWith((async()=>{try{const res=await fetch(r,{cache:'no-cache'});if(res.ok&&res.status===200&&!u.pathname.includes('/p/')){const c=await caches.open(V);c.put(r,res.clone())}return res}
   catch(err){const m=await caches.match(r,{ignoreSearch:true});if(m)return m;if(r.mode==='navigate'){const i=await caches.match('./')||await caches.match('index.html');if(i)return i}throw err}})())});
+
+// Günlük "bugün tarihte" bildirimi: tıklayınca uygulamayı aç; destekleyen tarayıcılarda periyodik arka plan eşitlemesi
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const cs=await clients.matchAll({type:'window',includeUncontrolled:true});for(const c of cs){if('focus' in c)return c.focus()}return clients.openWindow('./')})())});
+self.addEventListener('periodicsync',e=>{if(e.tag==='otd-daily')e.waitUntil((async()=>{try{
+ const tr=(self.navigator.language||'en').toLowerCase().startsWith('tr'),d=new Date(),k=String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const D=await (await fetch('otd.json')).json(),x=D[k];if(!x)return;const l=(tr&&x.tr.length?x.tr:x.en).filter(v=>v[1].length<160);if(!l.length)return;
+ const [y,t]=l[(d.getDate()*7+d.getMonth())%l.length];
+ await self.registration.showNotification((tr?'Bugün tarihte · ':'On this day · ')+y,{body:t,icon:'icon-192.png',badge:'icon-192.png',tag:'otd',data:{url:'./'}})}catch(err){}})())});
