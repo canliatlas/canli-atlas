@@ -1762,6 +1762,7 @@ function ekQ(){const b=document.querySelector('#zir .ekb');if(!b)return;
  $('ekNext').onclick=()=>{qz.i++;ekQ()}}
 
 /* ---------- paylaşım kartı ---------- */
+const ekMap=()=>{try{bx.getImageData(0,0,1,1);return base}catch(e){return geoCv}};
 function ekShare(){const W0=1080,H0=1350,cv=document.createElement('canvas');cv.width=W0;cv.height=H0;const g=cv.getContext('2d'),dk=isDark();
  const bg=dk?'#17110B':'#EBDDB4',pn=dk?'#20180F':'#F3E6C4',fg=dk?'#EADBB8':'#3B2412',mt=dk?'#A58C64':'#7A5A38',ac=dk?'#D9704F':'#9B2D20',ln=dk?'#4B3A25':'#C9AC72';
  g.fillStyle=bg;g.fillRect(0,0,W0,H0);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H0-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H0-72);
@@ -1770,14 +1771,15 @@ function ekShare(){const W0=1080,H0=1350,cv=document.createElement('canvas');cv.
  g.fillStyle=fg;g.font=`500 190px ${HF}`;g.fillText(ekYr(year),78,290);
  const era=ERAS.filter(e=>e.a<=year).pop();g.fillStyle=ac;g.font=`600 34px ${BF}`;g.fillText((era?era.n[L]:'').toUpperCase(),84,350);
  const fx=84,fy=392,fw=W0-168,fh=600;g.save();g.beginPath();g.roundRect(fx,fy,fw,fh,22);g.clip();g.fillStyle=pn;g.fillRect(fx,fy,fw,fh);
- const sw=base.width,sh=base.height,sc=Math.max(fw/sw,fh/sh),dw=sw*sc,dh=sh*sc;g.drawImage(base,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh);g.restore();g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.roundRect(fx,fy,fw,fh,22);g.stroke();
+ const MB=ekMap(),sw=MB.width,sh=MB.height,sc=Math.max(fw/sw,fh/sh),dw=sw*sc,dh=sh*sc;g.drawImage(MB,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh);g.restore();g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.roundRect(fx,fy,fw,fh,22);g.stroke();
  const born=PEOPLE.filter(p=>!p.nb&&p.b===year).slice(0,3),died=PEOPLE.filter(p=>p.d===year).slice(0,3);let y0=1056;g.textBaseline='alphabetic';
  const line=(lab,arr)=>{if(!arr.length)return;g.fillStyle=ac;g.font=`600 24px ${BF}`;g.fillText(lab.toUpperCase(),84,y0);g.fillStyle=fg;g.font=`500 34px ${HF}`;
   let t=arr.map(p=>p.n[L]).join(' · ');while(g.measureText(t).width>fw&&t.includes(' · '))t=t.slice(0,t.lastIndexOf(' · '));g.fillText(t,84,y0+44);y0+=100};
  line(ekT('Bu yıl doğanlar','Born this year'),born);line(ekT('Bu yıl ölenler','Died this year'),died);
  if(y0===1056){g.fillStyle=fg;g.font=`italic 500 36px ${HF}`;g.fillText(ekT('Tarihte bir yıl, haritada bir dünya.','One year in history, a whole world on the map.'),84,y0+30)}
  g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText(ekT('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas','Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas'),84,H0-92);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0) · Sınırlar: Cliopatria (CC BY 4.0) · Kıyılar: Natural Earth','Data: Wikidata (CC0) · Borders: Cliopatria (CC BY 4.0) · Coasts: Natural Earth'),84,H0-60);
- cv.toBlob(bl=>ekDeliver(bl,`canli-atlas-${year}.png`),'image/png')}
+ try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-${year}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
+function ekFail(){alert(ekT('Görsel oluşturulamadı. Sayfayı yenileyip tekrar dene.','Could not create the image. Reload the page and try again.'))}
 
 async function ekDeliver(bl,fn){const f=new File([bl],fn,{type:'image/png'});
  if(coarse&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'Canlı Atlas'});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -1805,17 +1807,17 @@ function ekShareCard(){
  y0+=ekWrap(g,title,84,y0,tw,sz*1.12,2)*sz*1.12-sz*0.1;
  if(sub&&sub.length<=80){g.fillStyle=ac;g.font=`600 30px ${BF}`;y0+=14;y0+=ekWrap(g,sub,84,y0+10,tw,40,2)*40+10}
  // görsel: karttaki bayrak/portre (yalnızca aynı kaynaktan olanlar; aksi halde tuval kirlenir)
- let im=null;{const cvs=document.querySelector('#cardHead canvas,#cardBody canvas.face');if(cvs&&cvs.width>30){im=cvs;im.naturalWidth=cvs.width;im.naturalHeight=cvs.height}}
+ let im=null;{const cvs=document.querySelector('#cardHead canvas,#cardBody canvas.face');if(cvs&&cvs.width>30&&(()=>{try{cvs.getContext('2d').getImageData(0,0,1,1);return true}catch(e){return false}})()){im=cvs;im.naturalWidth=cvs.width;im.naturalHeight=cvs.height}}
  if(!im)for(const el of document.querySelectorAll('#cardBody img,#cardHead img')){if(el.naturalWidth>40&&/^(data:|blob:|)/.test(el.src)&&(el.src.startsWith('data:')||el.src.startsWith('blob:')||el.src.startsWith(location.origin))){im=el;break}}
  y0+=24;const imgH=im?(im.tagName==='CANVAS'?230:cardKey==='polity'?260:380):0;
- if(!im&&(cardKey==='polity')){const fh=520;g.save();g.beginPath();g.roundRect(84,y0,W0-168,fh,22);g.clip();g.fillStyle=pn;g.fillRect(84,y0,W0-168,fh);const sw=base.width,sh=base.height,sc=Math.max((W0-168)/sw,fh/sh);g.drawImage(base,84+((W0-168)-sw*sc)/2,y0+(fh-sh*sc)/2,sw*sc,sh*sc);g.restore();g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.roundRect(84,y0,W0-168,fh,22);g.stroke();y0+=fh+36}
+ if(!im&&(cardKey==='polity')){const fh=520;g.save();g.beginPath();g.roundRect(84,y0,W0-168,fh,22);g.clip();g.fillStyle=pn;g.fillRect(84,y0,W0-168,fh);const MB=ekMap(),sw=MB.width,sh=MB.height,sc=Math.max((W0-168)/sw,fh/sh);g.drawImage(MB,84+((W0-168)-sw*sc)/2,y0+(fh-sh*sc)/2,sw*sc,sh*sc);g.restore();g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.roundRect(84,y0,W0-168,fh,22);g.stroke();y0+=fh+36}
  if(im){const iw=im.naturalWidth,ih=im.naturalHeight,box=Math.min(W0-168,imgH*1.6),bh=imgH;const sc=Math.min(box/iw,bh/ih),dw=iw*sc,dh=ih*sc,dx=84,dy=y0;g.save();g.beginPath();g.roundRect(dx,dy,dw,dh,16);g.clip();try{g.drawImage(im,dx,dy,dw,dh)}catch(e){}g.restore();g.strokeStyle=ln;g.lineWidth=2;g.beginPath();g.roundRect(dx,dy,dw,dh,16);g.stroke();y0+=dh+36}
  // metin: kartın ilk anlamlı paragrafları
  const ps=[...document.querySelectorAll('#cardBody p')].filter(p=>!p.classList.contains('src')&&!p.classList.contains('note')&&p.innerText.trim().length>50).map(p=>p.innerText.trim());
  let body=ps.slice(0,3).join(' ');if(!body)body=($('cardBody')?.innerText||'').replace(/\s+/g,' ').trim();body=body.slice(0,900);
  g.fillStyle=fg;g.font=`400 33px ${BF}`;const left=Math.max(2,Math.floor((H0-190-y0)/50));ekWrap(g,body,84,y0+34,W0-168,50,left);
  g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',84,H0-92);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0), Vikipedi (CC BY-SA) · Sınırlar: Cliopatria (CC BY 4.0)','Data: Wikidata (CC0), Wikipedia (CC BY-SA) · Borders: Cliopatria (CC BY 4.0)'),84,H0-60);
- try{cv.toBlob(bl=>bl&&ekDeliver(bl,`canli-atlas-${(title||'kart').replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}.png`),'image/png')}catch(e){ekShare()}}
+ try{cv.toBlob(bl=>bl&&ekDeliver(bl,`canli-atlas-${(title||'kart').replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}.png`),'image/png')}catch(e){ekFail()}}
 function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden){$('shBtn')?.remove();return}
  let b=$('shBtn');if(!b){b=document.createElement('button');b.id='shBtn';b.onclick=ekShareCard;hb.insertBefore(b,hb.firstChild)}
  b.innerHTML=ico('share');const t=ekT('Paylaş','Share');b.title=t;b.setAttribute('aria-label',t)}
