@@ -1259,7 +1259,9 @@ async function feedbackCard(){const to=await fbAddr();if(cardKey!=='feedback')re
  const back=$('fbBack');if(back)back.onclick=()=>{const p=fb.prev;fb.prev=null;if(p)openCard(p.key,p.fn)}}
 
 function click(px,py){
+ if(typeof egSkip!=='undefined'&&egSkip){egSkip=false;return}
  let h=null,best=1e9;for(const o of hits){const d=Math.hypot(o.x-px,o.y-py);if(d<(o.r||13)&&d<best){h=o;best=d}}
+ if(h&&h.fn){h.fn();return}
  if(h&&h.pol){infoPolity(h.pol,h.at);return}
  if(h){h.group?groupCard(h.group):h.crowd?crowdCard(h.crowd):h.site?infoSite(h.site):infoPerson(h.p);return}
  if(!snap){closeInfo();return}const lon=(px-W/2)/scale()+view.x,lat=view.y-(py-H/2)/scale();
@@ -1463,13 +1465,19 @@ function buildWorld(){if(!land||!W)return;const keep=[W,H,dpr,view.x,view.y,view
  try{drawGeo(wx)}finally{[W,H,dpr,view.x,view.y,view.k]=keep}}
 // hareket sürerken: hazır görüntüler yeni konuma kopyalanır, ekranda boşluk kalmaz
 function moveFrame(){const c=bx,s=scale();flat(c);c.imageSmoothingQuality='low';c.fillStyle=C.sea;c.fillRect(0,0,W,H);
- if(worldKey!==null)c.drawImage(worldCv,X(-180),Y(90),360*s,180*s);
- if(sharp){const r=s/sharp.s;c.drawImage(geoCv,X(sharp.x-sharp.W/2/sharp.s),Y(sharp.y+sharp.H/2/sharp.s),sharp.W*r,sharp.H*r)}
+ // yalnızca ekranda görünen kısım çizilir (devasa hedef boyutlu drawImage mobilde donmaya yol açıyordu)
+ const blit=(im,dx,dy,dw,dh)=>{const x0=Math.max(0,dx),y0=Math.max(0,dy),x1=Math.min(W,dx+dw),y1=Math.min(H,dy+dh);if(x1<=x0||y1<=y0)return;
+  const fx=im.width/dw,fy=im.height/dh;c.drawImage(im,(x0-dx)*fx,(y0-dy)*fy,(x1-x0)*fx,(y1-y0)*fy,x0,y0,x1-x0,y1-y0)};
+ let cover=false;if(sharp){const r=s/sharp.s,dx=X(sharp.x-sharp.W/2/sharp.s),dy=Y(sharp.y+sharp.H/2/sharp.s);cover=dx<=0&&dy<=0&&dx+sharp.W*r>=W&&dy+sharp.H*r>=H}
+ if(worldKey!==null&&!cover)blit(worldCv,X(-180),Y(90),360*s,180*s);
+ if(sharp){const r=s/sharp.s;blit(geoCv,X(sharp.x-sharp.W/2/sharp.s),Y(sharp.y+sharp.H/2/sharp.s),sharp.W*r,sharp.H*r)}
  // ara karede de üst üste binme olmaz; yapılar uzaktan zaten görünmez
- const seen=[],far=view.k<Math.max(2,homeK()*1.5);
+ const grid=new Map(),far=view.k<Math.max(2,homeK()*1.5);
  for(const [sp,lon,lat,dx,dy,kind] of items){if(far&&kind==='site')continue;const x=X(lon)+dx,y=Y(lat)+dy;if(x<-sp.w||x>W+sp.w||y<-sp.h||y>H+sp.h)continue;
   const hw=kind===true?sp.w/2-4:11,hh=kind===true?sp.h/2-4:11,a=x-hw,b=y-hh,d=x+hw,e=y+hh;
-  if(seen.some(q=>a<q[2]&&d>q[0]&&b<q[3]&&e>q[1]))continue;seen.push([a,b,d,e]);
+  {const cx0=a>>5,cx1=d>>5,cy0=b>>5,cy1=e>>5;let hit=false;
+   for(let gx=cx0;gx<=cx1&&!hit;gx++)for(let gy=cy0;gy<=cy1;gy++){const l=grid.get(gx*4096+gy);if(l&&l.some(q=>a<q[2]&&d>q[0]&&b<q[3]&&e>q[1])){hit=true;break}}
+   if(hit)continue;const q=[a,b,d,e];for(let gx=cx0;gx<=cx1;gx++)for(let gy=cy0;gy<=cy1;gy++){const k=gx*4096+gy,l=grid.get(k);l?l.push(q):grid.set(k,[q])}}
   c.drawImage(sp.cv,x-sp.w/2,y-sp.h/2,sp.w,sp.h)}}
 let napping=0,queued=false;
 function wake(){clearTimeout(napping);if(!queued){queued=true;requestAnimationFrame(loop)}}
@@ -2037,8 +2045,7 @@ Object.assign(ICON,{
 #rtstory b{display:block;font:600 14px var(--body)}#rtstory em{font:italic 500 12px var(--body);color:var(--accent);font-style:normal}#rtstory p{margin:4px 0 0;font-size:13.5px;line-height:1.45}#rtstory button{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;padding:0}#rtstory button svg{width:15px;height:15px;fill:var(--fg)}
 .egpano{display:grid;gap:10px}.egreg{padding:12px 13px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egreg h4{margin:0 0 6px;font:600 14.5px var(--body);color:var(--accent)}.egreg dl{margin:0}.egreg dt{font:600 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:8px 0 2px}.egreg dd{margin:0;font-size:13.5px;line-height:1.45}.egreg dd button{all:unset;cursor:pointer;color:var(--fg);text-decoration:underline dotted;text-underline-offset:3px}
 .egnav{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap;justify-content:center}.egnav button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 13px var(--body)}
-.egpin{position:absolute;z-index:3;width:30px;height:30px;margin:-28px 0 0 -15px;padding:0;border:0;background:transparent;display:none}.egpin svg{width:30px;height:30px;fill:#B5503F;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}.egpin.f svg{fill:#C99A1E}.egpin:focus-visible{outline:2px solid var(--accent);border-radius:8px}
-.egpin span{position:absolute;left:50%;top:-2px;transform:translate(-50%,-100%);white-space:nowrap;font:italic 600 12px var(--body);padding:1px 6px;border-radius:6px;background:var(--panel,var(--bg));border:1px solid var(--line);color:var(--fg);display:none}.egpin:hover span,.egpin:focus span{display:block}
+#egq{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(92vw,420px);padding:12px;border-radius:16px;background:var(--panel,var(--bg));border:1px solid var(--line);box-shadow:0 10px 34px rgba(0,0,0,.35)}#egq textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:500 16px var(--body);padding:8px;resize:none}#egq div{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}#egq button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 14px var(--body)}#egq .sv{background:var(--accent);color:#fff;border-color:transparent}
 #egadd{position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--fg);color:var(--bg);font:500 14px var(--body);box-shadow:0 8px 28px rgba(0,0,0,.3)}#egadd button{padding:6px 10px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font:600 13px var(--body)}
 .egf label{display:block;font:600 12px var(--body);color:var(--mute);margin:10px 0 4px}.egf input,.egf textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:400 14px var(--body)}
 .egsec{font:600 11px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
@@ -2222,31 +2229,45 @@ async function egPano(){const y=year;bdgEv('pano',y);
 /* ---------- Atlasım: favoriler, notlar, iğneler, paylaşım ---------- */
 const egPins=()=>ekLoad('pins',[]);
 const egPinSave=a=>{ekSave('pins',a);egPinsLayout(true)};
+let egSkip=false;
 let egAdding=false,egLayer=ekLoad('mylayer',true);
 const egLonLat=(cx,cy)=>{const r=$('map').getBoundingClientRect(),x=cx-r.left,y=cy-r.top,sc=scale();let lon=(x-W/2)/sc+view.x;lon=((lon+180)%360+360)%360-180;return[+lon.toFixed(3),+(view.y-(y-H/2)/sc).toFixed(3)]};
-function egPinEdit(id,lon,lat){const a=egPins(),p=id?a.find(x=>x.id===id):{id:'p'+Date.now().toString(36),lon,lat,y:year,t:'',note:''};
- const b=ekPanel(id?ekT('İğneyi düzenle','Edit pin'):ekT('Yeni iğne','New pin'),`${ekYr(p.y)}`,`<div class="egf"><label>${ekT('Başlık','Title')}</label><input id="egpt" maxlength="60" value="${esc(p.t)}" placeholder="${ekT('Örn. Dedemin memleketi','e.g. My grandfather’s hometown')}"><label>${ekT('Notun','Your note')}</label><textarea id="egpn" rows="4" maxlength="600">${esc(p.note)}</textarea><label>${ekT('İlgili yıl','Related year')}</label><input id="egpy" type="number" value="${p.y}"></div><p class="ekfoot">${ekBtn('sv',ekT('Kaydet','Save'),'pin',true)}${id?ekBtn('go',ekT('Haritada göster','Show on map'),'map-pin'):''}${id?ekBtn('del',ekT('Sil','Delete'),'x'):''}</p>`);
- b.querySelector('[data-ek=sv]').onclick=()=>{p.t=$('egpt').value.trim().slice(0,60)||ekT('İğne','Pin');p.note=$('egpn').value.slice(0,600);const yy=parseInt($('egpy').value,10);if(!isNaN(yy))p.y=yy;const l=egPins(),i=l.findIndex(x=>x.id===p.id);i>=0?l[i]=p:l.push(p);egPinSave(l);bdgEv('pin');ekClose();egMy()};
- const g=b.querySelector('[data-ek=go]');if(g)g.onclick=()=>{ekClose();flyTo(p.lon,p.lat,Math.max(view.k,4))};
- const d=b.querySelector('[data-ek=del]');if(d)d.onclick=()=>{egPinSave(egPins().filter(x=>x.id!==p.id));ekClose();egMy()}}
+function egPinEdit(id,lon,lat){egQuick(id,lon,lat)}
+function egQuick(id,lon,lat){$('egq')?.remove();const a=egPins(),p=id?a.find(x=>x.id===id):{id:'p'+Date.now().toString(36),lon,lat,y:year,t:'',note:''};if(!p)return;
+ const d=document.createElement('div');d.id='egq';d.innerHTML=`<textarea rows="3" maxlength="600" placeholder="${ekT('Notunu yaz…','Write your note…')}"></textarea><div><button class="sv">${ekT('Kaydet','Save')}</button>${id?`<button class="go">${ekT('Git','Go')}</button><button class="dl">${ekT('Sil','Delete')}</button>`:''}<button class="cn">${ekT('Vazgeç','Cancel')}</button></div>`;
+ document.body.appendChild(d);const ta=d.querySelector('textarea');ta.value=p.note||p.t||'';setTimeout(()=>{try{ta.focus({preventScroll:true})}catch(e){}},50);
+ const done=()=>d.remove();d.querySelector('.cn').onclick=done;
+ d.querySelector('.sv').onclick=()=>{const v=ta.value.trim();if(!v){done();return}p.note=v.slice(0,600);p.t=v.split('\n')[0].slice(0,40);const l=egPins(),k=l.findIndex(x=>x.id===p.id);k>=0?l[k]=p:l.push(p);egPinSave(l);if(!id)bdgEv('pin');done();if($('card')&&!$('ekp')&&false)egMy()};
+ const g=d.querySelector('.go');if(g)g.onclick=()=>{done();flyTo(p.lon,p.lat,Math.max(view.k,4))};
+ const x=d.querySelector('.dl');if(x)x.onclick=()=>{egPinSave(egPins().filter(q=>q.id!==p.id));done()}}
 function egAddStart(){ekClose();egAdding=true;const bar=document.createElement('div');bar.id='egadd';bar.innerHTML=`<span>${ekT('Haritada bir noktaya dokun','Tap a point on the map')}</span><button>${ekT('Vazgeç','Cancel')}</button>`;document.body.appendChild(bar);bar.querySelector('button').onclick=egAddStop}
 function egAddStop(){egAdding=false;$('egadd')?.remove()}
 {let d0=null;const dn=e=>{if(egAdding&&e.target.closest?.('#map')&&!e.target.closest('.egpin'))d0=[e.clientX,e.clientY]};
  const up=e=>{if(!egAdding||!d0||!e.target.closest?.('#map'))return;const moved=Math.hypot(e.clientX-d0[0],e.clientY-d0[1]);if(moved>6){d0=null;return}
-  e.stopImmediatePropagation();e.preventDefault();const [lon,lat]=egLonLat(e.clientX,e.clientY);d0=null;egAddStop();egPinEdit(null,lon,lat)};
+  e.stopImmediatePropagation();e.preventDefault();const [lon,lat]=egLonLat(e.clientX,e.clientY);d0=null;egAddStop();egSkip=true;egQuick(null,lon,lat)};
  document.addEventListener('pointerdown',dn,true);document.addEventListener('pointerup',up,true);
  document.addEventListener('click',e=>{if(egAdding&&e.target.closest?.('#map')&&!e.target.closest('.egpin')){e.stopImmediatePropagation();e.preventDefault()}},true)}
-/* haritada gösterim (DOM iğneleri) */
-const egPinEls=new Map();
-function egPinsLayout(rebuild){const map=$('map');if(!map||!W)return;
- const items=[];if(egLayer){for(const p of egPins())items.push({k:'p:'+p.id,lon:p.lon,lat:p.lat,t:p.t,f:0,fn:()=>egPinEdit(p.id)});
-  for(const f of favs()){let lon,lat,t=favLabel(f);if(f.t==='c'){const r=pol?.[f.n];if(!r||year<r[0]||year>r[1])continue;lon=r[3];lat=r[4]}else if(f.t==='p'){const p=PEOPLE.find(p=>p.n.en===f.n);if(!p||p.x==null||!egAlive(p,year))continue;lon=p.x;lat=p.y}else continue;
-   items.push({k:'f:'+f.k,lon,lat,t,f:1,fn:()=>{if(f.t==='c')showPolity(f.n);else{const p=PEOPLE.find(p=>p.n.en===f.n);if(p)infoPerson(p)}}})}}
- const keys=new Set(items.map(i=>i.k));for(const [k,el] of egPinEls)if(!keys.has(k)||rebuild){el.remove();egPinEls.delete(k)}
- for(const it of items){let el=egPinEls.get(it.k);if(!el){el=document.createElement('button');el.className='egpin'+(it.f?' f':'');el.innerHTML=ico(it.f?'star':'pin')+'<span></span>';el.querySelector('span').textContent=it.t;el.setAttribute('aria-label',it.t);el.onclick=e=>{e.stopPropagation();it.fn()};el.onpointerdown=e=>e.stopPropagation();map.appendChild(el);egPinEls.set(it.k,el)}
-  const x=X(it.lon),y=Y(it.lat),vis=x>-20&&x<W+20&&y>-10&&y<H+40;el.style.display=vis?'block':'none';if(vis)el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;el.style.left='0';el.style.top='0'}}
-{const _dm=drawMarks;drawMarks=function(c){_dm.call(this,c);try{egPinsLayout(false)}catch(e){}}}
-{const _fs=ekSave;}
+/* haritada gösterim: iğneler tuvale çizilir (DOM yok, her karede depolama okunmaz) */
+let egPV=0,egPC={k:'',items:[]};
+function egPinsLayout(){egPV++;dirty=true;wake()}
+{const _fv=favDecorate;favDecorate=function(){_fv.apply(this,arguments);egPV++;dirty=true;wake()}}
+
+function egPinItems(){const k=year+'|'+egPV+'|'+egLayer;if(egPC.k===k)return egPC.items;const items=[];
+ if(egLayer){for(const p of egPins())items.push({lon:p.lon,lat:p.lat,t:p.t,f:0,fn:()=>egPinEdit(p.id)});
+  for(const f of favs()){let lon,lat;if(f.t==='c'){const r=pol?.[f.n];if(!r||year<r[0]||year>r[1])continue;lon=r[3];lat=r[4]}else if(f.t==='p'){const p=PEOPLE.find(p=>p.n.en===f.n);if(!p||p.x==null||!egAlive(p,year))continue;lon=p.x;lat=p.y}else continue;
+   items.push({lon,lat,t:favLabel(f),f:1,fn:()=>{if(f.t==='c')showPolity(f.n);else{const p=PEOPLE.find(p=>p.n.en===f.n);if(p)infoPerson(p)}}})}}
+ egPC={k,items};return items}
+const egPinSpr=f=>sprite('eg|'+f,48,48,g=>{g.beginPath();g.arc(0,0,13,0,7);g.fillStyle=f?'#C99A1E':'#B5503F';g.fill();g.lineWidth=2;g.strokeStyle=C.panel;g.stroke();g.fillStyle='#fff';g.beginPath();
+ if(f){for(let i=0;i<10;i++){const r=i%2?3.4:7.2,a=-Math.PI/2+i*Math.PI/5;g[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}g.closePath()}else g.arc(0,0,4,0,7);g.fill()});
+{const _dm=drawMarks;drawMarks=function(c){_dm.call(this,c);try{const vis=[];for(const it of egPinItems()){const x=X(it.lon),y=Y(it.lat);if(x<-16||x>W+16||y<-16||y>H+16)continue;stamp(c,egPinSpr(it.f),x,y);hits.push({x,y,r:17,fn:it.fn});vis.push([it,x,y])}
+  if(vis.length<=12)for(const [it,x,y] of vis){if(!it.f&&view.k>=2.5&&it.t){c.save();c.font='600 12px Inter,sans-serif';c.textAlign='center';c.textBaseline='top';c.lineWidth=3;c.strokeStyle=C.panel;c.strokeText(it.t,x,y+16);c.fillStyle=C.fg;c.fillText(it.t,x,y+16);c.restore()}}}catch(e){}}}
+/* uzun basış: haritaya hızlı not */
+{let tm=0,s0=null;const clr=()=>{clearTimeout(tm);tm=0;s0=null};
+ document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('#map')||egAdding){clr();return}if(s0){clr();return}s0=[e.clientX,e.clientY];
+  tm=setTimeout(()=>{if(!s0)return;const [lon,lat]=egLonLat(s0[0],s0[1]);clr();egSkip=true;try{navigator.vibrate?.(15)}catch(e){}egQuick(null,lon,lat)},550)},true);
+ document.addEventListener('pointermove',e=>{if(s0&&Math.hypot(e.clientX-s0[0],e.clientY-s0[1])>8)clr()},true);
+ for(const t of['pointerup','pointercancel'])document.addEventListener(t,clr,true)}
+
 /* paylaşım bağlantısı */
 const egB64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const egUnB64=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
@@ -2268,8 +2289,8 @@ egCheckHash();
 function egMy(){const fa=favs(),pa=egPins(),n=egEarned()[0];
  const lst=[...pa.map((p,i)=>({k:'p',i,p})),...fa.map((f,i)=>({k:'f',i,f}))];
  const b=ekPanel(ekT('Atlasım','My atlas'),ekT('Bu cihazda saklanır','Stored on this device'),
-  `<p class="ekfoot" style="margin-top:0">${ekBtn('add',ekT('Haritaya iğne ekle','Add a map pin'),'pin',true)}${ekBtn('shr',ekT('Atlasımı paylaş','Share my atlas'),'share')}</p>
-  <div class="egrow"><span>${ekT('Atlasımı haritada göster','Show my atlas on the map')}</span><button class="egsw${egLayer?' on':''}" id="egly" role="switch" aria-checked="${egLayer}"></button></div>
+  `<p class="ekfoot" style="margin-top:0">${ekBtn('add',ekT('Haritaya not ekle','Add a map note'),'pin',true)}${ekBtn('shr',ekT('Atlasımı paylaş','Share my atlas'),'share')}</p>
+  <p class="ekp" style="margin:0 0 8px;font-size:13px">${ekT('İpucu: haritada bir noktaya uzun basarak da not ekleyebilirsin.','Tip: long-press any point on the map to add a note.')}</p><div class="egrow"><span>${ekT('Atlasımı haritada göster','Show my atlas on the map')}</span><button class="egsw${egLayer?' on':''}" id="egly" role="switch" aria-checked="${egLayer}"></button></div>
   ${lst.length?`<ul class="ekl2 fav">${lst.map(o=>o.k==='p'?`<li><div class="fvh"><button class="fvg" data-pe="${o.p.id}"><b>${esc(o.p.t)}</b><span>${ekT('İğne','Pin')} · ${esc(ekYr(o.p.y))}</span></button><button class="fvd" data-pd="${o.p.id}" aria-label="${ekT('Sil','Delete')}">${ico('x')}</button></div>${o.p.note?`<p class="ekp" style="margin:4px 0 0">${esc(o.p.note)}</p>`:''}</li>`:`<li data-i="${o.i}"><div class="fvh"><button class="fvg" data-g="${o.i}"><b>${esc(favLabel(o.f))}</b><span>${o.f.t==='c'?ekT('Devlet','State'):o.f.t==='p'?ekT('Kişi','Person'):ekT('Yıl','Year')} · ${esc(ekYr(o.f.t==='y'?+o.f.n:o.f.y))}</span></button><button class="fvd" data-d="${o.i}" aria-label="${ekT('Sil','Delete')}">${ico('x')}</button></div><textarea data-n="${o.i}" rows="2" placeholder="${ekT('Notun…','Your note…')}">${esc(o.f.note||'')}</textarea></li>`).join('')}</ul>`:`<p class="ekp">${ekT('Henüz bir şey eklemedin. Devlet, kişi veya yıl kartlarında yıldıza bas ya da haritaya iğne ekle.','Nothing here yet. Press the star on a state, person or year card, or add a pin on the map.')}</p>`}`);
  b.querySelector('[data-ek=add]').onclick=egAddStart;b.querySelector('[data-ek=shr]').onclick=egShare;
  $('egly').onclick=e=>{egLayer=!egLayer;ekSave('mylayer',egLayer);e.currentTarget.classList.toggle('on',egLayer);egPinsLayout(true)};
@@ -2279,7 +2300,7 @@ function egMy(){const fa=favs(),pa=egPins(),n=egEarned()[0];
  b.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{const l=favs();l.splice(+x.dataset.d,1);ekSave('favs',l);egPinsLayout(true);egMy()});
  b.querySelectorAll('[data-g]').forEach(x=>x.onclick=()=>{const f=favs()[+x.dataset.g];ekClose();
   if(f.t==='y')set(+f.n);else if(f.t==='c'){set(f.y);setTimeout(()=>showPolity(f.n),700)}else{const p=PEOPLE.find(p=>p.n.en===f.n);if(p){set(f.y||p.b);setTimeout(()=>infoPerson(p),500)}}})}
-{const _fv=favDecorate;favDecorate=function(){_fv.apply(this,arguments);try{egPinsLayout(true)}catch(e){}};}
+
 
 /* ---------- dönem sınavı: bulunduğun yılın çevresindeki 10 yıllık dönemden 10–50 soru ---------- */
 const eqClean=t=>String(t).replace(/^\s*(Early |Mid |Late )?(January|February|March|April|May|June|July|August|September|October|November|December|Spring|Summer|Autumn|Fall|Winter)( \d+)?\s*[–-]\s*/i,'');
