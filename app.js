@@ -1446,7 +1446,7 @@ function buildWorld(){if(!land||!W)return;const keep=[W,H,dpr,view.x,view.y,view
  W=2048;H=1024;dpr=1;view.x=0;view.y=0;view.k=1;
  try{drawGeo(wx)}finally{[W,H,dpr,view.x,view.y,view.k]=keep}}
 // hareket sürerken: hazır görüntüler yeni konuma kopyalanır, ekranda boşluk kalmaz
-function moveFrame(){const c=bx,s=scale();flat(c);c.fillStyle=C.sea;c.fillRect(0,0,W,H);
+function moveFrame(){const c=bx,s=scale();flat(c);c.imageSmoothingQuality='low';c.fillStyle=C.sea;c.fillRect(0,0,W,H);
  if(worldKey!==null)c.drawImage(worldCv,X(-180),Y(90),360*s,180*s);
  if(sharp){const r=s/sharp.s;c.drawImage(geoCv,X(sharp.x-sharp.W/2/sharp.s),Y(sharp.y+sharp.H/2/sharp.s),sharp.W*r,sharp.H*r)}
  // ara karede de üst üste binme olmaz; yapılar uzaktan zaten görünmez
