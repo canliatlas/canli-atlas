@@ -1261,6 +1261,7 @@ async function feedbackCard(){const to=await fbAddr();if(cardKey!=='feedback')re
 function click(px,py){
  if(typeof egSkip!=='undefined'&&egSkip){egSkip=false;return}
  let h=null,best=1e9;for(const o of hits){const d=Math.hypot(o.x-px,o.y-py);if(d<(o.r||13)&&d<best){h=o;best=d}}
+ if(typeof rtTapGuard==='function'&&rtTapGuard(!!h))return;
  if(h&&h.fn){h.fn();return}
  if(h&&h.pol){infoPolity(h.pol,h.at);return}
  if(h){h.group?groupCard(h.group):h.crowd?crowdCard(h.crowd):h.site?infoSite(h.site):infoPerson(h.p);return}
@@ -2071,7 +2072,7 @@ const rtCv=document.createElement('canvas');rtCv.id='rtcv';rtCv.setAttribute('ar
 const rtBar=document.createElement('div');rtBar.id='rtbar';rtBar.hidden=true;rtBar.className='glass';document.body.appendChild(rtBar);
 let rtRaf=0;
 function rtCard(){try{selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true}catch(e){}}
-function ekStop(){try{egStoryHide()}catch(e){}ekRoute=null;cancelAnimationFrame(rtRaf);rtBar.hidden=true;const g=rtCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,rtCv.width,rtCv.height);rtCv.style.display='none'}
+function ekStop(){try{egStoryHide()}catch(e){}ekRoute=null;rtG=null;cancelAnimationFrame(rtRaf);rtBar.hidden=true;const g=rtCv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,rtCv.width,rtCv.height);rtCv.style.display='none'}
 function rtSyncYear(R,y){y=Math.round(y);if(!R.sync||y===R.ly)return;
  if(year!==R.ly){R.sync=false;R.paused=true;R.last=performance.now();rtUI(R);return}   // kullanıcı yılı kendisi değiştirdi: senkron bırakılır
  const now=performance.now();if(now-R.ls<160)return;
@@ -2080,21 +2081,44 @@ function rtSyncYear(R,y){y=Math.round(y);if(!R.sync||y===R.ly)return;
 function rtFit(r){const W=$('map').clientWidth,H=$('map').clientHeight,[x0,y0,x1,y1]=r.bb,dx=Math.max(x1-x0,6),dy=Math.max(y1-y0,4);
  if(x1-x0>300)return[20,(y0+y1)/2,1.0];let cx=(x0+x1)/2;cx=((cx+180)%360+360)%360-180;const cy=(y0+y1)/2;const k=Math.max(1.15,Math.min(11,Math.min(360/(dx*1.35),(360*H/W)/(dy*1.6))));return[cx,cy,k]}
 function rtUI(R){const r=R.r;rtBar.innerHTML=`<div class="rtt"><b>${esc(ekT(r.n[0],r.n[1]))}</b><span id="rtc"></span></div><input id="rts" type="range" min="0" max="1000" value="${Math.round(R.t*1000)}" aria-label="${ekT('Rota konumu','Route position')}"><button id="rtv" aria-label="${ekT('Hız','Speed')}">${R.spd}×</button><button id="rtp" aria-label="${ekT('Duraklat','Pause')}">${ico(R.paused?'play':'pause')}</button><button id="rtx" aria-label="${ekT('Kapat','Close')}">${ico('x')}</button>`;
- $('rtx').onclick=ekStop;$('rtp').onclick=()=>{if(R.t>=1){R.t=0;R.ly=null}R.paused=!R.paused;R.last=performance.now();$('rtp').innerHTML=ico(R.paused?'play':'pause')};
+ $('rtx').onclick=ekStop;$('rtp').onclick=()=>{if(R.t>=1){R.t=0;R.ly=null}R.paused=!R.paused;if(!R.paused){R.free=false;const c=rtAt(R.r,R.t);if(R.cam==='follow')rtAim(c.lon,c.lat,Math.max(view.k,5.2),900,true)}R.last=performance.now();$('rtp').innerHTML=ico(R.paused?'play':'pause')};
  $('rtv').onclick=()=>{R.spd=R.spd===1?2:R.spd===2?4:1;$('rtv').textContent=R.spd+'×'};
- $('rts').oninput=e=>{R.t=e.target.value/1000;R.paused=true;R.last=performance.now();$('rtp').innerHTML=ico('play');R.ls=0;rtSyncYear(R,rtAt(R.r,R.t).year)}}
+ $('rts').oninput=e=>{R.t=e.target.value/1000;R.free=false;if(R.cam==='follow'){const c=rtAt(R.r,R.t);rtAim(c.lon,c.lat,Math.max(view.k,5.2),500,true)}R.paused=true;R.last=performance.now();$('rtp').innerHTML=ico('play');R.ls=0;rtSyncYear(R,rtAt(R.r,R.t).year)}}
+/* ---------- rota kamerası: yumuşak geçiş + izleme (sert sıçrama yok, ağır yeniden çizim yok) ---------- */
+let rtG=null,rtInset={t:0,b:0,at:0};
+function rtInsets(force){const n=performance.now();if(!force&&n-rtInset.at<400)return rtInset;const m=$('map').getBoundingClientRect();let top=0;
+ for(const id of ['rtbar','rtstory']){const e=$(id);if(e&&!e.hidden&&e.style.display!=='none'&&e.offsetHeight){const r=e.getBoundingClientRect();if(r.bottom>top)top=r.bottom}}
+ const dk=$('dock');rtInset={t:Math.max(0,top-m.top)+12,b:Math.max(0,m.bottom-(dk?dk.getBoundingClientRect().top:m.bottom))+12,at:n};return rtInset}
+function rtAim(lon,lat,k,ms,force){const I=rtInsets(force),s1=W/360*k,ys=(I.t+(H-I.b))/2;let tx=lon,ty=lat+(ys-H/2)/s1;
+ let dx=tx-view.x;if(dx>180)dx-=360;if(dx<-180)dx+=360;
+ rtG={x0:view.x,y0:view.y,k0:view.k,dx,dy:ty-view.y,k1:k,t0:performance.now(),ms}}
+function rtGlideStep(now){if(!rtG)return;const u=Math.min(1,(now-rtG.t0)/rtG.ms),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+ view.x=rtG.x0+rtG.dx*e;view.y=rtG.y0+rtG.dy*e;view.k=rtG.k0*Math.pow(rtG.k1/rtG.k0,e);clampView();gestureAt=now;if(u>=1){rtG=null;dirty=true}}
+// hedef noktayı ekranda tutabilen en yakın (en büyük) yakınlaştırma; tarih değiştirme çizgisinde dünya kenarına yaklaşınca kendiliğinden uzaklaşır
+function rtPick(lon,lat,kmax,m){for(let kk=kmax;kk>1.02;kk*=.88){const s=W/360*kk,hw=W/2/s,cx=hw>=180?0:Math.max(-180+hw,Math.min(180-hw,lon)),x=(lon-cx)*s+W/2;if(x>W*m&&x<W*(1-m))return kk}return 1}
+function rtFollow(R,cur,now){if(R.cam!=='follow'||R.free||R.paused||rtG||R.t>=1)return;
+ const I=rtInsets(false),x=X(cur.lon),y=Y(cur.lat),a=rtAt(R.r,Math.min(1,R.t+.012));
+ const off=x<W*.2||x>W*.8||y<I.t+28||y>H-I.b-28;
+ if(off){rtAim(a.lon,a.lat,rtPick(a.lon,a.lat,5.2,.22),950);return}
+ const kt=rtPick(a.lon,a.lat,5.2,.3);if(kt>view.k*1.15)rtAim(a.lon,a.lat,kt,1200)}
+function rtTapGuard(hasHit){const R=ekRoute;if(!R)return false;if(!hasHit)return true;if(!R.paused&&R.t<1){R.paused=true;R.last=performance.now();const b=$('rtp');if(b)b.innerHTML=ico('play')}return false}
 function ekPlay(i){const r=ROUTES[i];ekStop();rtCard();const g=rtGeom(r);
  const R=ekRoute={r,t:0,paused:false,last:performance.now(),dur:Math.min(70000,Math.max(12000,g.named*2300)),spd:1,sync:true,ly:null,ls:0,gated:false};
  if(!gateOK(r.a)){R.sync=false;R.gated=true}else{R.ly=Math.round(r.p[0][2]);set(R.ly);R.ly=year}
  rtCard();
- const[cx,cy,k]=rtFit(r);setTimeout(()=>{if(ekRoute===R)flyTo(cx,cy,k)},140);
- rtBar.hidden=false;rtUI(R);rtCv.style.display='block';rtCv.style.pointerEvents='none';rtRaf=requestAnimationFrame(ekFrame)}
+ const[cx,cy,k]=rtFit(r),bw=r.bb[2]-r.bb[0],bh=r.bb[3]-r.bb[1];R.cam=(bw>70||bh>45)?'follow':'fit';R.fit=[cx,cy,k];R.free=false;
+ rtBar.hidden=false;rtUI(R);rtCv.style.display='block';rtCv.style.pointerEvents='none';
+ setTimeout(()=>{if(ekRoute!==R)return;if(R.cam==='follow')rtAim(r.p[0][0],r.p[0][1],5.2,1500,true);else rtAim(cx,cy,k,1300,true)},180);
+ rtRaf=requestAnimationFrame(ekFrame)}
 function ekFrame(now){const R=ekRoute;if(!R)return;const r=R.r,P=r.p;
  if(!R.paused){R.t=Math.min(1,R.t+(now-R.last)*R.spd/R.dur);R.last=now}
  const d=Math.min(2,devicePixelRatio||1),w=$('map').clientWidth,h=$('map').clientHeight;
  if(rtCv.width!==Math.round(w*d)||rtCv.height!==Math.round(h*d)){rtCv.width=Math.round(w*d);rtCv.height=Math.round(h*d);rtCv.style.width=w+'px';rtCv.style.height=h+'px'}
  const g=rtCv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+ if(ptr.size>0&&!R.free){R.free=true;rtG=null}
+ rtGlideStep(now);
  const cur=rtAt(r,R.t),dark=isDark();try{egStory(R,cur)}catch(e){}
+ rtFollow(R,cur,now);
  // yıl senkronu
  rtSyncYear(R,cur.year);
  // çizgi: dünya kenarını aşan parçalarda kopar
@@ -2119,7 +2143,7 @@ function ekFrame(now){const R=ekRoute;if(!R)return;const r=R.r,P=r.p;
  let nm='';for(let k=cur.idx;k>=0;k--)if(P[k][3]){nm=rtName(P[k]);break}
  const yv=Math.round(cur.year),c=$('rtc');if(c){const gt=R.gated&&!R.sync?' · '+ekT('PRO ile yıl senkronu','Year sync is PRO'):'';c.textContent=(R.t>=1?ekT('Rota tamamlandı','Route complete'):ekYr(yv))+(R.t>=1?' · '+ekYr(Math.round(P[P.length-1][2])):(nm?' · '+nm:''))+gt}
  const s=$('rts');if(s&&document.activeElement!==s)s.value=Math.round(R.t*1000);
- if(R.t>=1&&!R.paused){try{bdgEv('route',r.id)}catch(e){}R.paused=true;$('rtp').innerHTML=ico('play');R.last=now}
+ if(R.t>=1&&!R.paused){try{bdgEv('route',r.id)}catch(e){}if(R.cam==='follow'&&!R.free)rtAim(R.fit[0],R.fit[1],R.fit[2],1600,true);R.paused=true;$('rtp').innerHTML=ico('play');R.last=now}
  rtRaf=requestAnimationFrame(ekFrame)}
 
 /* ---------- günün olayı ---------- */
@@ -2283,6 +2307,7 @@ function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(
 /* ---------- araç çubuğu düğmesi ve çevrimdışı ---------- */
 {const b=document.createElement('button');b.id='ek';b.innerHTML=ico('apps');const t=ekT('Atlas araçları','Atlas tools');b.title=t;b.setAttribute('aria-label',t);b.onclick=ekHub;const r=$('rec');r.after(b)}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+$('map').addEventListener('wheel',()=>{if(ekRoute){ekRoute.free=true;rtG=null}},{passive:true});
 /* ===== Alışkanlık modülü: günlük soru + seri, rozetler, bildirim, rota hikâyeleri, dünya panoraması, Atlasım, sesli anlatım ===== */
 Object.assign(ICON,{
  flame:'M128 16c8 40 56 64 56 120a56 56 0 01-112 0c0-24 12-40 24-52 4 20 16 28 24 28 0-32-8-56 8-96z',
@@ -2304,7 +2329,7 @@ Object.assign(ICON,{
 .egb{padding:12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egb.l{opacity:.55}.egb svg{width:26px;height:26px;fill:var(--mute)}.egb.t1 svg{fill:#A9703B}.egb.t2 svg{fill:#8A9199}.egb.t3 svg{fill:#C99A1E}.egb.t4 svg{fill:#7B4FB0}
 .egb b{display:block;font:600 14px var(--body);margin-top:4px}.egb span{display:block;font-size:12px;line-height:1.35;color:var(--mute);margin-top:2px}.egb u{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--fg) 12%,transparent);margin-top:8px;overflow:hidden}.egb u i{display:block;height:100%;background:var(--accent)}.egb em{font:600 11px var(--body);font-style:normal;color:var(--accent);margin-top:6px;display:block}
 .egtoast{position:fixed;z-index:60;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;max-width:92vw;padding:10px 16px;border-radius:14px;background:var(--fg);color:var(--bg);font:500 13.5px/1.35 var(--body);transition:all .3s;box-shadow:0 8px 28px rgba(0,0,0,.3)}.egtoast.on{opacity:1;transform:translate(-50%,0)}.egtoast svg{width:22px;height:22px;fill:#E9B06B;flex:none}
-#rtstory{position:fixed;z-index:19;left:50%;transform:translateX(-50%);width:min(560px,92vw);padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel,var(--bg));box-shadow:0 8px 28px rgba(0,0,0,.18);display:none}
+#rtstory.in{animation:rtin .34s ease both}@keyframes rtin{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}\n#rtstory{position:fixed;z-index:19;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 20px));padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel,var(--bg));box-shadow:0 8px 28px rgba(0,0,0,.18);display:none}
 #rtstory b{display:block;font:600 14px var(--body)}#rtstory em{font:italic 500 12px var(--body);color:var(--accent);font-style:normal}#rtstory p{margin:4px 0 0;font-size:13.5px;line-height:1.45}#rtstory button{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;padding:0}#rtstory button svg{width:15px;height:15px;fill:var(--fg)}#rtstory button.off{opacity:.65}
 .egpano{display:grid;gap:10px}.egreg{padding:12px 13px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 4%,transparent)}.egreg h4{margin:0 0 6px;font:600 14.5px var(--body);color:var(--accent)}.egreg dl{margin:0}.egreg dt{font:600 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:8px 0 2px}.egreg dd{margin:0;font-size:13.5px;line-height:1.45}.egreg dd button{all:unset;cursor:pointer;color:var(--fg);text-decoration:underline dotted;text-underline-offset:3px}
 .egnav{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap;justify-content:center}.egnav button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:600 13px var(--body)}
@@ -2448,7 +2473,7 @@ let rtsK='',rtsX='';
  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
 function egStory(R,cur){const el=$('rtstory');if(!el)return;const S=egStories(R.r);let s=null;for(const q of S)if(q.i<=cur.idx)s=q;
  if(!s){el.style.display='none';rtsK='';return}
- const k=R.r.id+'|'+s.i;if(k!==rtsK){rtsK=k;el.querySelector('em').textContent=ekYr(Math.round(s.y));el.querySelector('b').textContent=s.nm;el.querySelector('p').textContent=L==='tr'?s.tr:s.en;if(egSp.on)egSpeakStop()}
+ const k=R.r.id+'|'+s.i;if(k!==rtsK){rtsK=k;el.querySelector('em').textContent=ekYr(Math.round(s.y));el.querySelector('b').textContent=s.nm;el.querySelector('p').textContent=L==='tr'?s.tr:s.en;if(egSp.on)egSpeakStop();el.classList.remove('in');void el.offsetWidth;el.classList.add('in')}
  if(rtsX===k){el.style.display='none';return}el.style.display='block';const bar=$('rtbar');if(bar)el.style.top=(bar.offsetTop+bar.offsetHeight+8)+'px'}
 function egStoryHide(){const el=$('rtstory');if(el){el.style.display='none';el.style.transform='';el.style.opacity=''}rtsK='';rtsX='';egSpeakStop()}
 
