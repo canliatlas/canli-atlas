@@ -1614,13 +1614,12 @@ function ekHub(){
   ['otd','cal',ekT('Günün olayı','On this day'),ekT('Bugünün tarihinde dünyada neler oldu?','What happened on this date in history?')],
   ['qz','quiz',ekT('Tarih sınavı','History quiz'),ekT('10 soruluk bilgi yarışması','A 10-question quiz')],
   ['fav','star',ekT('Favoriler ve notlar','Favourites and notes'),ekT('Kaydettiklerin ve kendi notların','Your saved items and notes')],
-  ['shr','share',ekT('Paylaşım kartı','Share card'),ekT('Bu yılı görsel olarak paylaş','Share this year as an image')],
-  ['anek','crown',ekT('Tarih Anekdotları','History Anecdotes'),ekT('En büyükler, en eskiler, ilkler','The biggest, oldest and firsts')],
+    ['anek','crown',ekT('Tarih Anekdotları','History Anecdotes'),ekT('En büyükler, en eskiler, ilkler','The biggest, oldest and firsts')],
   ['okul','graduation-cap',ekT('Okul modu','School mode'),ekT('Dersle uyumlu turlar ve çalışma','Guided tours and study')]];
  const b=ekPanel(ekT('Atlas araçları','Atlas tools'),ekT('Keşfetmenin yeni yolları','New ways to explore'),`<div class="ekgrid">${it.map(([k,i,t,d])=>`<button class="ektool" data-ek="${k}">${ico(i)}<b>${t}</b><span>${d}</span></button>`).join('')}</div>${ekInstallRow()}`);
  b.querySelectorAll('[data-ek]').forEach(x=>x.onclick=()=>ekGo(x.dataset.ek));
  const ins=b.querySelector('#ekInst');if(ins)ins.onclick=ekInstall}
-function ekGo(k){({cmp:()=>ekCompare(),rt:ekRoutes,otd:ekToday,qz:ekQuiz,fav:ekFavs,shr:ekShare,anek:()=>{ekClose();recCard()},okul:()=>{ekClose();$('school').click()}})[k]()}
+function ekGo(k){({cmp:()=>ekCompare(),rt:ekRoutes,otd:ekToday,qz:ekQuiz,fav:ekFavs,anek:()=>{ekClose();recCard()},okul:()=>{ekClose();$('school').click()}})[k]()}
 let ekDefer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ekDefer=e});
 const ekInstallRow=()=>`<p class="ekfoot"><button class="ekbtn" id="ekInst">${ico('dl')}<span>${ekT('Uygulamayı yükle ve çevrimdışı kullan','Install and use offline')}</span></button></p>`;
 async function ekInstall(){if(ekDefer){ekDefer.prompt();try{await ekDefer.userChoice}catch(e){}ekDefer=null;return}
@@ -1778,10 +1777,49 @@ function ekShare(){const W0=1080,H0=1350,cv=document.createElement('canvas');cv.
  line(ekT('Bu yıl doğanlar','Born this year'),born);line(ekT('Bu yıl ölenler','Died this year'),died);
  if(y0===1056){g.fillStyle=fg;g.font=`italic 500 36px ${HF}`;g.fillText(ekT('Tarihte bir yıl, haritada bir dünya.','One year in history, a whole world on the map.'),84,y0+30)}
  g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText(ekT('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas','Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas'),84,H0-92);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0) · Sınırlar: Cliopatria (CC BY 4.0) · Kıyılar: Natural Earth','Data: Wikidata (CC0) · Borders: Cliopatria (CC BY 4.0) · Coasts: Natural Earth'),84,H0-60);
- cv.toBlob(bl=>{const url=URL.createObjectURL(bl),fn=`canli-atlas-${year}.png`;
-  const box=ekPanel(ekT('Paylaşım kartı','Share card'),ekT('Bu yıl için hazır görsel','Ready-made image for this year'),`<img class="ekimg" src="${url}" alt=""><p class="ekfoot">${ekBtn('sh',ekT('Paylaş','Share'),'share',true)}${ekBtn('dl',ekT('PNG indir','Download PNG'),'dl')}</p>`);
-  box.querySelector('[data-ek=dl]').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove()};
-  box.querySelector('[data-ek=sh]').onclick=async()=>{const f=new File([bl],fn,{type:'image/png'});try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'Canlı Atlas'});else box.querySelector('[data-ek=dl]').click()}catch(e){}}},'image/png')}
+ cv.toBlob(bl=>ekDeliver(bl,`canli-atlas-${year}.png`),'image/png')}
+
+async function ekDeliver(bl,fn){const f=new File([bl],fn,{type:'image/png'});
+ if(coarse&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'Canlı Atlas'});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const url=URL.createObjectURL(bl),can=!!navigator.share&&!!navigator.canShare?.({files:[f]}),cp=!!(navigator.clipboard&&window.ClipboardItem);
+ const box=ekPanel(ekT('Paylaş','Share'),ekT('Kartın görseli hazır','Image of this card is ready'),`<img class="ekimg" src="${url}" alt=""><p class="ekfoot">${can?ekBtn('sh',ekT('Paylaş','Share'),'share',true):''}${cp?ekBtn('cp',ekT('Görseli kopyala','Copy image'),'note',!can):''}${ekBtn('dl',ekT('PNG indir','Download PNG'),'dl',!can&&!cp)}</p><p class="ekfoot ekn" id="ekmsg"></p>`);
+ box.querySelector('[data-ek=dl]').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove()};
+ const sh=box.querySelector('[data-ek=sh]');if(sh)sh.onclick=async()=>{try{await navigator.share({files:[f],title:'Canlı Atlas'})}catch(e){}};
+ const c=box.querySelector('[data-ek=cp]');if(c)c.onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':bl})]);$('ekmsg').textContent=ekT('Görsel panoya kopyalandı; istediğin yere yapıştır.','Image copied; paste it anywhere.')}catch(e){$('ekmsg').textContent=ekT('Kopyalanamadı, PNG indir.','Could not copy, download the PNG.')}}}
+
+/* ---------- her kart için paylaşım ---------- */
+function ekWrap(g,t,x,y,w,lh,max){const words=String(t).split(/\s+/).filter(Boolean),lines=[];let line='';
+ for(let k=0;k<words.length;k++){const tt=line?line+' '+words[k]:words[k];if(g.measureText(tt).width>w&&line){lines.push(line);line=words[k]}else line=tt}
+ if(line)lines.push(line);let cut=lines.length>max;const out=lines.slice(0,max);
+ if(cut){let l=out[max-1];while(l.length>1&&g.measureText(l+'…').width>w)l=l.replace(/\s*\S+$/,'');out[max-1]=l.replace(/[,;:\s]+$/,'')+'…'}
+ out.forEach((l,n)=>g.fillText(l,x,y+n*lh));return out.length}
+function ekShareCard(){
+ if(cardKey==='year'||$('card').hidden){ekShare();return}
+ const W0=1080,H0=1350,cv=document.createElement('canvas');cv.width=W0;cv.height=H0;const g=cv.getContext('2d'),dk=isDark();
+ const bg=dk?'#17110B':'#EBDDB4',pn=dk?'#20180F':'#F3E6C4',fg=dk?'#EADBB8':'#3B2412',mt=dk?'#A58C64':'#7A5A38',ac=dk?'#D9704F':'#9B2D20',ln=dk?'#4B3A25':'#C9AC72';
+ const HF='"Fraunces",Georgia,serif',BF='"Inter",system-ui,sans-serif';
+ g.fillStyle=bg;g.fillRect(0,0,W0,H0);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H0-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H0-72);
+ g.fillStyle=mt;g.font=`600 26px ${BF}`;g.letterSpacing='6px';g.fillText('CANLI ATLAS',84,110);g.letterSpacing='0px';
+ const title=($('cardTitle')?.innerText||'').trim(),sub=($('cardSub')?.innerText||'').trim();let y0=230;
+ g.fillStyle=fg;g.font=`500 84px ${HF}`;const tw=W0-168;let sz=84;while(g.measureText(title).width>tw*1.9&&sz>44){sz-=4;g.font=`500 ${sz}px ${HF}`}
+ y0+=ekWrap(g,title,84,y0,tw,sz*1.12,2)*sz*1.12-sz*0.1;
+ if(sub&&sub.length<=80){g.fillStyle=ac;g.font=`600 30px ${BF}`;y0+=14;y0+=ekWrap(g,sub,84,y0+10,tw,40,2)*40+10}
+ // görsel: karttaki bayrak/portre (yalnızca aynı kaynaktan olanlar; aksi halde tuval kirlenir)
+ let im=null;{const cvs=document.querySelector('#cardHead canvas,#cardBody canvas.face');if(cvs&&cvs.width>30){im=cvs;im.naturalWidth=cvs.width;im.naturalHeight=cvs.height}}
+ if(!im)for(const el of document.querySelectorAll('#cardBody img,#cardHead img')){if(el.naturalWidth>40&&/^(data:|blob:|)/.test(el.src)&&(el.src.startsWith('data:')||el.src.startsWith('blob:')||el.src.startsWith(location.origin))){im=el;break}}
+ y0+=24;const imgH=im?(im.tagName==='CANVAS'?230:cardKey==='polity'?260:380):0;
+ if(!im&&(cardKey==='polity')){const fh=520;g.save();g.beginPath();g.roundRect(84,y0,W0-168,fh,22);g.clip();g.fillStyle=pn;g.fillRect(84,y0,W0-168,fh);const sw=base.width,sh=base.height,sc=Math.max((W0-168)/sw,fh/sh);g.drawImage(base,84+((W0-168)-sw*sc)/2,y0+(fh-sh*sc)/2,sw*sc,sh*sc);g.restore();g.strokeStyle=fg;g.lineWidth=3;g.beginPath();g.roundRect(84,y0,W0-168,fh,22);g.stroke();y0+=fh+36}
+ if(im){const iw=im.naturalWidth,ih=im.naturalHeight,box=Math.min(W0-168,imgH*1.6),bh=imgH;const sc=Math.min(box/iw,bh/ih),dw=iw*sc,dh=ih*sc,dx=84,dy=y0;g.save();g.beginPath();g.roundRect(dx,dy,dw,dh,16);g.clip();try{g.drawImage(im,dx,dy,dw,dh)}catch(e){}g.restore();g.strokeStyle=ln;g.lineWidth=2;g.beginPath();g.roundRect(dx,dy,dw,dh,16);g.stroke();y0+=dh+36}
+ // metin: kartın ilk anlamlı paragrafları
+ const ps=[...document.querySelectorAll('#cardBody p')].filter(p=>!p.classList.contains('src')&&!p.classList.contains('note')&&p.innerText.trim().length>50).map(p=>p.innerText.trim());
+ let body=ps.slice(0,3).join(' ');if(!body)body=($('cardBody')?.innerText||'').replace(/\s+/g,' ').trim();body=body.slice(0,900);
+ g.fillStyle=fg;g.font=`400 33px ${BF}`;const left=Math.max(2,Math.floor((H0-190-y0)/50));ekWrap(g,body,84,y0+34,W0-168,50,left);
+ g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',84,H0-92);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0), Vikipedi (CC BY-SA) · Sınırlar: Cliopatria (CC BY 4.0)','Data: Wikidata (CC0), Wikipedia (CC BY-SA) · Borders: Cliopatria (CC BY 4.0)'),84,H0-60);
+ try{cv.toBlob(bl=>bl&&ekDeliver(bl,`canli-atlas-${(title||'kart').replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}.png`),'image/png')}catch(e){ekShare()}}
+function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden){$('shBtn')?.remove();return}
+ let b=$('shBtn');if(!b){b=document.createElement('button');b.id='shBtn';b.onclick=ekShareCard;hb.insertBefore(b,hb.firstChild)}
+ b.innerHTML=ico('share');const t=ekT('Paylaş','Share');b.title=t;b.setAttribute('aria-label',t)}
+{const _f2=fill;fill=function(...a){const r=_f2.apply(this,a);try{shDecorate()}catch(e){}return r}}
 
 /* ---------- araç çubuğu düğmesi ve çevrimdışı ---------- */
 {const b=document.createElement('button');b.id='ek';b.innerHTML=ico('apps');const t=ekT('Atlas araçları','Atlas tools');b.title=t;b.setAttribute('aria-label',t);b.onclick=ekHub;const r=$('rec');r.after(b)}
