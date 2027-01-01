@@ -616,6 +616,8 @@ function fill(title,sub,body,em){{const s=document.documentElement.style,tr=L===
  for(const d of box.querySelectorAll('details'))if(open.has(d.dataset.k))d.open=true;
  $('card').scrollTop=top;enhance()}
 $('cardBody').addEventListener('toggle',e=>{if(e.target.open)enhance()},true);
+{const f0=fill;fill=function(...a){const r=f0.apply(this,a);try{flagUp()}catch(e){}return r}}
+function flagUp(){const h=document.querySelector('#cardHead>div');if(!h)return;h.querySelector('.hFlag')?.remove();const fb=document.querySelector('#cardBody .flagbox');if(!fb)return;const fl=fb.firstElementChild;if(!fl||fl.tagName==='P')return;const w=document.createElement('div');w.className='hFlag';w.append(fl);h.prepend(w)}
 const fold2=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary>${html}</details>`;
 function closeInfo(){if(innerWidth>=1000&&innerHeight>=600&&!$('card').hidden)return;selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true}
 function focusOn(x,y,k){flyTo(x,y,k);const s=scale();if(W<=700)view.y-=H*.2/s;else view.x+=190/s;clampView()}
@@ -1199,6 +1201,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.21','2027-01-01',['Devlet kartlarında bayrak artık kartın en üstünde, devlet adının üzerinde yer alıyor; bilgi başlığı altında kalıyor.'],['On state cards the flag now sits at the very top, above the state name, with the info header below it.']],
  ['1.20','2027-01-01',['Kişi kartında “hayatta, yaklaşık X yaşında” kutusu yerine doğum ve ölüm yıllı bir yaşam cetveli geldi; kayan nokta seçili yıla göre ilerler ve altında kişinin yaşı yazar.'],['On person cards the “alive, about X years old” box is replaced by a life ruler from birth to death year; the marker follows the selected year with the person’s age beneath it.']],
  ['1.19','2027-01-01',['Kart tasarımı yenilendi: portre ve ad ortada, bilgiler çipler hâlinde, Dinle / Paylaş / Favori / Haritada / Kapat düğmeleri yazılı olarak kartın altındaki eylem çubuğunda.'],['Card redesign: portrait and name centred, facts shown as chips, and the Listen / Share / Save / On map / Close buttons now sit with labels in an action bar at the bottom of the card.']],
  ['1.18','2027-01-01',['Kartlardaki Vikipedi özeti artık açılır-kapanır değil: kart açıldığında özetin tamamı doğrudan kartta görünür, “Vikipedi özeti” başlığı kaldırıldı. Kaynak bilgisi altta yer almaya devam eder.'],['The Wikipedia summary on cards is no longer collapsible: the full summary shows directly when a card opens, without a “Wikipedia summary” heading. The source credit stays at the bottom.']],
@@ -1272,7 +1275,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.20',FB_MAX=1500;
+const APP_VER='v1.21',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
