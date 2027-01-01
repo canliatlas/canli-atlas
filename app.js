@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.9','2027-01-01',['Yönetim panelinde sekme ve özet kutularının yazıları düzeltildi; kelimeler artık bölünmüyor, mobil ve bilgisayarda düzenli görünüyor.'],['Management panel tabs and summary tiles were tidied up; labels no longer break and look clean on mobile and desktop.']],
  ['1.8','2027-01-01',['Kişi kartlarının üstüne küçük bir bilgi bloğu eklendi: doğum yeri ve meslek (Wikidata, CC0).'],['Person cards now open with a small info block: place of birth and occupation (Wikidata, CC0).']],
  ['1.7','2026-12-28',['Doğum günü paylaşım kartı yeniden tasarlandı: daha okunaklı yerleşim, aydınlık ve karanlık tema desteği ve uygulama tanıtım bandı.'],['The birthday share card was redesigned: a clearer layout, light and dark theme support and an app promo banner.']],
  ['1.6','2026-12-28',['Kart kapatıldığında ya da uygulama arka plana alındığında sesli anlatım artık duruyor.'],['Narration now stops when you close the card or send the app to the background.']],
@@ -1257,7 +1258,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.8',FB_MAX=1500;
+const APP_VER='v1.9',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3340,7 +3341,7 @@ const AV={pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
 const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
- sUsers:'Kullanıcı',sPro:'PRO',sFree:'Ücretsiz',sAdm:'Yönetici',sNew:'Son 7 gün yeni',sAct:'Son 7 gün aktif',sExp:'7 günde bitecek PRO',sUnv:'Doğrulanmamış',sBan:'Askıda',
+ sUsers:'Kullanıcı',sPro:'PRO',sFree:'Ücretsiz',sAdm:'Yönetici',sNew:'Son 7 gün yeni',sAct:'Son 7 gün aktif',sExp:'PRO bitiyor',sUnv:'Doğrulanmamış',sBan:'Askıda',
  search:'E-posta veya ad ara',fAll:'Hepsi',fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
  joined:'Kayıt',seen:'Son görülme',never:'—',prov:'Giriş yöntemi',access:'Erişim',until:'PRO bitişi',forever:'Süresiz',verified:'E-posta',yes:'Doğrulandı',no:'Doğrulanmadı',
  grants:'PRO geçmişi',pays:'Ödemeler',noRec:'Kayıt yok',g30:'30 gün',g90:'90 gün',g365:'1 yıl',gInf:'Süresiz',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',ban:'Hesabı askıya al',unban:'Askıyı kaldır',
@@ -3348,7 +3349,7 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',unban:'Askıyı kaldırdı'},
  badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
  en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
- sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO ending in 7 days',sUnv:'Unverified',sBan:'Suspended',
+ sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO expiring',sUnv:'Unverified',sBan:'Suspended',
  search:'Search email or name',fAll:'All',fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
  joined:'Joined',seen:'Last seen',never:'—',prov:'Sign-in method',access:'Access',until:'PRO ends',forever:'No end',verified:'Email',yes:'Verified',no:'Not verified',
  grants:'PRO history',pays:'Payments',noRec:'No records',g30:'30 days',g90:'90 days',g365:'1 year',gInf:'No end',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',ban:'Suspend account',unban:'Lift suspension',
