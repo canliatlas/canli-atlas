@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.39','2027-01-02',['İletişim adresi değişti: canliatlas.destek@gmail.com'],['New contact address: canliatlas.destek@gmail.com']],
  ['1.38','2027-01-02',['Tanıtım filmi yenilendi: yeni seslendirme; atlas araçları, okul modu, sınavlar ve rozetler de anlatılıyor'],['New intro film: new narration, now covering the atlas tools, school mode, quizzes and badges']],
  ['1.37','2027-01-02',['Üye olmayan ziyaretçileri müzikli ve seslendirmeli kısa bir tanıtım filmi karşılıyor'],['New visitors are greeted by a short intro film with music and narration']],
  ['1.36','2027-01-02',['Kayıtlı olmayan ziyaretçiler önce ücretsiz kayda yönlendiriliyor, kayıttan sonra PRO seçeneği geliyor','PRO satın alma açılana kadar e-postayla 7 günlük PRO deneme istenebiliyor'],['Visitors are first guided to free sign-up, then to the PRO option','Until PRO purchases open, a 7-day PRO trial can be requested by email']],
@@ -1283,7 +1284,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.38',FB_MAX=1500;
+const APP_VER='v1.39',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
