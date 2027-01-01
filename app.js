@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.34','2027-01-01',['Bilgisayarda da kartlar telefondaki görünümü aldı: çerçeveli kart, küçük çerçeveli alt çubuk ve Kapat düğmesi'],['Cards on desktop now match the phone design: framed card, compact framed button bar and a Close button']],
  ['1.33','2027-01-01',['Kartların alt çubuğuna “Geri” düğmesi eklendi: bir karttan kişiye, olaya ya da başka devlete geçtiğinizde önceki karta kaldığınız yerden dönersiniz'],['Cards now have a “Back” button in the bottom bar: after opening a person, event or another state from a card, you return to the previous card where you left off']],
  ['1.32','2027-01-01',['Telefonda kartların alt düğme çubuğu küçültüldü ve çerçevelendi; kartta yazıya daha çok yer kaldı','Kart içindeki küçük bağlantılara dokunmak kolaylaştı'],['The button bar at the bottom of cards on phones is smaller and framed, leaving more room for text','Small links inside cards are easier to tap']],
  ['1.31','2027-01-01',['Telefonda açılan kartlara belirgin bir çerçeve eklendi; yazılar artık haritayla karışmıyor'],['Cards on phones now have a clear frame, so text no longer blends into the map']],
@@ -1277,7 +1278,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.33',FB_MAX=1500;
+const APP_VER='v1.34',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1402,7 +1403,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.tab!=null){yTab=d.tab;yearCard()}
  else if(d.layer!=null){off.has(d.layer)?off.delete(d.layer):off.add(d.layer);b.setAttribute('aria-pressed',!off.has(d.layer));dirty=true}});
 $('head').onclick=()=>cardKey==='year'?closeInfo():showYear();
-{const hb=document.querySelector('#cardHead .headBtns');if(hb)$('card').appendChild(hb)}$('cardX').onclick=closeInfo;$('cardGo').innerHTML=ico('map-pin');$('cardGo').onclick=()=>cardTarget?.();$('find').onclick=searchCard;$('rec').onclick=recCard;$('about').onclick=aboutCard;
+{const hb=document.querySelector('#cardHead .headBtns');if(hb)$('card').appendChild(hb)}$('cardX').onclick=()=>{closeInfo();if(!$('card').hidden){selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true;dirty=true}};$('cardGo').innerHTML=ico('map-pin');$('cardGo').onclick=()=>cardTarget?.();$('find').onclick=searchCard;$('rec').onclick=recCard;$('about').onclick=aboutCard;
 // MÖ/MS anahtarı gizli seçimle eş tutulur
 function syncEra(){for(const b of document.querySelectorAll('.era button'))b.setAttribute('aria-checked',b.dataset.era===$('era2').value)}
 document.querySelector('.era').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();$('era2').value=b.dataset.era;syncEra();$('yin').focus()});
