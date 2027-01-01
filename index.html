@@ -104,6 +104,8 @@
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 </head>
 <body>
 
@@ -576,6 +578,43 @@ li.ys button.link+.ysd,li.ys b+.ysd{display:block;margin:1px 0 0}
 .tline .ends{position:relative;display:block;height:20px}.tline .ends .l,.tline .ends button.inl.l{position:absolute!important;left:0;top:0}.tline .ends .r,.tline .ends button.inl.r{position:absolute!important;right:0;top:0;text-align:right}.tline .ends .mid{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%);left:clamp(calc(var(--lw) + var(--mw)/2),var(--p),calc(100% - var(--rw) - var(--mw)/2));transition:left .25s}
 figure.flagbox{display:flex;justify-content:center;margin:8px 0 12px}figure.flagbox .flag{box-shadow:0 2px 8px rgba(0,0,0,.18)}
 </style>
+<style>
+#tnt{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:max(10px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse at 50% 35%,#F3E6C4,#E4D3A4 75%);color:#3B2412;font-family:Inter,system-ui,sans-serif;transition:opacity .35s;box-sizing:border-box}
+#tnt[hidden]{display:none!important}#tnt.gone{opacity:0;pointer-events:none}#tnt *{box-sizing:border-box}
+#tntV{position:relative;aspect-ratio:3/4;height:min(calc(100vh - 236px),calc((100vw - 24px)*4/3));height:min(calc(100dvh - 236px),calc((100vw - 24px)*4/3));max-width:100%;border:2.5px solid #8A5A2B;border-radius:18px;overflow:hidden;background:#EBDDB4;box-shadow:0 0 0 1.5px #F3E6C4,0 0 0 3px rgba(59,36,18,.55),0 8px 26px rgba(40,24,10,.4);flex:none}
+#tntV video{display:block;width:100%;height:100%;object-fit:cover}
+#tntS{position:absolute;right:10px;bottom:14px;display:flex;align-items:center;gap:7px;height:44px;padding:0 16px;border-radius:22px;border:0;background:#9B2D20;color:#F7ECCF;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.35);cursor:pointer}#tntS[hidden]{display:none}#tntS svg{width:18px;height:18px;fill:currentColor}
+#tntP{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(59,36,18,.18)}#tntP i{display:block;height:100%;width:0;background:#9B2D20}
+#tntC{min-height:42px;max-width:620px;margin:2px 4px 0;text-align:center;font:600 15px/1.4 Inter,system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
+#tntB{display:flex;gap:8px;width:100%;max-width:440px}#tntB button{flex:1;min-height:48px;border-radius:12px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer;border:1.5px solid #8A5A2B;background:#F3E6C4;color:#3B2412;padding:0 10px}#tntB button:first-child{flex:1.5;background:#9B2D20;border-color:#9B2D20;color:#F7ECCF}
+#tntG{border:0;background:none;color:#6B4A2A;font:500 13.5px Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 12px;cursor:pointer}
+@media(min-aspect-ratio:1/1){#tntV{aspect-ratio:16/9;height:min(calc(100vh - 200px),calc((100vw - 48px)*9/16));height:min(calc(100dvh - 200px),calc((100vw - 48px)*9/16))}}
+@media(min-aspect-ratio:1/1) and (max-height:520px){#tnt{display:grid;grid-template-columns:auto minmax(200px,1fr);grid-template-rows:1fr auto auto 1fr;gap:8px 16px;align-items:center;justify-items:center}#tntV{grid-row:1/5;height:min(calc(100dvh - 24px),calc((100vw - 260px)*9/16))}#tntC{grid-row:1;align-self:end}#tntB{grid-row:2;flex-direction:column}#tntB button:first-child{flex:1}#tntG{grid-row:3}}
+#tnt button:focus-visible{outline:3px solid #3B2412;outline-offset:2px}
+</style>
+<div id="tnt" role="dialog" aria-modal="true" hidden><div id="tntV"><video playsinline preload="auto"></video><div id="tntP"><i></i></div><button id="tntS" type="button" hidden></button></div><div id="tntC"></div><div id="tntB"><button type="button" data-t="up"></button><button type="button" data-t="in"></button></div><button id="tntG" type="button" data-t="see"></button></div>
+<script src="config.js"></script>
+<script>/* üye olmayan ziyaretçiye tanıtım filmi: harita arkada yüklenirken oynar */
+(function(){try{
+ var q=location.hash+location.search,get=function(k){try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}};
+ var force=/[?&]film(&|$)/.test(location.search);
+ if(!force&&(!window.ATLAS_CFG||!ATLAS_CFG.gating||get('za2_sess')||get('za2_film')||/access_token|error|code=|#otd|#atlas/.test(q)))return;
+ var tr=(get('lang')||((navigator.language||'').indexOf('tr')===0?'tr':'en'))==='tr',$=function(i){return document.getElementById(i)},b=$('tnt'),v=b.querySelector('video'),land=matchMedia('(min-aspect-ratio:1/1)').matches,n='film/tanitim-'+(land?'y':'d');
+ var C=tr?[[.7,'Canlı Atlas. Zamanda yolculuk.'],[4.1,'Bir yıl seçin, dünya haritası o yıla dönsün.'],[7.2,'Üç yüz bin yıl, tek bir zaman cetvelinde.'],[10.9,'Bir devlete dokunun: sınırları, başkenti ve hükümdarları karşınıza gelsin.'],[18,'Binlerce kişiyi, olayı ve tarihî yapıyı keşfedin.'],[22.7,'Büyük seferleri harita üzerinde izleyin, tarih sınavlarıyla kendinizi deneyin.'],[29.9,'Ücretsiz kayıt olun, tarihi haritada yaşayın.']]
+ :[[.7,'Canlı Atlas. A journey through time.'],[4.1,'Pick a year and watch the world map change to it.'],[7.2,'Three hundred thousand years on one timeline.'],[10.9,'Tap a state to see its borders, capital and rulers.'],[18,'Discover thousands of people, events and historic sites.'],[22.7,'Follow great campaigns on the map and test yourself with history quizzes.'],[29.9,'Sign up free and live history on the map.']];
+ var ic='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',s=$('tntS'),c=$('tntC'),pr=$('tntP').firstChild,last=-1;
+ b.setAttribute('aria-label',tr?'Canlı Atlas tanıtım filmi':'Canlı Atlas intro film');
+ b.querySelector('[data-t=up]').textContent=tr?'Ücretsiz kayıt ol':'Sign up free';b.querySelector('[data-t=in]').textContent=tr?'Giriş yap':'Sign in';$('tntG').textContent=tr?'Üye olmadan 1453 yılına göz at':'Look around 1453 without an account';
+ var lab=function(t){s.innerHTML=ic+t;s.hidden=false};
+ v.poster=n+'.jpg';v.src=n+'.mp4';b.hidden=false;
+ v.ontimeupdate=function(){var t=v.currentTime,i=0;for(var k=0;k<C.length;k++)if(t>=C[k][0])i=k;if(i!==last){last=i;c.textContent=C[i][1]}if(v.duration)pr.style.width=t/v.duration*100+'%'};
+ c.textContent=C[0][1];
+ v.onended=function(){lab(tr?'Yeniden izle':'Watch again')};
+ s.onclick=function(){v.muted=false;v.currentTime=0;s.hidden=true;v.play().catch(function(){lab(tr?'Oynat':'Play')})};
+ var p=v.play();if(p)p.catch(function(){v.muted=true;v.play().then(function(){lab(tr?'Sesi aç':'Sound on')},function(){lab(tr?'Filmi oynat':'Play film')})});
+ document.addEventListener('visibilitychange',function(){if(b.hidden)return;if(document.hidden)v.pause();else if(!v.ended&&v.currentTime>0)v.play().catch(function(){})});
+ b.onclick=function(e){var t=e.target.closest('[data-t]');if(!t)return;v.pause();b.classList.add('gone');setTimeout(function(){b.hidden=true;v.removeAttribute('src');v.load()},380);try{sessionStorage.setItem('za2_film','1')}catch(x){}window.TNT_GO=t.getAttribute('data-t');if(window.tntGo)window.tntGo()};
+ window.TNT_V=v}catch(e){}})();</script>
 <div id="boot" role="status"><svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><circle class="orb" cx="100" cy="100" r="92"/><g class="spin"><circle class="sph" cx="100" cy="100" r="70"/>
 <ellipse class="mer" cx="100" cy="100" rx="70" ry="70"><animate attributeName="rx" values="70;0;70" dur="6s" repeatCount="indefinite"/></ellipse>
 <ellipse class="mer" cx="100" cy="100" rx="35" ry="70"><animate attributeName="rx" values="35;70;35;0;35" dur="6s" repeatCount="indefinite"/></ellipse>
@@ -601,7 +640,7 @@ figure.flagbox{display:flex;justify-content:center;margin:8px 0 12px}figure.flag
  <div id="pkEv"><button id="pkPrev" type="button"></button><button id="pkNext" type="button"></button></div>
  <div class="pkChips" id="pkChips"></div></div></div></div>
 <section id="card" class="glass" hidden><div id="cardHead"><div><h2 id="cardTitle"></h2></div><span class="headBtns"><button id="cardGo" hidden></button><button id="cardX"></button></span></div><span id="cardSub" class="note"></span><div id="cardBody"></div></section>
-<script src="data.js"></script><script src="data2.js"></script><script src="people.js"></script><script src="people2.js"></script><script src="extra.js"></script><script src="names.js"></script><script src="verified.js"></script><script src="sites_info.js"></script><script src="borders_check.js"></script><script src="config.js"></script><script src="app.js"></script>
+<script src="data.js"></script><script src="data2.js"></script><script src="people.js"></script><script src="people2.js"></script><script src="extra.js"></script><script src="names.js"></script><script src="verified.js"></script><script src="sites_info.js"></script><script src="borders_check.js"></script><script src="app.js"></script>
 
 <style>
 .qbs{margin:4px 0 14px}.qbs h4{font:700 11px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:6px 0 10px}

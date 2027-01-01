@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.37','2027-01-02',['Üye olmayan ziyaretçileri müzikli ve seslendirmeli kısa bir tanıtım filmi karşılıyor'],['New visitors are greeted by a short intro film with music and narration']],
  ['1.36','2027-01-02',['Kayıtlı olmayan ziyaretçiler önce ücretsiz kayda yönlendiriliyor, kayıttan sonra PRO seçeneği geliyor','PRO satın alma açılana kadar e-postayla 7 günlük PRO deneme istenebiliyor'],['Visitors are first guided to free sign-up, then to the PRO option','Until PRO purchases open, a 7-day PRO trial can be requested by email']],
  ['1.35','2027-01-01',['Sitenin adresi değişti: canliatlas.github.io/canli-atlas'],['The site has a new address: canliatlas.github.io/canli-atlas']],
  ['1.34','2027-01-01',['Bilgisayarda da kartlar telefondaki görünümü aldı: çerçeveli kart, küçük çerçeveli alt çubuk ve Kapat düğmesi'],['Cards on desktop now match the phone design: framed card, compact framed button bar and a Close button']],
@@ -1280,7 +1281,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.36',FB_MAX=1500;
+const APP_VER='v1.37',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2982,6 +2983,11 @@ function goBack(){const h=HIST.pop();if(!h){hBtn();return}
  if(h.top>0){let off=false;const end=Date.now()+1600,stopIt=()=>{off=true};c.addEventListener('pointerdown',stopIt,{once:true,capture:true});c.addEventListener('wheel',stopIt,{once:true,passive:true});
   const k=cardKey;(function f(){if(off||cardKey!==k||Date.now()>end)return;if(Math.abs(c.scrollTop-h.top)>1)c.scrollTop=h.top;setTimeout(f,50)})()}}
 hBtn();
+
+
+/* ---------- v1.37: tanıtım filminden kayıt/giriş formuna geçiş (harita yüklenmeden basılırsa bekler) ---------- */
+window.tntGo=function(){const g=window.TNT_GO;if(!g)return;if(g==='see'){window.TNT_GO=null;return}const v=$('boot');if(v&&!v.classList.contains('gone')){setTimeout(window.tntGo,200);return}window.TNT_GO=null;_lockAt=0;proFlag(1);AV.tab=g;acctCard()};
+if(window.TNT_GO)window.tntGo();
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
@@ -3556,7 +3562,7 @@ function acctDraw(){
     h+=`</details>`}
    h+=`<details class="acSec" data-k="pw" ${AV.sec.pw?'open':''}><summary>${a.secH}: ${a.changePw}</summary><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form></details>`;
    h+=`<div class="acFoot">${AV.delStep==='ask'?`<p class="note">${a.delAsk}</p>${t==='pro'?`<p class="note acErr">${a.delPro}</p>`:''}${(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?'':`${pwf('delpw',L==='tr'?'Şifrenle onayla (önerilen)':'Confirm with your password (recommended)','current-password')}<div class="row2">${btn('delpw',L==='tr'?'Şifremle onayla':'Confirm with password','prim')}</div>`}<div class="row2">${btn('delmail',(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?a.delSend:(L==='tr'?'Bunun yerine e-posta ile onayla':'Confirm by email instead'),(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?'prim':'')}${btn('delno',a.cancel)}</div>`:AV.delStep==='sent'?`<p class="note acOk">${a.delSent(u.email||'')}</p><div class="row2">${mode==='demo'?btn('delfinal','Demo: bağlantıya tıkladım'):''}${btn('delmail',a.delResend)}${btn('delno',a.cancel)}</div>`:AV.delStep==='final'?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<div class="acFootRow"><button type="button" data-ac="out" class="acOutL">${a.out}</button><button type="button" data-ac="delask" class="acDel">${a.del}</button></div>`}</div>`}}
- if(mode!=='off'){const pb=persHTML();if(u&&h.includes('</dl>'))h=h.replace('</dl>','</dl>'+pb);else h=pb+h}
+ if(mode!=='off'){const pb=persHTML();if(u&&h.includes('</dl>'))h=h.replace('</dl>','</dl>'+pb);else h=h+pb}
  fill(a.title,t==='guest'?a.guest:a.plan[t],`<div class="ac">${h}</div>`);
  const box=$('cardBody');
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
