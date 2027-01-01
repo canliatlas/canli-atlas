@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.40','2027-01-02',['Şifre sıfırlama bağlantısı artık önce yeni şifreyi soruyor; kaydedilmeden hesap açılmıyor'],['The password reset link now asks for a new password first; the account opens only after you save it']],
  ['1.39','2027-01-02',['İletişim adresi değişti: canliatlas.destek@gmail.com'],['New contact address: canliatlas.destek@gmail.com']],
  ['1.38','2027-01-02',['Tanıtım filmi yenilendi: yeni seslendirme; atlas araçları, okul modu, sınavlar ve rozetler de anlatılıyor'],['New intro film: new narration, now covering the atlas tools, school mode, quizzes and badges']],
  ['1.37','2027-01-02',['Üye olmayan ziyaretçileri müzikli ve seslendirmeli kısa bir tanıtım filmi karşılıyor'],['New visitors are greeted by a short intro film with music and narration']],
@@ -1284,7 +1285,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.39',FB_MAX=1500;
+const APP_VER='v1.40',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3253,7 +3254,7 @@ class AErr extends Error{constructor(code,msg,status){super(msg||code);this.code
 const Auth=(()=>{
  const SK='za2_sess',PK='za2_pkce',AK='za2_acc',DK='za2_demo';
  const mode=ACFG.url&&ACFG.key?'supabase':ACFG.demo?'demo':'off';
- let sess=null,acc=null,loading=false,flash=null,refreshing=null,ext={google:false,apple:false};const subs=new Set();
+ let sess=null,acc=null,loading=false,flash=null,pend=null,refreshing=null,ext={google:false,apple:false};const subs=new Set();
  const rmOn=()=>{try{return localStorage.getItem('za2_rm')!=='0'}catch(e){return true}};
  const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||sessionStorage.getItem(k)||'null')}catch(e){return null}};
  const jset=(k,v)=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k);if(v!=null)(rmOn()?localStorage:sessionStorage).setItem(k,JSON.stringify(v))}catch(e){}};
@@ -3373,7 +3374,7 @@ const Auth=(()=>{
    const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
    if(mode==='supabase'){
     if(h.get('access_token')){const s={access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||'',expires_at:+h.get('expires_at')||now()+(+h.get('expires_in')||3600),user:null};
-     s.user=await sb.user(s.access_token);save(s);const dr=(()=>{try{const t=+localStorage.getItem('za2_delreq')||0;localStorage.removeItem('za2_delreq');return Date.now()-t<30*60*1000&&h.get('type')!=='recovery'&&h.get('type')!=='signup'}catch(e){return false}})();flash=dr?{view:'main',delFinal:true}:{view:h.get('type')==='recovery'?'recovery':'main',info:h.get('type')==='recovery'?'':'verified'};history.replaceState(null,'',location.pathname+location.search)}
+     s.user=await sb.user(s.access_token);if(h.get('type')==='recovery')pend=s;else save(s);const dr=(()=>{try{const t=+localStorage.getItem('za2_delreq')||0;localStorage.removeItem('za2_delreq');return Date.now()-t<30*60*1000&&h.get('type')!=='recovery'&&h.get('type')!=='signup'}catch(e){return false}})();flash=dr?{view:'main',delFinal:true}:{view:h.get('type')==='recovery'?'recovery':'main',info:h.get('type')==='recovery'?'':'verified'};history.replaceState(null,'',location.pathname+location.search)}
     else if(h.get('error')||h.get('error_code')){flash={err:h.get('error_code')||'generic'};history.replaceState(null,'',location.pathname+location.search)}
     else if(q.get('code')&&localStorage.getItem(PK)){const v=localStorage.getItem(PK);localStorage.removeItem(PK);const s=norm(await sb.exchange(q.get('code'),v));if(!s.user)s.user=await sb.user(s.access_token);save(s);flash={view:'main'};clean()}
     else if(q.get('error')){flash={err:q.get('error_code')||'generic'};clean()}
@@ -3390,6 +3391,9 @@ const Auth=(()=>{
   oauth:p=>P.oauth(p),
   resend:email=>P.resend(email),
   recover:email=>P.recover(email),
+  get pending(){return pend&&pend.user},   // şifre yenileme bağlantısı: yeni şifre kaydedilene kadar yalnızca bellekte, oturum açılmaz
+  async finishReset(pw){if(!pend)throw new AErr('forbidden');await P.setPassword(pend.access_token,pw);const s=pend;pend=null;await finish(s)},
+  async cancelReset(){const s=pend;pend=null;emit();try{if(s)await P.signOut(s.access_token)}catch(e){}},
   async setPassword(pw){await P.setPassword(await tok(),pw)},
   async requestDelete(){const e=sess&&sess.user&&sess.user.email;if(!e)throw new AErr('forbidden');if(mode==='supabase')await sb.otp(e);try{localStorage.setItem('za2_delreq',String(Date.now()))}catch(_){}},
   progress:{get:async()=>P.progGet(await tok()),put:async d=>P.progPut(await tok(),d)},
@@ -3417,7 +3421,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  remember:'Beni hatırla',delAsk:'Güvenliğin için hesabı silmeden önce e-posta adresine bir onay bağlantısı göndereceğiz. Bağlantıya tıklamadan hesabın silinmez.',delPro:'Aktif PRO üyeliğin de hesapla birlikte sona erer.',delSend:'Onay e-postası gönder',delResend:'Yeniden gönder',delSent:e=>`${e} adresine onay bağlantısı gönderdik. Bağlantıya bu cihazda 20 dakika içinde tıkla; sonra silme düğmesi burada açılır.`,notes:'Bildirimler',markRead:'Okundu işaretle',go:'Giriş yap',make:'Hesap oluştur',google:'Google ile devam et',apple:'Apple ile devam et',or:'ya da',forgot:'Şifremi unuttum',back:'Geri',send:'Bağlantı gönder',
  consent:(p,t)=>`${p} ve ${t} okudum, kabul ediyorum.`,privacy:'Gizlilik politikasını',terms:'kullanım koşullarını',
  verify:'Doğrulama bağlantısı e-postana gönderildi. Bağlantıya dokunduktan sonra giriş yapabilirsin; gelmediyse istenmeyen klasörüne bak.',
- verified:'E-posta doğrulandı, giriş yapıldı.',resetSent:'Bu e-posta kayıtlıysa şifre yenileme bağlantısı gönderildi.',resetTitle:'Yeni şifre belirle',resetHint:'Şifre yenileme bağlantısıyla geldin; yeni şifreni yaz.',
+ verified:'E-posta doğrulandı, giriş yapıldı.',resetSent:'Bu e-posta kayıtlıysa şifre yenileme bağlantısı gönderildi.',resetTitle:'Yeni şifre belirle',resetHint:'Yeni şifreni yaz. Kaydettiğinde hesabın açılır; kaydetmeden çıkarsan giriş yapılmaz.',
  pwSaved:'Şifre güncellendi.',savePw:'Şifreyi kaydet',changePw:'Şifreyi değiştir',out:'Çıkış yap',signedAs:'Giriş yapan',
  del:'Hesabı sil',delWarn:'Hesabın ve ona bağlı tüm veriler kalıcı olarak silinir; geri alınamaz. Mağazadan başlattığın bir abonelik varsa onu ayrıca mağaza hesabından iptal etmelisin.',delYes:'Evet, hesabımı kalıcı olarak sil',cancel:'Vazgeç',deleted:'Hesabın silindi.',
  plan:{guest:'Misafir',free:'Ücretsiz',pro:'PRO',admin:'Yönetici',owner:'Sahip'},
@@ -3436,7 +3440,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  remember:'Remember me',delAsk:'For your safety we will email you a confirmation link before deleting. Nothing is deleted until you open it.',delPro:'Your active PRO membership will also end with the account.',delSend:'Send confirmation email',delResend:'Send again',delSent:e=>`We sent a confirmation link to ${e}. Open it on this device within 20 minutes; the delete button then unlocks here.`,notes:'Notifications',markRead:'Mark as read',go:'Sign in',make:'Create account',google:'Continue with Google',apple:'Continue with Apple',or:'or',forgot:'Forgot password',back:'Back',send:'Send link',
  consent:(p,t)=>`I have read and accept the ${p} and the ${t}.`,privacy:'privacy policy',terms:'terms of use',
  verify:'A verification link was sent to your email. Tap it, then sign in; if it does not arrive, check your spam folder.',
- verified:'Email verified and signed in.',resetSent:'If this email is registered, a password reset link was sent.',resetTitle:'Set a new password',resetHint:'You came from a password reset link; enter your new password.',
+ verified:'Email verified and signed in.',resetSent:'If this email is registered, a password reset link was sent.',resetTitle:'Set a new password',resetHint:'Enter your new password. Saving it opens your account; if you leave without saving, you are not signed in.',
  pwSaved:'Password updated.',savePw:'Save password',changePw:'Change password',out:'Sign out',signedAs:'Signed in as',
  del:'Delete account',delWarn:'Your account and all data tied to it are deleted permanently and cannot be recovered. If you started a subscription through a store, you must cancel it separately in your store account.',delYes:'Yes, delete my account permanently',cancel:'Cancel',deleted:'Your account was deleted.',
  plan:{guest:'Guest',free:'Free',pro:'PRO',admin:'Admin',owner:'Owner'},
@@ -3534,7 +3538,7 @@ function acctDraw(){
  if(mode==='off')h=`<p>${a.off}</p>`;
  else{
   if(mode==='demo')h+=`<p class="note demo">${a.demo}</p>`;
-  if(AV.view==='recovery'&&u)h+=`<h3>${a.resetTitle}</h3><p class="note">${a.resetHint}</p><form data-sub="recovery" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('recovery',a.savePw)}</div></form>${msgs}`;
+  if(Auth.pending)h+=`<h3>${a.resetTitle}</h3><p class="note">${a.resetHint}</p><form data-sub="recovery" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('recovery',a.savePw)}${btn('recno',a.cancel)}</div></form>${msgs}`;
   else if(!u){
    if(AV.view==='verify')h+=`<h3>${a.verifyH}</h3><p>${a.verifyTo(`<b>${esc(AV.verifyEmail||'')}</b>`)}</p><ol class="acSteps">${a.verifySteps.map(x=>`<li>${x}</li>`).join('')}</ol>${msgs}<div class="row2 col">${btn('resend',a.resend,'big')}${btn('toSignIn',a.toSignIn,'big prim')}</div>`;
    else if(AV.view==='forgot')h+=`<h3>${a.forgot}</h3><form data-sub="forgot" novalidate>${fld('email',a.email,'email',AV.email,'email')}${ACFG.turnstile?'<div id="ac_ts" class="acTs"></div>':''}<div class="row2">${sub('forgot',a.send)}${btn('back',a.back)}</div></form>${msgs}`;
@@ -3596,7 +3600,8 @@ async function acAct(act){
  if(act==='up')return run(async()=>{const e=email(),p=val('acPw');pwOk(p,val('acPw2'));if(ACFG.consent&&!box.querySelector('#acAgree').checked)throw 'need_consent';AV.name=val('name').trim().slice(0,60);
   proFlag(1);const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.verifyEmail=e;AV.view='verify';AV.tab='in'}});
  if(act==='forgot')return run(async()=>{const e=email();await Auth.recover(e);AV.info=a.resetSent;AV.view='main'});
- if(act==='recovery')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.view='main';AV.info=a.pwSaved});
+ if(act==='recovery')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.finishReset(p);AV.view='main';AV.info=a.pwSaved});
+ if(act==='recno')return run(async()=>{AV.view='main';AV.tab='in';await Auth.cancelReset()});
  if(act==='pw'){AV.sec=AV.sec||{};AV.sec.pw=true}
  if(act==='pw')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.info=a.pwSaved});
  if(act.startsWith('d:')){AV.days=act.slice(2);AV.sec=AV.sec||{};return acctDraw()}
