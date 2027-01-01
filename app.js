@@ -766,14 +766,18 @@ const aCache={};
 const aDone={};
 const aPart=(l,k)=>aCache[l+k]??=getJSON(`a/${l}${k}.json`).then(v=>{aDone[l+k]=1;return v}).catch(()=>{delete aCache[l+k];aDone[l+k]=1;return{}});
 // Makale parçaları büyük (1 MB+): yüklü değilse kart makalesiz hemen açılır, parça gelince kart yenilenir
-const aLoading=title=>{if(!title)return false;const k=hash(title)%20,l2=L==='tr'?'tr':'en';return !(aDone['en'+k]&&aDone[l2+k])};
-function articleFast(title){if(!title)return Promise.resolve(null);const k=hash(title)%20,l2=L==='tr'?'tr':'en';
+const aLoading=title=>{if(!title||OWN_ART[title])return false;const k=hash(title)%20,l2=L==='tr'?'tr':'en';return !(aDone['en'+k]&&aDone[l2+k])};
+function articleFast(title){if(!title)return Promise.resolve(null);if(OWN_ART[title])return article(title);const k=hash(title)%20,l2=L==='tr'?'tr':'en';
  if(aDone['en'+k]&&aDone[l2+k])return article(title);
  const key=cardKey,l=L;article(title).then(()=>{if(cardKey===key&&l===L&&cardFn)cardFn()}).catch(()=>{});return Promise.resolve(null)}
-async function article(title){if(!title)return null;const k=hash(title)%20;const [e,t]=await Promise.all([aPart('en',k),aPart(L==='tr'?'tr':'en',k)]);
+const OWN_ART={'Mustafa Kemal Atatürk':{tr:`Mustafa Kemal, Selanik'te (bugünkü Thessaloniki) doğdu. Askerî okullarda okudu ve 1905'te Harp Okulu'ndan teğmen çıktı. 1915'te Çanakkale'de Anafartalar cephesindeki başarısıyla tanındı. Osmanlı'nın I. Dünya Savaşı'nda yenilmesinin ardından 19 Mayıs 1919'da Samsun'a çıkarak Anadolu'da direniş hareketini örgütledi. 23 Nisan 1920'de Ankara'da Büyük Millet Meclisi açıldı, Mustafa Kemal meclisin başkanı oldu. Sakarya ve Büyük Taarruz zaferlerinin ardından 1923'te Lozan Antlaşması imzalandı. Cumhuriyet 29 Ekim 1923'te ilan edildi, Mustafa Kemal ilk cumhurbaşkanı seçildi.
+Ölümüne kadar süren cumhurbaşkanlığı döneminde hilafet kaldırıldı (1924), medeni kanun kabul edildi (1926), Latin alfabesi getirildi (1928), kadınlara seçme ve seçilme hakkı tanındı (1930 yerel, 1934 genel seçimler). 1934'te Soyadı Kanunu çıktı ve Meclis ona "Atatürk" soyadını verdi. Bu dönem tek parti yönetimiyle geçti ve muhalefet zaman zaman baskı altında kaldı; bu yüzden tarihçiler reformları farklı değerlendirir. Atatürk 10 Kasım 1938'de İstanbul'da Dolmabahçe Sarayı'nda öldü.`,en:`Mustafa Kemal was born in Salonica (today's Thessaloniki) and trained at Ottoman military schools, graduating from the War College in 1905. He became known for his role in the 1915 Gallipoli campaign. After the Ottoman defeat in the First World War, he landed at Samsun on 19 May 1919 and organised the resistance movement in Anatolia. The Grand National Assembly opened in Ankara on 23 April 1920 with him as its president. After the victories at Sakarya and in the Great Offensive, the Treaty of Lausanne was signed in 1923. The Republic was proclaimed on 29 October 1923 and he was elected its first president.
+During his presidency the caliphate was abolished (1924), a civil code was adopted (1926), the Latin alphabet was introduced (1928) and women gained the right to vote and stand for election (1930 locally, 1934 nationally). In 1934 the Surname Law was passed and the Assembly gave him the surname "Atatürk". The period was one of single-party rule, and opposition was at times suppressed, so historians assess the reforms differently. He died on 10 November 1938 at Dolmabahçe Palace in Istanbul.`}};
+async function article(title){if(!title)return null;if(OWN_ART[title]){const o=OWN_ART[title];return {title,own:true,en:o.en,tr:L==='tr'?[title,o.tr]:null}}const k=hash(title)%20;const [e,t]=await Promise.all([aPart('en',k),aPart(L==='tr'?'tr':'en',k)]);
  const tr=L==='tr'?t[title]||null:null;return e[title]||tr?{title,en:e[title]||'',tr}:null}
 const paras=(s,f)=>s.split('\n').filter(Boolean).map(p=>`<p class="bio">${f(p)}</p>`).join('');
 function artHTML(a){const z=ZT[L];if(!a)return `<p class="note">${z.noArt}</p>`;
+ if(a.own)return paras(L==='tr'&&a.tr?a.tr[1]:a.en,esc)+`<p class="note src">${L==='tr'?'Canlı Atlas yayın ekibi tarafından özgün olarak yazılmıştır.':'Written originally by the Canlı Atlas editorial team.'}</p>`;
  if(a.tr)return paras(a.tr[1],esc)+`<p class="note src">${srcA('https://tr.wikipedia.org/wiki/'+encodeURIComponent(a.tr[0].replace(/ /g,'_')),z.artTr(esc(a.tr[0])))}</p>`;
  return paras(a.en,en)+`<p class="note src">${L==='tr'?z.noTrArt+' ':''}${srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(a.title.replace(/ /g,'_')),z.artEn(esc(a.title)))}</p>`}
 const artFold=(a,open)=>a?`<div class="artPlain">${artHTML(a)}</div>`:'';
@@ -947,7 +951,7 @@ let pRun=0;
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,pd,ke]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en),kisiEk()]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
-  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,pHeadHTML(p,ke)+personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
+  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,pHeadHTML(p,ke)+personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d&&!OWN_ART[p.n.en]?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
    :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(pd?.ar||p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}${contempHTML(p)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 var SIMG=null;const simgP=()=>SIMG?Promise.resolve(SIMG):getJSON('sites_img.json').then(j=>SIMG=j).catch(()=>SIMG={});
@@ -1204,6 +1208,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.24','2027-01-01',['Mustafa Kemal Atatürk kartındaki biyografi, özgün olarak yazılmış yeni bir özetle değiştirildi.'],['The Mustafa Kemal Atatürk card now shows a new, originally written summary.']],
  ['1.23','2027-01-01',['Hükümdarlar sekmesi yenilendi: dikey zaman çizgisi, her hükümdar için saltanat süresi çubuğu ve şu an başta olanın vurgusu. Bir hükümdara dokununca o yıla gidilir.'],['Rulers tab redesigned: a vertical timeline with a reign-length bar for every ruler and the current ruler highlighted. Tap a ruler to jump to that year.']],
  ['1.22','2027-01-01',['Devlet kartlarındaki “Olaylar ve kişiler” sekmesi kaldırıldı.'],['The “Events & people” tab was removed from state cards.']],
  ['1.21','2027-01-01',['Devlet kartlarında bayrak artık kartın en üstünde, devlet adının üzerinde yer alıyor; bilgi başlığı altında kalıyor.'],['On state cards the flag now sits at the very top, above the state name, with the info header below it.']],
@@ -1280,7 +1285,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.23',FB_MAX=1500;
+const APP_VER='v1.24',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
