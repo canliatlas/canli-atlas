@@ -1197,6 +1197,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.15','2027-01-01',['Bilgisayarda da yıl cetveli ve tekerleğinde “tık” sesi duyulur hâle getirildi.'],['The ruler and year wheel click sound now also plays on desktop.']],
  ['1.14','2027-01-01',['Kısa ve net “tık” sesi yıl cetveline de eklendi; yıl tekerleğindeki ses de aynı tıkla değiştirildi.'],['A short, crisp “click” now plays on the year ruler too, and the year wheel uses the same click sound.']],
  ['1.13','2027-01-01',['Yıl tekerleğine dokunsal geri bildirim eklendi: her yıl adımında hafif bir titreşim ve “tık” sesi.'],['The year wheel now gives tactile feedback: a light vibration and a soft “tick” on every step.']],
  ['1.12','2027-01-01',['Yıl seçici yenilendi: parmakla kaydırılan yıl tekerleği (hızlı kaydırınca on ve yüz yıl atlar) ve bir önceki / sonraki önemli olay yılına tek dokunuşla geçiş eklendi.'],['Redesigned year picker: a swipeable year wheel (faster swipes jump by tens and hundreds of years) and one-tap jumps to the previous / next key event year.']],
@@ -1264,7 +1265,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.14',FB_MAX=1500;
+const APP_VER='v1.15',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1456,8 +1457,8 @@ function drawFine(){const w=fine.clientWidth,h=fine.clientHeight;if(!w)return;co
  fx.globalAlpha=1;fx.fillStyle=C.accent;fx.fillRect(w/2-1.5,0,3,24);fx.font='700 12px Inter,sans-serif';fx.fillText(yr(year),w/2,h-1)}
 let fDrag=null,fVel=0,fRaf=0,fRest=0,fGlide=false;
 // dokunsal tık: Android'de titreşim; iOS 18+ Safari'de gizli "switch" onay kutusuna dokunma (sistem tık hissi verir)
-const haptic=(()=>{if(!coarse)return()=>{};let last=0,fire;
- if(navigator.vibrate&&!/iP(hone|ad|od)/.test(navigator.userAgent))fire=()=>{try{navigator.vibrate(5)}catch(e){}};
+const haptic=(()=>{let last=0,fire=()=>{};
+ if(!coarse);else if(navigator.vibrate&&!/iP(hone|ad|od)/.test(navigator.userAgent))fire=()=>{try{navigator.vibrate(5)}catch(e){}};
  else{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);
   l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
   l.addEventListener('click',e=>e.stopPropagation());document.body.append(l);fire=()=>l.click()}
