@@ -606,7 +606,7 @@ function openCard(key,fn){if(key!==cardKey)$('card').classList.remove('tall');ca
 const tidy=s=>s.replace(/yıl önce yılında/g,'yıl önce').replace(/\b([Ii])n (≈ [\d.,]+ years ago)/g,'$2');
 function faceBadge(p){const tick=n=>{const d=portImg(p),sp=$('cardTitle').querySelector('.tb.ini');if(!sp)return;if(!d){if(n<12)setTimeout(()=>tick(n+1),300);return}
  const c=document.createElement('canvas');c.width=c.height=72;c.className='face';const g=c.getContext('2d');g.translate(36,36);drawFace(g,d,36);sp.textContent='';sp.appendChild(c);sp.classList.add('hasFace')};tick(0)}
-function fill(title,sub,body,em){if(cardKey!=='lock'&&Date.now()<_lockAt){cardKey='lock';return}title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);{const s_=sub||'';if(s_[0]==='<')$('cardSub').innerHTML=s_;else $('cardSub').textContent=s_}const top=$('card').scrollTop,box=$('cardBody');
+function fill(title,sub,body,em){{const s=document.documentElement.style,tr=L==='tr';s.setProperty('--lv',tr?'"Dinle"':'"Listen"');s.setProperty('--ls',tr?'"Paylaş"':'"Share"');s.setProperty('--lf',tr?'"Favori"':'"Save"');s.setProperty('--lg',tr?'"Haritada"':'"On map"');s.setProperty('--lx',tr?'"Kapat"':'"Close"')}if(cardKey!=='lock'&&Date.now()<_lockAt){cardKey='lock';return}title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);{const s_=sub||'';if(s_[0]==='<')$('cardSub').innerHTML=s_;else $('cardSub').textContent=s_}const top=$('card').scrollTop,box=$('cardBody');
  const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
  box.innerHTML=body;
  const src=[...box.querySelectorAll('.src')];
@@ -918,6 +918,8 @@ function personStatus(p){const t=T[L],y=year,now=fmt(y);
  const age=y-p.b-(p.b<0&&y>0?1:0);
  // ölüm kaydı olmayan yakın dönem kişisi için "hayatta" diye kesin konuşulmaz
  if(p.d===null&&y>=2015&&y!==p.b)return `<p class="status">${t.noDeath(now,age)}</p>`;
+ if(p.d!==null&&p.d>p.b){const pc=Math.max(0,Math.min(100,(y-p.b)/(p.d-p.b)*100)),lab=L==='tr'?`${p.ab?'≈ ':''}${age} yaşında`:`age ${p.ab?'≈ ':''}${age}`;
+  return `<div class="lfb" role="img" aria-label="${esc(lab)}"><div class="tr"><i class="fl" style="width:${pc}%"></i><i class="mk" style="left:${pc}%"></i></div><div class="lb"><span>${yr(p.b)}</span><span>${yr(p.d)}</span></div><div class="ag" style="left:${pc}%;transform:translateX(-${pc}%)">${lab}</div></div>`}
  return `<p class="status">${y===p.b?t.bornNow(now):y===p.d?t.diedNow(now,age):t.age(now,(p.ab?'≈ ':'')+age)}</p>`}
 function siteStatus(s){const t=T[L],y=year,now=fmt(y),event=s.k==='x'&&s.a===s.b-20;
  if(y<s.a)return `<p class="status off">${event?t.notYet(now):t.notBuilt(now)} ${jump(s.a)}</p>`;
@@ -1197,6 +1199,8 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.20','2027-01-01',['Kişi kartında “hayatta, yaklaşık X yaşında” kutusu yerine doğum ve ölüm yıllı bir yaşam cetveli geldi; kayan nokta seçili yıla göre ilerler ve altında kişinin yaşı yazar.'],['On person cards the “alive, about X years old” box is replaced by a life ruler from birth to death year; the marker follows the selected year with the person’s age beneath it.']],
+ ['1.19','2027-01-01',['Kart tasarımı yenilendi: portre ve ad ortada, bilgiler çipler hâlinde, Dinle / Paylaş / Favori / Haritada / Kapat düğmeleri yazılı olarak kartın altındaki eylem çubuğunda.'],['Card redesign: portrait and name centred, facts shown as chips, and the Listen / Share / Save / On map / Close buttons now sit with labels in an action bar at the bottom of the card.']],
  ['1.18','2027-01-01',['Kartlardaki Vikipedi özeti artık açılır-kapanır değil: kart açıldığında özetin tamamı doğrudan kartta görünür, “Vikipedi özeti” başlığı kaldırıldı. Kaynak bilgisi altta yer almaya devam eder.'],['The Wikipedia summary on cards is no longer collapsible: the full summary shows directly when a card opens, without a “Wikipedia summary” heading. The source credit stays at the bottom.']],
  ['1.17','2027-01-01',['Telefonda uygulama ilk açıldığında cetveli ilk kaydırışta tık sesinin gelmemesi giderildi; ses, ilk dokunuşta hazırlanıyor.'],['Fixed the click sound missing on the very first ruler swipe after opening the app on a phone; audio is now prepared on the first touch.']],
  ['1.16','2027-01-01',['Yıl cetveli ve tekerleğinde ses ve akıcılık iyileştirildi: tık sesi daha düşük gecikmeyle çalar, ekran güncellemeleri kare başına bir kez yapılır; hızlı kaydırmada takılma ve ses kayması azaldı.'],['Improved sound and smoothness on the year ruler and wheel: the click plays with lower latency and screen updates are batched once per frame, reducing stutter and audio drift on fast swipes.']],
@@ -1268,7 +1272,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.18',FB_MAX=1500;
+const APP_VER='v1.20',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1394,7 +1398,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(d.tab!=null){yTab=d.tab;yearCard()}
  else if(d.layer!=null){off.has(d.layer)?off.delete(d.layer):off.add(d.layer);b.setAttribute('aria-pressed',!off.has(d.layer));dirty=true}});
 $('head').onclick=()=>cardKey==='year'?closeInfo():showYear();
-$('cardX').onclick=closeInfo;$('cardGo').innerHTML=ico('map-pin');$('cardGo').onclick=()=>cardTarget?.();$('find').onclick=searchCard;$('rec').onclick=recCard;$('about').onclick=aboutCard;
+{const hb=document.querySelector('#cardHead .headBtns');if(hb)$('card').appendChild(hb)}$('cardX').onclick=closeInfo;$('cardGo').innerHTML=ico('map-pin');$('cardGo').onclick=()=>cardTarget?.();$('find').onclick=searchCard;$('rec').onclick=recCard;$('about').onclick=aboutCard;
 // MÖ/MS anahtarı gizli seçimle eş tutulur
 function syncEra(){for(const b of document.querySelectorAll('.era button'))b.setAttribute('aria-checked',b.dataset.era===$('era2').value)}
 document.querySelector('.era').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();$('era2').value=b.dataset.era;syncEra();$('yin').focus()});
@@ -2306,7 +2310,7 @@ const favs=()=>ekLoad('favs',[]);
 function favKey(){if(cardKey==='polity'&&place?.name&&selected)return {k:'c:'+place.name,t:'c',n:place.name};
  if(person||shownPerson)return {k:'p:'+(person||shownPerson).n.en,t:'p',n:(person||shownPerson).n.en};
  if(cardKey==='year')return {k:'y:'+year,t:'y',n:String(year)};return null}
-function favDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden)return;let b=$('favBtn');const fk=favKey();
+function favDecorate(){const hb=document.querySelector('.headBtns');if(!hb||$('card').hidden)return;let b=$('favBtn');const fk=favKey();
  if(!fk){b?.remove();return}
  if(!b){b=document.createElement('button');b.id='favBtn';hb.insertBefore(b,hb.firstChild);b.onclick=()=>{const f=favKey();if(!f)return;let a=favs();const i=a.findIndex(x=>x.k===f.k);if(i>=0)a.splice(i,1);else a.push({...f,y:year,note:'',at:Date.now()});ekSave('favs',a);try{bdgEv('fav')}catch(e){}favDecorate()}}
  const on=favs().some(x=>x.k===fk.k);b.className=on?'on':'';b.innerHTML=ico('star');b.setAttribute('aria-label',on?ekT('Favorilerden çıkar','Remove favourite'):ekT('Favorilere ekle','Add to favourites'));b.title=b.getAttribute('aria-label')}
@@ -2452,7 +2456,7 @@ function ekShareCard(){
  g.fillStyle=bg;g.fillRect(0,0,W0,H);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H-72);
  run(true);
  try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-${(cardKey==='year'?String(year):title||'kart').replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
-function shDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden||!(['person','polity','state'].includes(cardKey)||cardKey.startsWith('civ'))){$('shBtn')?.remove();return}
+function shDecorate(){const hb=document.querySelector('.headBtns');if(!hb||$('card').hidden||!(['person','polity','state'].includes(cardKey)||cardKey.startsWith('civ'))){$('shBtn')?.remove();return}
  let b=$('shBtn');if(!b){b=document.createElement('button');b.id='shBtn';b.onclick=ekShareCard;hb.insertBefore(b,hb.firstChild)}
  b.innerHTML=ico('share');const t=ekT('Paylaş','Share');b.title=t;b.setAttribute('aria-label',t)}
 {const _f2=fill;fill=function(...a){const r=_f2.apply(this,a);try{shDecorate()}catch(e){}return r}}
@@ -2695,7 +2699,7 @@ function egSay(text,src){if(!egCanSpeak())return;egSpeakStop();const g=egSp.gen;
 function egCardText(){const c=$('cardBody').cloneNode(true);const out=[];
  c.querySelectorAll('.bio,details[data-k="art"] p:not(.note):not(.src),.brief p').forEach(p=>{const t=(p.textContent||'').replace(/\s+/g,' ').trim();if(t.length>20&&!out.includes(t))out.push(t)});
  return out.length?(($('cardTitle').textContent||'')+'. '+out.join(' ')).slice(0,3800):''}
-function egVoiceDecorate(){const hb=document.querySelector('#cardHead .headBtns');if(!hb||$('card').hidden||!egCanSpeak()){$('voiceBtn')?.remove();return}
+function egVoiceDecorate(){const hb=document.querySelector('.headBtns');if(!hb||$('card').hidden||!egCanSpeak()){$('voiceBtn')?.remove();return}
  if(['acct','search','lock'].includes(cardKey)||!egCardText()){$('voiceBtn')?.remove();return}
  let b=$('voiceBtn');if(!b){b=document.createElement('button');b.id='voiceBtn';b.onclick=()=>{if(egSp.on&&egSp.src==='card'){egSpeakStop();return}const t=egCardText();if(t)egSay(t,'card')};hb.insertBefore(b,hb.firstChild)}egBtnState()}
 {const _f3=fill;fill=function(...a){const r=_f3.apply(this,a);try{if(egSp.on&&egSp.src==='card'&&egSp.key!==cardKey)egSpeakStop();egVoiceDecorate()}catch(e){}return r}}
@@ -2921,9 +2925,9 @@ function bdCard(v,r){const W0=1080,H0=1350,cv=document.createElement('canvas');c
 let KE=null;const kisiEk=()=>KE??=getJSON('kisi_ek.json').catch(()=>({}));
 function pHeadHTML(p,ke){try{const r=ke&&ke[p.n.en];if(!r)return'';const tr=L==='tr';
  const pl=tr?(r[0]||r[1]):(r[1]||r[0]),co=tr?(r[2]||r[3]):(r[3]||r[2]),oc=tr?r[4]:r[5];
- const place=pl?esc(pl)+(co&&co!==pl?', '+esc(co):''):'';
- const rows=(place?`<div><dt>${tr?'Doğum yeri':'Born in'}</dt><dd>${place}</dd></div>`:'')+(oc?`<div><dt>${tr?'Meslek':'Occupation'}</dt><dd>${esc(oc)}</dd></div>`:'');
- return rows?`<dl class="facts pHead">${rows}</dl>`:''}catch(e){return''}}
+ const place=pl?pl+(co&&co!==pl?', '+co:''):'';
+ const it=[place,...(oc?oc.split(';').map(s=>s.trim()):[])].filter(Boolean);
+ return it.length?`<div class="pChips">${it.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}catch(e){return''}}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
