@@ -36,10 +36,11 @@ function get(u){
   if(enc){await keyP;if(!keyB64)return new Response('',{status:404})}
   const net=async()=>{if(!enc)return _f(u);try{const e=await _f('p/'+u+'.enc');if(!e.ok)return e;return new Response(await dec(await e.arrayBuffer()),{status:200,headers:{'Content-Type':'application/json'}})}catch(x){return new Response('',{status:403})}};
   if(!cache)return net();
-  let r=await cache.match(u);if(r){P.cached++;return r}
+  let r=null;try{r=await cache.match(u)}catch(e){cache=null}if(r){P.cached++;return r}
+  if(!cache)return net();
   r=await net();if(r.ok){try{await cache.put(u,r.clone())}catch(e){}}return r})().finally(()=>{setTimeout(()=>delete inflight[u],0)})}
 window.fetch=function(u,o){if(!isData(u)||(o&&o.method&&o.method!=='GET'))return _f(u,o);return get(u).then(r=>r.clone())};
-let saveT=0;const saveMeta=()=>{if(!cache||saveT)return;saveT=setTimeout(()=>{saveT=0;try{cache.put('za-meta',new Response(JSON.stringify(meta)))}catch(e){}},1500)};
+let saveT=0;const saveMeta=()=>{if(!cache||saveT)return;saveT=setTimeout(()=>{saveT=0;try{cache.put('za-meta',new Response(JSON.stringify(meta))).catch(()=>{})}catch(e){}},1500)};
 let doneB=0;
 async function run(){
  await ready;if(!cache){P.fin();P.done=true;P.failed=true;P.emit();return}
@@ -1196,6 +1197,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.11','2027-01-01',['Tarayıcı önbelleği hata veren cihazlarda (özellikle bazı iPhone ve Safari sürümlerinde) uygulamanın açılışta takılması ve arka plandaki “Internal error” hatası giderildi.'],['Fixed the app getting stuck at startup, and the background “Internal error”, on devices where the browser cache fails (notably some iPhone and Safari versions).']],
  ['1.10','2027-01-01',['Arka plandaki hata kayıtları ayrıntılandırıldı; oluşan sorunlar daha hızlı bulunup giderilebilecek.'],['Background error reports are now more detailed so that issues can be found and fixed faster.']],
  ['1.9','2027-01-01',['Yönetim panelinde sekme ve özet kutularının yazıları düzeltildi; kelimeler artık bölünmüyor, mobil ve bilgisayarda düzenli görünüyor.'],['Management panel tabs and summary tiles were tidied up; labels no longer break and look clean on mobile and desktop.']],
  ['1.8','2027-01-01',['Kişi kartlarının üstüne küçük bir bilgi bloğu eklendi: doğum yeri ve meslek (Wikidata, CC0).'],['Person cards now open with a small info block: place of birth and occupation (Wikidata, CC0).']],
@@ -1259,7 +1261,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.10',FB_MAX=1500;
+const APP_VER='v1.11',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
