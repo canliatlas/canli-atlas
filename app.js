@@ -1197,6 +1197,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.17','2027-01-01',['Telefonda uygulama ilk açıldığında cetveli ilk kaydırışta tık sesinin gelmemesi giderildi; ses, ilk dokunuşta hazırlanıyor.'],['Fixed the click sound missing on the very first ruler swipe after opening the app on a phone; audio is now prepared on the first touch.']],
  ['1.16','2027-01-01',['Yıl cetveli ve tekerleğinde ses ve akıcılık iyileştirildi: tık sesi daha düşük gecikmeyle çalar, ekran güncellemeleri kare başına bir kez yapılır; hızlı kaydırmada takılma ve ses kayması azaldı.'],['Improved sound and smoothness on the year ruler and wheel: the click plays with lower latency and screen updates are batched once per frame, reducing stutter and audio drift on fast swipes.']],
  ['1.15','2027-01-01',['Bilgisayarda da yıl cetveli ve tekerleğinde “tık” sesi duyulur hâle getirildi.'],['The ruler and year wheel click sound now also plays on desktop.']],
  ['1.14','2027-01-01',['Kısa ve net “tık” sesi yıl cetveline de eklendi; yıl tekerleğindeki ses de aynı tıkla değiştirildi.'],['A short, crisp “click” now plays on the year ruler too, and the year wheel uses the same click sound.']],
@@ -1266,7 +1267,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.16',FB_MAX=1500;
+const APP_VER='v1.17',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1463,14 +1464,14 @@ const haptic=(()=>{let last=0,fire=()=>{};
  else{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);
   l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
   l.addEventListener('click',e=>e.stopPropagation());document.body.append(l);fire=()=>l.click()}
- let ac=null,nb=null,gn=null;
+ let ac=null,nb=null,gn=null,ul=0;
  const wake=()=>{try{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ac=new AC({latencyHint:'interactive'})}catch(_){ac=new AC()}
    const sr=ac.sampleRate,n=Math.floor(sr*.010);nb=ac.createBuffer(1,n,sr);const d=nb.getChannelData(0);let p1=0,p2=0;
    for(let k=0;k<n;k++){const x=(Math.random()*2-1)*Math.exp(-k/(n*.12));const hp=x-p1;p1=x;const bp=hp-.55*p2;p2=hp*.3+p2*.7;d[k]=(hp-bp*.2)*.7}
    gn=ac.createGain();gn.gain.value=.8;gn.connect(ac.destination);
-   const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,sr);s.connect(ac.destination);s.start(0)}
-  if(ac.state!=='running')ac.resume()}catch(e){}};
- for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,wake,{capture:true,passive:true});
+   ac.onstatechange=()=>{if(ac.state==='interrupted'||ac.state==='suspended')ul=0}}
+  if(ac.state!=='running'||!ul){ac.resume();const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,ac.sampleRate);s.connect(ac.destination);s.start(0);ul=ac.state==='running'?1:0}}catch(e){}};
+ for(const ev of['pointerdown','pointerup','touchstart','touchend','click','keydown'])addEventListener(ev,wake,{capture:true,passive:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')try{ac.resume()}catch(e){}});
  const click=()=>{if(!ac||!nb||ac.state!=='running')return;try{const s=ac.createBufferSource();s.buffer=nb;s.connect(gn);s.start(0)}catch(e){}};
  return()=>{const t=performance.now();if(t-last<34)return;last=t;click();fire()}})();
