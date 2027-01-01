@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.44','2027-01-02',['Tanıtım filmi izin veren tarayıcılarda sesli başlıyor; vermeyenlerde ilk dokunuşta ses açılıyor','Sesi kapatma düğmesi eklendi'],['The intro film starts with sound where the browser allows it; elsewhere the first tap turns it on','Added a button to turn the sound off']],
  ['1.43','2027-01-02',['Deneme sürümü bilgisi tanıtım filminin altına ve Hesap kartına eklendi'],['A trial version notice was added below the intro film and on the Account card']],
  ['1.42','2027-01-02',['İlk açılışta inen veri azaltıldı','Bağlantı paylaşılınca önizleme görseli çıkıyor'],['Less data is downloaded on first open','Shared links now show a preview image']],
  ['1.41','2027-01-02',['Yazı kutularına dokununca çıkan çerçevenin kenarları artık kesilmiyor (mobil ve bilgisayar)'],['The outline around text boxes is no longer cut off at the edges (mobile and desktop)']],
@@ -1288,7 +1289,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.43',FB_MAX=1500;
+const APP_VER='v1.44',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3541,7 +3542,7 @@ function acctDraw(){
  if(mode==='off')h=`<p>${a.off}</p>`;
  else{
   if(mode==='demo')h+=`<p class="note demo">${a.demo}</p>`;
-  if(t!=='owner'&&t!=='admin')h+=`<p class="note demo">${L==='tr'?'<b>Deneme sürümü:</b> Atlas test aşamasında. Beğenilirse tam sürümü yayınlanacak.':'<b>Trial version:</b> the atlas is being tested. If people like it, the full version will be released.'} <button type="button" class="inl" data-fb="oth">${L==='tr'?'Görüşünü yaz':'Send feedback'}</button></p>`;
+  if(t!=='owner'&&t!=='admin')h+=`<p class="note demo">${L==='tr'?'Canlı Atlas test ve geliştirme aşamasında. Testler tamamlanınca platformlarda yayınlanacak.':'Canlı Atlas is in testing and development. It will be released on app platforms once testing is complete.'} <button type="button" class="inl" data-fb="oth">${L==='tr'?'Görüşünü yaz':'Send feedback'}</button></p>`;
   if(Auth.pending)h+=`<h3>${a.resetTitle}</h3><p class="note">${a.resetHint}</p><form data-sub="recovery" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('recovery',a.savePw)}${btn('recno',a.cancel)}</div></form>${msgs}`;
   else if(!u){
    if(AV.view==='verify')h+=`<h3>${a.verifyH}</h3><p>${a.verifyTo(`<b>${esc(AV.verifyEmail||'')}</b>`)}</p><ol class="acSteps">${a.verifySteps.map(x=>`<li>${x}</li>`).join('')}</ol>${msgs}<div class="row2 col">${btn('resend',a.resend,'big')}${btn('toSignIn',a.toSignIn,'big prim')}</div>`;
