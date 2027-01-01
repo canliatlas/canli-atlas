@@ -789,14 +789,11 @@ function artHTML(a){const z=ZT[L];if(!a)return `<p class="note">${z.noArt}</p>`;
  return paras(a.en,en)+`<p class="note src">${L==='tr'?z.noTrArt+' ':''}${srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent((a.real||a.title).replace(/ /g,'_')),z.artEn(esc(a.real||a.title)))}</p>`}
 const artFold=(a,open)=>a?`<div class="artPlain">${artHTML(a)}</div>`:'';
 // önceki kart: makale kartından geri dönmek için
-let prevCard=null;
-const keepPrev=()=>{prevCard=!$('card').hidden&&cardKey&&cardFn&&!['search','about','feedback','art','acct'].includes(cardKey)?{key:cardKey,fn:cardFn}:null};
-const backBtn=()=>prevCard?`<p class="chips"><button data-back="1">${ico('caret-left')} ${ZT[L].back}</button></p>`:'';
-function openArticle(title,y,v,name){keepPrev();selected=null;person=null;
+function openArticle(title,y,v,name){selected=null;person=null;
  openCard('art',async()=>{const a=await article(title),l=L;if(cardKey!=='art'||l!==L)return;
   const lab=L==='tr'?(a?.tr?.[0]||v?.[7]||name||(v?.w?v[3]:title)):(v?.w?v[3]:name||title);
   const day=v&&v[1]?dm(v[1],v[2])+' ':'';
-  fill(lab,v?T[L].cat[v[0]]:'',`<p class="status">${esc(day+fmt(y))}${v?spanNote(y,v):''}</p>${artHTML(a)}${backBtn()}`,v?rowEmoji(v):'Scroll');
+  fill(lab,v?T[L].cat[v[0]]:'',`<p class="status">${esc(day+fmt(y))}${v?spanNote(y,v):''}</p>${artHTML(a)}`,v?rowEmoji(v):'Scroll');
   const at=v&&noteAt(v);setGo(at&&(()=>showSpot(at[0],at[1],at[2]?4:7,lab)),at&&at[2])})}
 // dünya nüfusu ve yaşam süresi: bilinen noktalar arasında ara değer
 let dunyaP=null;
@@ -1194,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.33','2027-01-01',['Kartların alt çubuğuna “Geri” düğmesi eklendi: bir karttan kişiye, olaya ya da başka devlete geçtiğinizde önceki karta kaldığınız yerden dönersiniz'],['Cards now have a “Back” button in the bottom bar: after opening a person, event or another state from a card, you return to the previous card where you left off']],
  ['1.32','2027-01-01',['Telefonda kartların alt düğme çubuğu küçültüldü ve çerçevelendi; kartta yazıya daha çok yer kaldı','Kart içindeki küçük bağlantılara dokunmak kolaylaştı'],['The button bar at the bottom of cards on phones is smaller and framed, leaving more room for text','Small links inside cards are easier to tap']],
  ['1.31','2027-01-01',['Telefonda açılan kartlara belirgin bir çerçeve eklendi; yazılar artık haritayla karışmıyor'],['Cards on phones now have a clear frame, so text no longer blends into the map']],
  ['1.30','2027-01-01',['Kartlardan daha önce kaldırılan bölümlerin arkada kalan verisi de silindi; uygulama daha az veri indiriyor','Devlet kartı, göstermediği yıl olaylarını artık yüklemiyor'],['Leftover data from sections removed from the cards earlier has been deleted; the app downloads less','State cards no longer load year events they do not show']],
@@ -1279,7 +1277,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.32',FB_MAX=1500;
+const APP_VER='v1.33',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1389,7 +1387,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.gate!=null){acctCard();return}
  else if(d.art!=null){const y=+d.ay;yearData(y).then(({rec})=>openArticle(d.art,y,rec?.[1]?.[+d.ax]))}
  else if(d.evq!=null)openEvq(+d.evq);
- else if(d.back!=null){const p=prevCard;prevCard=null;if(p)openCard(p.key,p.fn)}
  else if(d.p!=null){const p=PEOPLE[d.p];stop();if(!aliveAt(p,year))set(Math.min(end(p),p.b+35));if(p.x!=null)focusOn(p.x,p.y,8);infoPerson(p)}
  else if(d.pol!=null)goPolity(d.pol);
  else if(d.site!=null){const t=SITE[d.site];focusOn(t.x,t.y,Math.max(view.k,12));infoSite(t)}
@@ -2935,6 +2932,40 @@ function pHeadHTML(p,ke){try{const r=ke&&ke[p.n.en];if(!r)return'';const tr=L===
  const place=pl?pl+(co&&co!==pl?', '+co:''):'';
  const it=[place,...(oc?oc.split(';').map(s=>s.trim()):[])].filter(Boolean);
  return it.length?`<div class="pChips">${it.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}catch(e){return''}}
+
+
+/* ---------- v1.33: önceki karta dön ---------- */
+let HC=null;const HIST=[],H_NO=['lock','feedback','acct','about','tour'];
+const hTok=(k,fn)=>k==='polity'?'polity:'+(place?.name||''):k==='person'?'person:'+shownPerson?.n.en:/^(art|mark|crowd|state|school)$/.test(k)?fn:k;
+// dokunma anındaki durum: karttan ayrılırken yıl ve konum çoktan değişmiş olabilir
+function hSnap(e){if(!HC||$('card').hidden)return;const c=$('card');Object.assign(HC,{y:year,top:c.scrollTop,tall:c.classList.contains('tall'),v:{x:view.x,y:view.y,k:view.k},tab:ptab,tabFor:ptabFor,q:query,snap:1});HC.clk=0;if(e!=='kod'&&HC.key==='polity'&&place){HC.place={...place};HC.t='polity:'+(place.name||'')}}
+document.addEventListener('pointerdown',hSnap,true);$('cardBody').addEventListener('click',e=>{if(HC&&e.target.closest('button'))HC.clk=1},true);
+document.addEventListener('keydown',hSnap,true);
+function hBtn(){const hb=document.querySelector('.headBtns');if(!hb)return;let b=$('cardBack');if(!b){b=document.createElement('button');b.id='cardBack';b.innerHTML=ico('arrow-right');b.onclick=goBack;hb.append(b)}
+ const t=L==='tr'?'Önceki karta dön':'Back to previous card';b.title=t;b.setAttribute('aria-label',t);b.disabled=!HIST.length||$('card').hidden;document.documentElement.style.setProperty('--lk',L==='tr'?'"Geri"':'"Back"')}
+{const o0=openCard;openCard=function(key,fn){const fresh=$('card').hidden;
+ if(key!=='lock'&&Date.now()<_lockAt)return o0(key,fn);
+ if(fresh){HIST.length=0;HC=null}
+ const t=hTok(key,fn);
+ if(HC&&HC.t!==t){if(!H_NO.includes(HC.key)){if(!HC.snap)hSnap('kod');HIST.push(HC);if(HIST.length>30)HIST.shift()}else if(HIST.length&&HIST[HIST.length-1].t===t)HIST.pop()}
+ if(!HC||HC.t!==t)HC={key,fn,t,place:key==='polity'?place:null,person,sp:shownPerson,sel:selected};else HC.fn=fn;
+ const r=o0(key,fn);hBtn();return r}}
+// karttaki bağlantı yılı değiştirip kartı başka devlete geçirdiyse (Öncesi / Sonrası) o da geçmişe yazılır
+{const f0=fill;fill=function(...a){const r=f0.apply(this,a);
+ if(cardKey==='polity'&&HC?.key==='polity'&&HC.clk&&HC.snap&&place?.name&&HC.place?.name&&place.name!==HC.place.name){HIST.push(HC);HC={key:'polity',fn:cardFn,t:'polity:'+place.name,place,person:null,sp:shownPerson,sel:selected}}
+ hBtn();return r}}
+function goBack(){const h=HIST.pop();if(!h){hBtn();return}
+ stop();cardKey='';cardFn=null;HC=null;
+ if(h.y!=null&&h.y!==year)set(h.y);
+ place=h.place?{...h.place,painted:null}:place;person=h.person;shownPerson=h.sp;selected=h.place?h.place.name:h.sel;ptab=h.tab||'ov';ptabFor=h.tabFor||'';
+ if(h.q!=null)query=h.q;
+ if(h.v&&(Math.abs(h.v.x-view.x)>1e-6||Math.abs(h.v.y-view.y)>1e-6||h.v.k!==view.k)){flyTo(h.v.x,h.v.y,h.v.k);dirty=true}
+ const keep=HIST.slice();openCard(h.key,h.fn);HIST.splice(0,HIST.length,...keep);hBtn();
+ const c=$('card');if(h.tall)c.classList.add('tall');
+ // içerik sonradan dolduğu için kaydırma yeri kısa süre korunur; dokununca bırakılır
+ if(h.top>0){let off=false;const end=Date.now()+1600,stopIt=()=>{off=true};c.addEventListener('pointerdown',stopIt,{once:true,capture:true});c.addEventListener('wheel',stopIt,{once:true,passive:true});
+  const k=cardKey;(function f(){if(off||cardKey!==k||Date.now()>end)return;if(Math.abs(c.scrollTop-h.top)>1)c.scrollTop=h.top;setTimeout(f,50)})()}}
+hBtn();
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
