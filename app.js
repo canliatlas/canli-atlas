@@ -940,9 +940,9 @@ function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
  return `<p class="note src">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
 let pRun=0;
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
- openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
+ openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,pd,ke]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en),kisiEk()]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
-  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
+  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,pHeadHTML(p,ke)+personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
    :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(pd?.ar||p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}${contempHTML(p)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 var SIMG=null;const simgP=()=>SIMG?Promise.resolve(SIMG):getJSON('sites_img.json').then(j=>SIMG=j).catch(()=>SIMG={});
@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.8','2027-01-01',['Kişi kartlarının üstüne küçük bir bilgi bloğu eklendi: doğum yeri ve meslek (Wikidata, CC0).'],['Person cards now open with a small info block: place of birth and occupation (Wikidata, CC0).']],
  ['1.7','2026-12-28',['Doğum günü paylaşım kartı yeniden tasarlandı: daha okunaklı yerleşim, aydınlık ve karanlık tema desteği ve uygulama tanıtım bandı.'],['The birthday share card was redesigned: a clearer layout, light and dark theme support and an app promo banner.']],
  ['1.6','2026-12-28',['Kart kapatıldığında ya da uygulama arka plana alındığında sesli anlatım artık duruyor.'],['Narration now stops when you close the card or send the app to the background.']],
  ['1.5','2026-12-28',['Kişi kartlarında “Aynı dönemde yaşayanlar” bölümü eklendi.','Araçlar’a “Doğum günün” eklendi: doğduğun yıl ve gün tarihte neler oldu, paylaşılabilir kart.'],['Person cards now show “Lived at the same time”.','New in Tools: “Your birthday” shows what happened in the year and on the day you were born, with a shareable card.']],
@@ -1256,7 +1257,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.7',FB_MAX=1500;
+const APP_VER='v1.8',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2869,6 +2870,15 @@ function bdCard(v,r){const W0=1080,H0=1350,cv=document.createElement('canvas');c
  g.font=`700 27px ${BF}`;g.fillText('tolgahantunahan-spec.github.io/canli-atlas',X+36,by+bh-24);
  g.fillStyle=mt;g.font=`400 15px ${BF}`;g.textAlign='center';g.fillText(t('Veri: Wikidata (CC0) · Vikipedi “Bugün tarihte” (CC BY-SA 4.0)','Data: Wikidata (CC0) · Wikipedia “On this day” (CC BY-SA 4.0)'),W0/2,H0-28);g.textAlign='left';
  try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-dogum-${v.y}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
+
+
+/* ---------- v1.8: kişi kartı üst bilgi bloğu (doğum yeri, meslek) ---------- */
+let KE=null;const kisiEk=()=>KE??=getJSON('kisi_ek.json').catch(()=>({}));
+function pHeadHTML(p,ke){try{const r=ke&&ke[p.n.en];if(!r)return'';const tr=L==='tr';
+ const pl=tr?(r[0]||r[1]):(r[1]||r[0]),co=tr?(r[2]||r[3]):(r[3]||r[2]),oc=tr?r[4]:r[5];
+ const place=pl?esc(pl)+(co&&co!==pl?', '+esc(co):''):'';
+ const rows=(place?`<div><dt>${tr?'Doğum yeri':'Born in'}</dt><dd>${place}</dd></div>`:'')+(oc?`<div><dt>${tr?'Meslek':'Occupation'}</dt><dd>${esc(oc)}</dd></div>`:'');
+ return rows?`<dl class="facts pHead">${rows}</dl>`:''}catch(e){return''}}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
