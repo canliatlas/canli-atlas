@@ -616,7 +616,7 @@ function fill(title,sub,body,em){{const s=document.documentElement.style,tr=L===
  for(const d of box.querySelectorAll('details'))if(open.has(d.dataset.k))d.open=true;
  $('card').scrollTop=top;enhance()}
 $('cardBody').addEventListener('toggle',e=>{if(e.target.open)enhance()},true);
-{const f0=fill;fill=function(...a){const r=f0.apply(this,a);try{flagUp()}catch(e){}return r}}
+{const f0=fill;let lastR='';fill=function(...a){const r=f0.apply(this,a);try{flagUp()}catch(e){}try{const o=document.querySelector('#cardBody .rit.on');if(o){const k=cardKey+'|'+SUCC_L.length;if(k!==lastR){lastR=k;setTimeout(()=>{const c=$('card'),cb=o.getBoundingClientRect(),cc=c.getBoundingClientRect();c.scrollTop+=cb.top-cc.top-cc.height*.35},60)}}else lastR=''}catch(e){}return r}}
 function flagUp(){const h=document.querySelector('#cardHead>div');if(!h)return;h.querySelector('.hFlag')?.remove();const fb=document.querySelector('#cardBody .flagbox');if(!fb)return;const fl=fb.firstElementChild;if(!fl||fl.tagName==='P')return;const w=document.createElement('div');w.className='hFlag';w.append(fl);h.prepend(w)}
 const fold2=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary>${html}</details>`;
 function closeInfo(){if(innerWidth>=1000&&innerHeight>=600&&!$('card').hidden)return;selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true}
@@ -996,7 +996,10 @@ function succHTML(name,st,y,R){let l=[];
  const t=L==='tr',end_=o=>o.b>=NOW?(t?'bugün':'today'):yr(o.b),rng=`${yr(a0)} – ${end_({b:b0})}`;
  const bar=l.length>=3&&l.length<=45?`<div class="hsb">${blocks}</div>`:'';
  const rows=l.map((o,i)=>`<button class="hsl${i===ci?' sel':''}" data-hs="${i}"><span>${esc(o.n)}</span><span>${o.a===o.b?yr(o.a):`${yr(o.a)} – ${end_(o)}`}</span></button>`).join('');
- return `<div class="hsw"><h3>${t?(ci>=0?'Şu an başta':'Hükümdarlar'):(ci>=0?'In power now':'Rulers')} <span class="note">${rng} · ${l.length} ${t?'kişi':'people'}</span></h3><div class="hsd" data-cur="${ci}">${ci>=0?succDetail(ci):`<p class="note">${t?(y<a0?`${yr(y)} yılında kayıtlı hükümdar yok; kayıtlar ${yr(a0)} yılında başlıyor.`:y>b0?`${yr(y)} yılı için kayıtlı hükümdar yok; kayıtlı liste ${end_({b:b0})} yılında bitiyor.`:`${yr(y)} yılı için kayıtlı hükümdar yok (listede boşluk var).`)+" Aşağıdan bir hükümdara dokunabilirsin.":(y<a0?`No ruler recorded for ${yr(y)}; records begin in ${yr(a0)}.`:y>b0?`No ruler recorded for ${yr(y)}; the list ends in ${end_({b:b0})}.`:`No ruler recorded for ${yr(y)} (gap in the list).`)+" Tap a ruler below."}</p>`}</div>${bar}<details class="hsall"><summary>${t?'Tüm liste':'Full list'} · ${l.length}</summary><div class="hslist">${rows}</div></details></div>`}
+ const mxl=Math.max(1,...l.map(o=>Math.min(o.b,NOW)-o.a)),gap=ci<0?`<p class="note">${t?(y<a0?`${yr(y)} yılında kayıtlı hükümdar yok; kayıtlar ${yr(a0)} yılında başlıyor.`:y>b0?`${yr(y)} yılı için kayıtlı hükümdar yok; kayıtlı liste ${end_({b:b0})} yılında bitiyor.`:`${yr(y)} yılı için kayıtlı hükümdar yok (listede boşluk var).`):(y<a0?`No ruler recorded for ${yr(y)}; records begin in ${yr(a0)}.`:y>b0?`No ruler recorded for ${yr(y)}; the list ends in ${end_({b:b0})}.`:`No ruler recorded for ${yr(y)} (gap in the list).`)}</p>`:'';
+ const items=l.map((o,i)=>{const len=Math.max(1,Math.round(Math.min(o.b,NOW)-o.a)),cls=i===ci?' on':(y>o.b?' past':'');
+  return `<div class="rit${cls}"><button class="rgo" data-hgo="${i}" aria-label="${esc(o.n)}"><span class="rn">${esc(o.n)}</span><span class="rd">${o.ti?esc(o.ti)+' · ':''}${o.a===o.b?yr(o.a):`${yr(o.a)} – ${end_(o)}`} · ${len} ${t?'yıl':'yrs'}</span><span class="rbar" style="width:${Math.max(4,len/mxl*100)}%"></span></button>${o.pi!=null?`<button class="rp" data-p="${o.pi}" aria-label="${t?'Kişi kartı':'Person card'}">${ico('user')}</button>`:''}</div>`}).join('');
+ return `<div class="rtl"><div class="rhd"><b>${t?'Hükümdarlar':'Rulers'}</b><span class="note">${rng} · ${l.length} ${t?'kişi':'people'}</span></div>${gap}<div class="rlist">${items}</div></div>`}
 $('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-hs],[data-hgo]');if(!b)return;
  if(b.dataset.hgo!=null){const o=SUCC_L[+b.dataset.hgo];if(!o)return;if(place)place.spot=null;set(Math.max(o.a,-300000));return}
  const i=+b.dataset.hs,w=b.closest('.hsw');if(!w||i<0||i>=SUCC_L.length)return;
@@ -1201,6 +1204,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.23','2027-01-01',['Hükümdarlar sekmesi yenilendi: dikey zaman çizgisi, her hükümdar için saltanat süresi çubuğu ve şu an başta olanın vurgusu. Bir hükümdara dokununca o yıla gidilir.'],['Rulers tab redesigned: a vertical timeline with a reign-length bar for every ruler and the current ruler highlighted. Tap a ruler to jump to that year.']],
  ['1.22','2027-01-01',['Devlet kartlarındaki “Olaylar ve kişiler” sekmesi kaldırıldı.'],['The “Events & people” tab was removed from state cards.']],
  ['1.21','2027-01-01',['Devlet kartlarında bayrak artık kartın en üstünde, devlet adının üzerinde yer alıyor; bilgi başlığı altında kalıyor.'],['On state cards the flag now sits at the very top, above the state name, with the info header below it.']],
  ['1.20','2027-01-01',['Kişi kartında “hayatta, yaklaşık X yaşında” kutusu yerine doğum ve ölüm yıllı bir yaşam cetveli geldi; kayan nokta seçili yıla göre ilerler ve altında kişinin yaşı yazar.'],['On person cards the “alive, about X years old” box is replaced by a life ruler from birth to death year; the marker follows the selected year with the person’s age beneath it.']],
@@ -1276,7 +1280,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.22',FB_MAX=1500;
+const APP_VER='v1.23',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
