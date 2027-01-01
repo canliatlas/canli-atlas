@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.38','2027-01-02',['Tanıtım filmi yenilendi: yeni seslendirme; atlas araçları, okul modu, sınavlar ve rozetler de anlatılıyor'],['New intro film: new narration, now covering the atlas tools, school mode, quizzes and badges']],
  ['1.37','2027-01-02',['Üye olmayan ziyaretçileri müzikli ve seslendirmeli kısa bir tanıtım filmi karşılıyor'],['New visitors are greeted by a short intro film with music and narration']],
  ['1.36','2027-01-02',['Kayıtlı olmayan ziyaretçiler önce ücretsiz kayda yönlendiriliyor, kayıttan sonra PRO seçeneği geliyor','PRO satın alma açılana kadar e-postayla 7 günlük PRO deneme istenebiliyor'],['Visitors are first guided to free sign-up, then to the PRO option','Until PRO purchases open, a 7-day PRO trial can be requested by email']],
  ['1.35','2027-01-01',['Sitenin adresi değişti: canliatlas.github.io/canli-atlas'],['The site has a new address: canliatlas.github.io/canli-atlas']],
@@ -1264,6 +1265,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
   [tr?'Coğrafya':'Geography',`${a('https://www.naturalearthdata.com','Natural Earth')} (${tr?'kamu malı':'public domain'})`],
   [tr?'Portre görselleri':'Portrait images',`Wikimedia Commons (${tr?'kamu malı, CC0 veya atıf gerektiren açık lisanslar; her kişinin kartında dosya bağlantısı ve kaynak kredisi verilir':'public domain, CC0 or open licences that require credit; each person’s card links to the file and gives the credit'})`],
   [tr?'Olay sıralaması':'Event ranking',`Wikidata (CC0): ${tr?'İngilizce Vikipedi maddesinin kaç dilde bulunduğu sayısı; yalnızca sıralama için kullanılır':'number of languages an English Wikipedia article exists in; used only for ordering'}`],
+  [tr?'Tanıtım filmi sesi':'Intro film voice',`${a('https://elevenlabs.io','ElevenLabs')} (elevenlabs.io)`],
   [tr?'Emoji ve simgeler':'Emoji and icons',`${a('https://github.com/microsoft/fluentui-emoji','Fluent Emoji')} (MIT, © Microsoft), ${a('https://github.com/phosphor-icons/core','Phosphor Icons')} (MIT)`],
   [tr?'Yazı tipleri':'Fonts','Inter, Fraunces, EB Garamond (SIL Open Font License)']];
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
@@ -1281,7 +1283,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.37',FB_MAX=1500;
+const APP_VER='v1.38',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
