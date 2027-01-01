@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.45','2027-01-02',['Tanıtım filminde ses artık tek bir hoparlör simgesiyle açılıp kapanıyor'],['The intro film now has a single speaker icon to turn sound on or off']],
  ['1.44','2027-01-02',['Tanıtım filmi izin veren tarayıcılarda sesli başlıyor; vermeyenlerde ilk dokunuşta ses açılıyor','Sesi kapatma düğmesi eklendi'],['The intro film starts with sound where the browser allows it; elsewhere the first tap turns it on','Added a button to turn the sound off']],
  ['1.43','2027-01-02',['Deneme sürümü bilgisi tanıtım filminin altına ve Hesap kartına eklendi'],['A trial version notice was added below the intro film and on the Account card']],
  ['1.42','2027-01-02',['İlk açılışta inen veri azaltıldı','Bağlantı paylaşılınca önizleme görseli çıkıyor'],['Less data is downloaded on first open','Shared links now show a preview image']],
@@ -1289,7 +1290,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.44',FB_MAX=1500;
+const APP_VER='v1.45',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
