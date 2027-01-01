@@ -1215,6 +1215,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.29','2027-01-01',['Kullanılmayan eski harita verileri kaldırıldı; uygulamanın indirme boyutu 7 MB küçüldü.'],['Unused old map data was removed, making the app download 7 MB smaller.']],
  ['1.28','2027-01-01',['Haritadaki tüm devlet, halk ve yapı kartlarına Türkçe ve İngilizce özet eklendi.'],['Every state, people and site card on the map now has a summary in Turkish and English.']],
  ['1.27','2027-01-01',['Türkçe Vikipedi maddesi olmayan 29 kişiye çevrilmiş Türkçe özet, 3 kişiye (Satuk Buğra Han, Itri, Satı Çırpan) özgün özet eklendi.'],['Added translated Turkish summaries for 29 people without a Turkish Wikipedia article, and original summaries for 3 people (Satuk Bughra Khan, Itri, Sati Cirpan).']],
  ['1.26','2027-01-01',['Eksik Vikipedi özetleri tamamlandı: 49 kişiye özet eklendi, 368 kişiye Türkçe özet eklendi (Euler, Lenin, Bismarck, Humboldt vb.).'],['Missing Wikipedia summaries filled in: 49 people gained a summary and 368 gained a Turkish summary (Euler, Lenin, Bismarck, Humboldt and others).']],
@@ -1296,7 +1297,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.28',FB_MAX=1500;
+const APP_VER='v1.29',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
