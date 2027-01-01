@@ -1048,7 +1048,7 @@ async function placeCard(){
  const eventsPane=`${here.length?`<h3>${t.hereIn(fmt(y))}</h3>${notes(here.slice(0,3))}${here.length>3?fold2('more',`+${here.length-3} ${t.more2}`,notes(here.slice(3,12))):''}${noteSrc(rec)}`:''}
   ${ppl.length?`<h3>${t.livingIn(fmt(y))}</h3><div class="chips">${ppl.map(p=>`<button data-p="${p.i}">${gsvg(personEmoji(p))}${esc(p.n[L])}${ico('map-pin')}</button>`).join('')}</div>`:''}
   ${sites.length?`<h3>${t.sites}</h3><div class="chips">${sites.map(s=>`<button data-site="${SITE.indexOf(s)}">${gsvg(siteEmoji(s))}${s.n[L]}${ico('map-pin')}</button>`).join('')}</div>`:''}`;
- const panes=[['ov',L==='tr'?'Genel bakış':'Overview',overview],['rl',isLeaders(name,st,y,RUL)?(L==='tr'?'Yöneticiler':'Leaders'):(L==='tr'?'Hükümdarlar':'Rulers'),rulersPane],['ev',L==='tr'?'Olaylar ve kişiler':'Events & people',eventsPane]].filter(p=>p[2].replace(/<[^>]*>|\s/g,'').length);
+ const panes=[['ov',L==='tr'?'Genel bakış':'Overview',overview],['rl',isLeaders(name,st,y,RUL)?(L==='tr'?'Yöneticiler':'Leaders'):(L==='tr'?'Hükümdarlar':'Rulers'),rulersPane]].filter(p=>p[2].replace(/<[^>]*>|\s/g,'').length);
  if(ptabFor!==name){ptabFor=name;ptab='ov'}
  const cur=panes.find(p=>p[0]===ptab)||panes[0];
  const tabsHTML=panes.length>1?`<div class="ptabs" role="tablist">${panes.map(p=>`<button class="ptab" role="tab" data-ptab="${p[0]}" aria-selected="${p[0]===cur[0]}">${p[1]}</button>`).join('')}</div>`:'';
@@ -1201,6 +1201,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.22','2027-01-01',['Devlet kartlarındaki “Olaylar ve kişiler” sekmesi kaldırıldı.'],['The “Events & people” tab was removed from state cards.']],
  ['1.21','2027-01-01',['Devlet kartlarında bayrak artık kartın en üstünde, devlet adının üzerinde yer alıyor; bilgi başlığı altında kalıyor.'],['On state cards the flag now sits at the very top, above the state name, with the info header below it.']],
  ['1.20','2027-01-01',['Kişi kartında “hayatta, yaklaşık X yaşında” kutusu yerine doğum ve ölüm yıllı bir yaşam cetveli geldi; kayan nokta seçili yıla göre ilerler ve altında kişinin yaşı yazar.'],['On person cards the “alive, about X years old” box is replaced by a life ruler from birth to death year; the marker follows the selected year with the person’s age beneath it.']],
  ['1.19','2027-01-01',['Kart tasarımı yenilendi: portre ve ad ortada, bilgiler çipler hâlinde, Dinle / Paylaş / Favori / Haritada / Kapat düğmeleri yazılı olarak kartın altındaki eylem çubuğunda.'],['Card redesign: portrait and name centred, facts shown as chips, and the Listen / Share / Save / On map / Close buttons now sit with labels in an action bar at the bottom of the card.']],
@@ -1275,7 +1276,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.21',FB_MAX=1500;
+const APP_VER='v1.22',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
