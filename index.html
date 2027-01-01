@@ -110,6 +110,7 @@
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 </head>
 <body>
 
@@ -685,6 +686,8 @@ figure.flagbox{display:flex;justify-content:center;margin:8px 0 12px}figure.flag
 #q{font-size:16px;padding:8px 12px;min-height:0;height:40px;margin:6px 3px 4px;width:calc(100% - 6px)!important;border-radius:12px}
 #q:focus,#q:focus-visible{outline:none!important;box-shadow:0 0 0 2px var(--accent) inset}
 #alq:focus,#alq:focus-visible{outline:none!important;box-shadow:0 0 0 2px var(--accent) inset}
+/* seçim çizgisi kutunun içinde: çerçeveli kartlarda kenardan kesilmesin */
+:is(#card,#ek,#zir) :is(input,select,textarea,button,a,summary):focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px!important}
 .qf{padding:0 3px}
 li.pr{padding-left:4px;padding-right:4px}
 .pf{box-shadow:none!important;border:2px solid var(--accent);box-sizing:border-box;margin-left:2px}

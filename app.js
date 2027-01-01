@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.41','2027-01-02',['Yazı kutularına dokununca çıkan çerçevenin kenarları artık kesilmiyor (mobil ve bilgisayar)'],['The outline around text boxes is no longer cut off at the edges (mobile and desktop)']],
  ['1.40','2027-01-02',['Şifre sıfırlama bağlantısı artık önce yeni şifreyi soruyor; kaydedilmeden hesap açılmıyor'],['The password reset link now asks for a new password first; the account opens only after you save it']],
  ['1.39','2027-01-02',['İletişim adresi değişti: canliatlas.destek@gmail.com'],['New contact address: canliatlas.destek@gmail.com']],
  ['1.38','2027-01-02',['Tanıtım filmi yenilendi: yeni seslendirme; atlas araçları, okul modu, sınavlar ve rozetler de anlatılıyor'],['New intro film: new narration, now covering the atlas tools, school mode, quizzes and badges']],
@@ -1285,7 +1286,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.40',FB_MAX=1500;
+const APP_VER='v1.41',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
