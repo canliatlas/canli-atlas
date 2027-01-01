@@ -1197,6 +1197,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.12','2027-01-01',['Yıl seçici yenilendi: parmakla kaydırılan yıl tekerleği (hızlı kaydırınca on ve yüz yıl atlar) ve bir önceki / sonraki önemli olay yılına tek dokunuşla geçiş eklendi.'],['Redesigned year picker: a swipeable year wheel (faster swipes jump by tens and hundreds of years) and one-tap jumps to the previous / next key event year.']],
  ['1.11','2027-01-01',['Tarayıcı önbelleği hata veren cihazlarda (özellikle bazı iPhone ve Safari sürümlerinde) uygulamanın açılışta takılması ve arka plandaki “Internal error” hatası giderildi.'],['Fixed the app getting stuck at startup, and the background “Internal error”, on devices where the browser cache fails (notably some iPhone and Safari versions).']],
  ['1.10','2027-01-01',['Arka plandaki hata kayıtları ayrıntılandırıldı; oluşan sorunlar daha hızlı bulunup giderilebilecek.'],['Background error reports are now more detailed so that issues can be found and fixed faster.']],
  ['1.9','2027-01-01',['Yönetim panelinde sekme ve özet kutularının yazıları düzeltildi; kelimeler artık bölünmüyor, mobil ve bilgisayarda düzenli görünüyor.'],['Management panel tabs and summary tiles were tidied up; labels no longer break and look clean on mobile and desktop.']],
@@ -1261,7 +1262,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.11',FB_MAX=1500;
+const APP_VER='v1.12',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1475,7 +1476,7 @@ fine.onkeydown=e=>{const n={ArrowLeft:-1,ArrowRight:1,PageDown:-10,PageUp:10}[e.
 let pkEra=1;
 const pkVal=()=>Math.max(0,+(($('pyIn').value||'').replace(/\D/g,''))||0);
 const pkYear=()=>{let v=pkVal();v=pkEra<0?Math.min(300000,Math.max(1,v)):Math.min(NOW,Math.max(1,v));return pkEra*v};
-function pkSync(){document.querySelectorAll('#pkEra button').forEach(b=>b.classList.toggle('on',+b.dataset.e===pkEra));const y=pkYear();const era=ERAS.filter(e=>e.a<=y).pop();$('pkEraName').textContent=`${fmt(y)}${era?' · '+era.n[L]:''}`}
+function pkSync(){document.querySelectorAll('#pkEra button').forEach(b=>b.classList.toggle('on',+b.dataset.e===pkEra));const y=pkYear();const era=ERAS.filter(e=>e.a<=y).pop();$('pkEraName').textContent=`${fmt(y)}${era?' · '+era.n[L]:''}`;pkWheel(y);pkEvs(y)}
 function pkSet(y){pkEra=y<0?-1:1;$('pyIn').value=Math.abs(y);pkSync()}
 function openPicker(){stop();closeInfo();const p=$('picker');p.hidden=false;p.style.removeProperty('--dy');requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));
  document.querySelectorAll('#pkEra button').forEach(b=>b.textContent=b.dataset.e<0?T[L].bce:T[L].ce);
@@ -1487,7 +1488,26 @@ $('picker').addEventListener('click',e=>{if(e.target===$('picker'))closePicker()
 $('pyIn').addEventListener('input',()=>{const v=$('pyIn').value.replace(/\D/g,'');$('pyIn').value=v;pkSync()});
 $('pyIn').addEventListener('focus',e=>e.target.select());
 $('pkEra').onclick=e=>{const b=e.target.closest('button');if(!b)return;pkEra=+b.dataset.e;pkSync()};
-document.querySelector('.pkStep').onclick=e=>{const b=e.target.closest('button');if(!b)return;pkSet(Math.max(-300000,Math.min(NOW,pkYear()+ +b.dataset.d*(pkEra<0?-1:1)))||1)};
+const pkClamp=y=>{y=Math.round(y);if(y===0)y=1;return Math.max(-300000,Math.min(NOW,y))};
+const pkNb=(y,d)=>{let z=y+d;if(z===0)z=d;return z};
+function pkWheel(y){const w=$('pkWheel');if(!w)return;const rows=[-2,-1,0,1,2].map(k=>{let z=y;for(let i=0;i<Math.abs(k);i++)z=pkNb(z,k<0?-1:1);return[k,z]});
+ w.innerHTML=rows.map(([k,z])=>`<i class="r${Math.abs(k)}${z<-300000||z>NOW?' off':''}">${z<-300000||z>NOW?'':fmt(z)}</i>`).join('')}
+let EVY=null;const evYears=()=>EVY||(EVY=[...new Map(EVS.map(e=>[e.y0,e])).values()].sort((a,b)=>a.y0-b.y0));
+function pkEvs(y){const a=evYears();let p=null,n=null;for(const e of a){if(e.y0<y)p=e;else if(e.y0>y){n=e;break}}
+ const f=(e,c)=>e?`<small>${c}</small><b>${fmt(e.y0)}</b><span>${esc(e.n[L])}</span>`:'';
+ const bp=$('pkPrev'),bn=$('pkNext');bp.innerHTML=f(p,L==='tr'?'Önceki':'Previous');bn.innerHTML=f(n,L==='tr'?'Sonraki':'Next');bp.dataset.y=p?p.y0:'';bn.dataset.y=n?n.y0:'';bp.disabled=!p;bn.disabled=!n}
+$('pkEv').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.y)return;pkSet(pkClamp(+b.dataset.y))};
+{const w=$('pkWheel');let cur=0,acc=0,last=0,lt=0,vel=0,raf=0,on=0;const ROW=38;
+ const mult=v=>{v=Math.abs(v);const big=Math.abs(pkYear())>3000?10:1;return v<.8?1:v<2.2?10*big/ (big>1?1:1):100*big};
+ const step=n=>{if(!n)return;pkSet(pkClamp(pkYear()+n))};
+ const rowsMove=(dy,v)=>{acc+=dy;const m=mult(v);while(Math.abs(acc)>=ROW){const s=acc>0?-1:1;acc-=acc>0?ROW:-ROW;step(s*m)}};
+ const glide=()=>{if(Math.abs(vel)<.05){raf=0;return}rowsMove(vel*16,vel);vel*=.94;raf=requestAnimationFrame(glide)};
+ w.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);raf=0;on=1;last=e.clientY;lt=e.timeStamp;vel=0;acc=0;w.setPointerCapture(e.pointerId)});
+ w.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-last,dt=Math.max(1,e.timeStamp-lt);vel=.6*vel+.4*(dy/dt);last=e.clientY;lt=e.timeStamp;rowsMove(dy,vel)});
+ const up=()=>{if(!on)return;on=0;if(Math.abs(vel)>.3)raf=requestAnimationFrame(glide)};
+ w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
+ w.addEventListener('wheel',e=>{e.preventDefault();step((e.deltaY>0?1:-1)*(Math.abs(e.deltaY)>100?10:1))},{passive:false});
+ w.addEventListener('keydown',e=>{const k={ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(k){e.preventDefault();step(k)}})}
 $('pkChips').onclick=e=>{const b=e.target.closest('button');if(b)pkSet(+b.dataset.y)};
 $('pyIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pickOk').click()}});
 // aşağı çekerek kapatma

@@ -64,6 +64,8 @@
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Canlı Atlas</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#EBDDB4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 </head>
 <body>
 
@@ -558,7 +560,8 @@ figure.flagbox{display:flex;justify-content:center;margin:8px 0 12px}figure.flag
 <div id="picker" hidden><div role="dialog" aria-modal="true"><div id="pkGrab"><i></i></div><div class="pickHead"><button id="pickX"></button><b id="pickTitle"></b><button id="pickOk"></button></div>
  <div class="pkBody"><div class="pkBig"><input id="pyIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Year"><small id="pkEraName"></small></div>
  <div class="pkSeg" id="pkEra"><button data-e="-1" type="button"></button><button data-e="1" type="button"></button></div>
- <div class="pkStep"><button data-d="-100">−100</button><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="10">+10</button><button data-d="100">+100</button></div>
+ <div id="pkWheel" tabindex="0" role="spinbutton" aria-label="Year"></div>
+ <div id="pkEv"><button id="pkPrev" type="button"></button><button id="pkNext" type="button"></button></div>
  <div class="pkChips" id="pkChips"></div></div></div></div>
 <section id="card" class="glass" hidden><div id="cardHead"><div><h2 id="cardTitle"></h2></div><span class="headBtns"><button id="cardGo" hidden></button><button id="cardX"></button></span></div><span id="cardSub" class="note"></span><div id="cardBody"></div></section>
 <script src="data.js"></script><script src="data2.js"></script><script src="people.js"></script><script src="people2.js"></script><script src="extra.js"></script><script src="names.js"></script><script src="verified.js"></script><script src="sites_info.js"></script><script src="borders_check.js"></script><script src="config.js"></script><script src="app.js"></script>
@@ -645,6 +648,16 @@ ul.abLog{list-style:none;margin:6px 0;padding:0}.abLog li{border-top:1px solid v
 
 .acTabs button{padding:0 4px!important;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12.5px!important}@media(max-width:400px){.acTabs button{font-size:12px!important;padding:0 2px!important}}
 .acTiles span{overflow-wrap:anywhere;hyphens:auto}.acTiles div{justify-content:flex-start}
+.pkBig input{font-size:44px!important}
+#pkWheel{position:relative;height:190px;margin:4px 0 10px;border-radius:14px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;justify-content:center;align-items:center;background:color-mix(in srgb,var(--fg) 5%,transparent);cursor:grab;outline:0}
+#pkWheel:before{content:"";position:absolute;left:12px;right:12px;top:50%;height:40px;transform:translateY(-50%);border-radius:10px;background:color-mix(in srgb,var(--acc,#8b1a1a) 12%,transparent);border:1px solid color-mix(in srgb,var(--acc,#8b1a1a) 35%,transparent);pointer-events:none}
+#pkWheel i{position:relative;font:600 22px/38px var(--head);font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);height:38px}
+#pkWheel i.r0{font-size:30px;color:var(--fg)}#pkWheel i.r1{opacity:.7}#pkWheel i.r2{opacity:.35;font-size:18px}
+#pkEv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#pkEv button{border:0;border-radius:12px;padding:9px 10px;background:color-mix(in srgb,var(--fg) 9%,transparent);color:var(--fg);text-align:left;font:500 12px var(--body);min-height:62px;display:flex;flex-direction:column;gap:1px;overflow:hidden}
+#pkEv button:last-child{text-align:right}#pkEv button:active{opacity:.6}#pkEv button:disabled{opacity:.35}
+#pkEv small{font-size:11px;color:var(--mute)}#pkEv b{font:700 16px var(--head);font-variant-numeric:tabular-nums}#pkEv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.pkBig,.pkChips{display:none!important}
 </style>
 
 </body>
