@@ -1194,6 +1194,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.31','2027-01-01',['Telefonda açılan kartlara belirgin bir çerçeve eklendi; yazılar artık haritayla karışmıyor'],['Cards on phones now have a clear frame, so text no longer blends into the map']],
  ['1.30','2027-01-01',['Kartlardan daha önce kaldırılan bölümlerin arkada kalan verisi de silindi; uygulama daha az veri indiriyor','Devlet kartı, göstermediği yıl olaylarını artık yüklemiyor'],['Leftover data from sections removed from the cards earlier has been deleted; the app downloads less','State cards no longer load year events they do not show']],
  ['1.29','2027-01-01',['Kullanılmayan eski harita verileri kaldırıldı; uygulamanın indirme boyutu 7 MB küçüldü.'],['Unused old map data was removed, making the app download 7 MB smaller.']],
  ['1.28','2027-01-01',['Haritadaki tüm devlet, halk ve yapı kartlarına Türkçe ve İngilizce özet eklendi.'],['Every state, people and site card on the map now has a summary in Turkish and English.']],
@@ -1277,7 +1278,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.30',FB_MAX=1500;
+const APP_VER='v1.31',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
