@@ -774,7 +774,7 @@ const paras=(s,f)=>s.split('\n').filter(Boolean).map(p=>`<p class="bio">${f(p)}<
 function artHTML(a){const z=ZT[L];if(!a)return `<p class="note">${z.noArt}</p>`;
  if(a.tr)return paras(a.tr[1],esc)+`<p class="note src">${srcA('https://tr.wikipedia.org/wiki/'+encodeURIComponent(a.tr[0].replace(/ /g,'_')),z.artTr(esc(a.tr[0])))}</p>`;
  return paras(a.en,en)+`<p class="note src">${L==='tr'?z.noTrArt+' ':''}${srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(a.title.replace(/ /g,'_')),z.artEn(esc(a.title)))}</p>`}
-const artFold=(a,open)=>a?`<details data-k="art"${open?' open':''}><summary>${ZT[L].artH}</summary>${artHTML(a)}</details>`:'';
+const artFold=(a,open)=>a?`<div class="artPlain">${artHTML(a)}</div>`:'';
 // önceki kart: makale kartından geri dönmek için
 let prevCard=null;
 const keepPrev=()=>{prevCard=!$('card').hidden&&cardKey&&cardFn&&!['search','about','feedback','art','acct'].includes(cardKey)?{key:cardKey,fn:cardFn}:null};
@@ -1197,6 +1197,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.18','2027-01-01',['Kartlardaki Vikipedi özeti artık açılır-kapanır değil: kart açıldığında özetin tamamı doğrudan kartta görünür, “Vikipedi özeti” başlığı kaldırıldı. Kaynak bilgisi altta yer almaya devam eder.'],['The Wikipedia summary on cards is no longer collapsible: the full summary shows directly when a card opens, without a “Wikipedia summary” heading. The source credit stays at the bottom.']],
  ['1.17','2027-01-01',['Telefonda uygulama ilk açıldığında cetveli ilk kaydırışta tık sesinin gelmemesi giderildi; ses, ilk dokunuşta hazırlanıyor.'],['Fixed the click sound missing on the very first ruler swipe after opening the app on a phone; audio is now prepared on the first touch.']],
  ['1.16','2027-01-01',['Yıl cetveli ve tekerleğinde ses ve akıcılık iyileştirildi: tık sesi daha düşük gecikmeyle çalar, ekran güncellemeleri kare başına bir kez yapılır; hızlı kaydırmada takılma ve ses kayması azaldı.'],['Improved sound and smoothness on the year ruler and wheel: the click plays with lower latency and screen updates are batched once per frame, reducing stutter and audio drift on fast swipes.']],
  ['1.15','2027-01-01',['Bilgisayarda da yıl cetveli ve tekerleğinde “tık” sesi duyulur hâle getirildi.'],['The ruler and year wheel click sound now also plays on desktop.']],
@@ -1267,7 +1268,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.17',FB_MAX=1500;
+const APP_VER='v1.18',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
