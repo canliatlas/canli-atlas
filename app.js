@@ -1197,6 +1197,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.16','2027-01-01',['Yıl cetveli ve tekerleğinde ses ve akıcılık iyileştirildi: tık sesi daha düşük gecikmeyle çalar, ekran güncellemeleri kare başına bir kez yapılır; hızlı kaydırmada takılma ve ses kayması azaldı.'],['Improved sound and smoothness on the year ruler and wheel: the click plays with lower latency and screen updates are batched once per frame, reducing stutter and audio drift on fast swipes.']],
  ['1.15','2027-01-01',['Bilgisayarda da yıl cetveli ve tekerleğinde “tık” sesi duyulur hâle getirildi.'],['The ruler and year wheel click sound now also plays on desktop.']],
  ['1.14','2027-01-01',['Kısa ve net “tık” sesi yıl cetveline de eklendi; yıl tekerleğindeki ses de aynı tıkla değiştirildi.'],['A short, crisp “click” now plays on the year ruler too, and the year wheel uses the same click sound.']],
  ['1.13','2027-01-01',['Yıl tekerleğine dokunsal geri bildirim eklendi: her yıl adımında hafif bir titreşim ve “tık” sesi.'],['The year wheel now gives tactile feedback: a light vibration and a soft “tick” on every step.']],
@@ -1265,7 +1266,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.15',FB_MAX=1500;
+const APP_VER='v1.16',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1462,10 +1463,17 @@ const haptic=(()=>{let last=0,fire=()=>{};
  else{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.append(i);
   l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
   l.addEventListener('click',e=>e.stopPropagation());document.body.append(l);fire=()=>l.click()}
- let ac=null,nb=null;const wake=()=>{try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const n=Math.floor(ac.sampleRate*.012);nb=ac.createBuffer(1,n,ac.sampleRate);const d=nb.getChannelData(0);for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*Math.exp(-k/(n*.13))}if(ac.state!=='running')ac.resume()}catch(e){}};
- addEventListener('pointerdown',wake,{capture:true,passive:true});addEventListener('touchstart',wake,{capture:true,passive:true});
- const click=()=>{try{if(!ac||!nb||ac.state!=='running')return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='bandpass';f.frequency.value=3200;f.Q.value=.9;g.gain.value=.9;s.connect(f).connect(g).connect(ac.destination);s.start()}catch(e){}};
- return()=>{const t=performance.now();if(t-last<30)return;last=t;fire();click()}})();
+ let ac=null,nb=null,gn=null;
+ const wake=()=>{try{if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;try{ac=new AC({latencyHint:'interactive'})}catch(_){ac=new AC()}
+   const sr=ac.sampleRate,n=Math.floor(sr*.010);nb=ac.createBuffer(1,n,sr);const d=nb.getChannelData(0);let p1=0,p2=0;
+   for(let k=0;k<n;k++){const x=(Math.random()*2-1)*Math.exp(-k/(n*.12));const hp=x-p1;p1=x;const bp=hp-.55*p2;p2=hp*.3+p2*.7;d[k]=(hp-bp*.2)*.7}
+   gn=ac.createGain();gn.gain.value=.8;gn.connect(ac.destination);
+   const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,sr);s.connect(ac.destination);s.start(0)}
+  if(ac.state!=='running')ac.resume()}catch(e){}};
+ for(const ev of['pointerdown','touchstart','keydown'])addEventListener(ev,wake,{capture:true,passive:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')try{ac.resume()}catch(e){}});
+ const click=()=>{if(!ac||!nb||ac.state!=='running')return;try{const s=ac.createBufferSource();s.buffer=nb;s.connect(gn);s.start(0)}catch(e){}};
+ return()=>{const t=performance.now();if(t-last<34)return;last=t;click();fire()}})();
 function nudge(px){fRest-=px;const n=Math.trunc(fRest/12);if(!n)return;fRest-=n*12;const before=year;set(shift(year,n));
  if(year!==before)haptic()}
 fine.onpointerdown=e=>{cancelAnimationFrame(fRaf);fGlide=false;stop();fine.setPointerCapture(e.pointerId);fDrag={x:e.clientX,x0:e.clientX,t:e.timeStamp,moved:0};fVel=0;fRest=0};
@@ -1499,21 +1507,26 @@ const pkNb=(y,d)=>{let z=y+d;if(z===0)z=d;return z};
 function pkWheel(y){const w=$('pkWheel');if(!w)return;const rows=[-2,-1,0,1,2].map(k=>{let z=y;for(let i=0;i<Math.abs(k);i++)z=pkNb(z,k<0?-1:1);return[k,z]});
  w.innerHTML=rows.map(([k,z])=>`<i class="r${Math.abs(k)}${z<-300000||z>NOW?' off':''}">${z<-300000||z>NOW?'':fmt(z)}</i>`).join('')}
 let EVY=null;const evYears=()=>EVY||(EVY=[...new Map(EVS.map(e=>[e.y0,e])).values()].sort((a,b)=>a.y0-b.y0));
-function pkEvs(y){const a=evYears();let p=null,n=null;for(const e of a){if(e.y0<y)p=e;else if(e.y0>y){n=e;break}}
+let pkLast=null;
+function pkEvs(y){const a=evYears();let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m].y0<y)lo=m+1;else hi=m}
+ const p=lo>0?a[lo-1]:null;let k=lo;while(k<a.length&&a[k].y0<=y)k++;const n=a[k]||null;
+ const key=(p?p.y0:'')+'|'+(n?n.y0:'')+L;if(key===pkLast)return;pkLast=key;
  const f=(e,c)=>e?`<small>${c}</small><b>${fmt(e.y0)}</b><span>${esc(e.n[L])}</span>`:'';
  const bp=$('pkPrev'),bn=$('pkNext');bp.innerHTML=f(p,L==='tr'?'Önceki':'Previous');bn.innerHTML=f(n,L==='tr'?'Sonraki':'Next');bp.dataset.y=p?p.y0:'';bn.dataset.y=n?n.y0:'';bp.disabled=!p;bn.disabled=!n}
 $('pkEv').onclick=e=>{const b=e.target.closest('button');if(!b||!b.dataset.y)return;pkSet(pkClamp(+b.dataset.y));haptic()};
-{const w=$('pkWheel');let cur=0,acc=0,last=0,lt=0,vel=0,raf=0,on=0;const ROW=38;
- const mult=v=>{v=Math.abs(v);const big=Math.abs(pkYear())>3000?10:1;return v<.8?1:v<2.2?10*big/ (big>1?1:1):100*big};
- const step=n=>{if(!n)return;pkSet(pkClamp(pkYear()+n));haptic()};
- const rowsMove=(dy,v)=>{acc+=dy;const m=mult(v);while(Math.abs(acc)>=ROW){const s=acc>0?-1:1;acc-=acc>0?ROW:-ROW;step(s*m)}};
+{const w=$('pkWheel');let cy=0,acc=0,last=0,lt=0,vel=0,raf=0,on=0,rq=0;const ROW=38;
+ const flush=()=>{rq=0;pkSet(cy)};
+ const sync=()=>{if(rq){cancelAnimationFrame(rq);rq=0}cy=pkYear()};
+ const mult=v=>{v=Math.abs(v);const big=Math.abs(cy)>3000?10:1;return v<.8?1:v<2.2?10*big:100*big};
+ const step=n=>{if(!n)return;const z=pkClamp(cy+n);if(z===cy)return;cy=z;haptic();if(!rq)rq=requestAnimationFrame(flush)};
+ const rowsMove=(dy,v)=>{acc+=dy;const m=mult(v);let g=0;while(Math.abs(acc)>=ROW&&g++<6){const s=acc>0?-1:1;acc-=acc>0?ROW:-ROW;step(s*m)}};
  const glide=()=>{if(Math.abs(vel)<.05){raf=0;return}rowsMove(vel*16,vel);vel*=.94;raf=requestAnimationFrame(glide)};
- w.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);raf=0;on=1;last=e.clientY;lt=e.timeStamp;vel=0;acc=0;w.setPointerCapture(e.pointerId)});
+ w.addEventListener('pointerdown',e=>{cancelAnimationFrame(raf);raf=0;sync();on=1;last=e.clientY;lt=e.timeStamp;vel=0;acc=0;w.setPointerCapture(e.pointerId)});
  w.addEventListener('pointermove',e=>{if(!on)return;const dy=e.clientY-last,dt=Math.max(1,e.timeStamp-lt);vel=.6*vel+.4*(dy/dt);last=e.clientY;lt=e.timeStamp;rowsMove(dy,vel)});
  const up=()=>{if(!on)return;on=0;if(Math.abs(vel)>.3)raf=requestAnimationFrame(glide)};
  w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
- w.addEventListener('wheel',e=>{e.preventDefault();step((e.deltaY>0?1:-1)*(Math.abs(e.deltaY)>100?10:1))},{passive:false});
- w.addEventListener('keydown',e=>{const k={ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(k){e.preventDefault();step(k)}})}
+  w.addEventListener('wheel',e=>{e.preventDefault();sync();step((e.deltaY>0?1:-1)*(Math.abs(e.deltaY)>100?10:1))},{passive:false});
+ w.addEventListener('keydown',e=>{const k={ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(k){e.preventDefault();sync();step(k)}})}
 $('pkChips').onclick=e=>{const b=e.target.closest('button');if(b)pkSet(+b.dataset.y)};
 $('pyIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pickOk').click()}});
 // aşağı çekerek kapatma
