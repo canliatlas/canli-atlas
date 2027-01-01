@@ -779,6 +779,10 @@ async function article(title){if(!title)return null;if(OWN_ART[title]){const o=O
 const paras=(s,f)=>s.split('\n').filter(Boolean).map(p=>`<p class="bio">${f(p)}</p>`).join('');
 function artHTML(a){const z=ZT[L];if(!a)return `<p class="note">${z.noArt}</p>`;
  if(a.own)return paras(L==='tr'&&a.tr?a.tr[1]:a.en,esc)+`<p class="note src">${L==='tr'?'Canlı Atlas yayın ekibi tarafından özgün olarak yazılmıştır.':'Written originally by the Canlı Atlas editorial team.'}</p>`;
+ const ownN=L==='tr'?'Canlı Atlas yayın ekibi tarafından özgün olarak yazılmıştır.':'Written originally by the Canlı Atlas editorial team.';
+ if(a.tr&&a.tr[2]==='own')return paras(a.tr[1],esc)+`<p class="note src">${ownN}</p>`;
+ if(a.tr&&a.tr[2]==='tx')return paras(a.tr[1],esc)+`<p class="note src">${srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent((a.real||a.title).replace(/ /g,'_')),`İngilizce Vikipedi, “${esc(a.real||a.title)}” maddesinin giriş bölümü (CC BY-SA 4.0); Türkçeye çevrilmiş ve kısaltılmıştır.`)}</p>`;
+ if(!a.tr&&a.real==='@own')return paras(a.en,en)+`<p class="note src">${ownN}</p>`;
  if(a.tr)return paras(a.tr[1],esc)+`<p class="note src">${srcA('https://tr.wikipedia.org/wiki/'+encodeURIComponent(a.tr[0].replace(/ /g,'_')),z.artTr(esc(a.tr[0])))}</p>`;
  return paras(a.en,en)+`<p class="note src">${L==='tr'?z.noTrArt+' ':''}${srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent((a.real||a.title).replace(/ /g,'_')),z.artEn(esc(a.real||a.title)))}</p>`}
 const artFold=(a,open)=>a?`<div class="artPlain">${artHTML(a)}</div>`:'';
@@ -1209,6 +1213,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.27','2027-01-01',['Türkçe Vikipedi maddesi olmayan 29 kişiye çevrilmiş Türkçe özet, 3 kişiye (Satuk Buğra Han, Itri, Satı Çırpan) özgün özet eklendi.'],['Added translated Turkish summaries for 29 people without a Turkish Wikipedia article, and original summaries for 3 people (Satuk Bughra Khan, Itri, Sati Cirpan).']],
  ['1.26','2027-01-01',['Eksik Vikipedi özetleri tamamlandı: 49 kişiye özet eklendi, 368 kişiye Türkçe özet eklendi (Euler, Lenin, Bismarck, Humboldt vb.).'],['Missing Wikipedia summaries filled in: 49 people gained a summary and 368 gained a Turkish summary (Euler, Lenin, Bismarck, Humboldt and others).']],
  ['1.25','2027-01-01',['Atatürk özetinde son cümle daha saygılı bir ifadeyle güncellendi.'],['The last sentence of the Atatürk summary was reworded more respectfully.']],
  ['1.24','2027-01-01',['Mustafa Kemal Atatürk kartındaki biyografi, özgün olarak yazılmış yeni bir özetle değiştirildi.'],['The Mustafa Kemal Atatürk card now shows a new, originally written summary.']],
@@ -1288,7 +1293,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.26',FB_MAX=1500;
+const APP_VER='v1.27',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
