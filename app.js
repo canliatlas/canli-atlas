@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.35','2027-01-01',['Sitenin adresi değişti: canliatlas.github.io/canli-atlas'],['The site has a new address: canliatlas.github.io/canli-atlas']],
  ['1.34','2027-01-01',['Bilgisayarda da kartlar telefondaki görünümü aldı: çerçeveli kart, küçük çerçeveli alt çubuk ve Kapat düğmesi'],['Cards on desktop now match the phone design: framed card, compact framed button bar and a Close button']],
  ['1.33','2027-01-01',['Kartların alt çubuğuna “Geri” düğmesi eklendi: bir karttan kişiye, olaya ya da başka devlete geçtiğinizde önceki karta kaldığınız yerden dönersiniz'],['Cards now have a “Back” button in the bottom bar: after opening a person, event or another state from a card, you return to the previous card where you left off']],
  ['1.32','2027-01-01',['Telefonda kartların alt düğme çubuğu küçültüldü ve çerçevelendi; kartta yazıya daha çok yer kaldı','Kart içindeki küçük bağlantılara dokunmak kolaylaştı'],['The button bar at the bottom of cards on phones is smaller and framed, leaving more room for text','Small links inside cards are easier to tap']],
@@ -1278,7 +1279,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.34',FB_MAX=1500;
+const APP_VER='v1.35',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2373,7 +2374,7 @@ function ekShare(){const W0=1080,H0=1350,cv=document.createElement('canvas');cv.
   let t=arr.map(p=>p.n[L]).join(' · ');while(g.measureText(t).width>fw&&t.includes(' · '))t=t.slice(0,t.lastIndexOf(' · '));g.fillText(t,84,y0+44);y0+=100};
  line(ekT('Bu yıl doğanlar','Born this year'),born);line(ekT('Bu yıl ölenler','Died this year'),died);
  if(y0===1056){g.fillStyle=fg;g.font=`italic 500 36px ${HF}`;g.fillText(ekT('Tarihte bir yıl, haritada bir dünya.','One year in history, a whole world on the map.'),84,y0+30)}
- g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText(ekT('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas','Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas'),84,H0-92);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0) · Sınırlar: Cliopatria (CC BY 4.0) · Kıyılar: Natural Earth','Data: Wikidata (CC0) · Borders: Cliopatria (CC BY 4.0) · Coasts: Natural Earth'),84,H0-60);
+ g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText(ekT('Canlı Atlas · canliatlas.github.io/canli-atlas','Canlı Atlas · canliatlas.github.io/canli-atlas'),84,H0-92);g.font=`400 18px ${BF}`;g.fillText(ekT('Veri: Wikidata (CC0) · Sınırlar: Cliopatria (CC BY 4.0) · Kıyılar: Natural Earth','Data: Wikidata (CC0) · Borders: Cliopatria (CC BY 4.0) · Coasts: Natural Earth'),84,H0-60);
  try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-${year}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
 function ekFail(){alert(ekT('Görsel oluşturulamadı. Sayfayı yenileyip tekrar dene.','Could not create the image. Reload the page and try again.'))}
 
@@ -2455,7 +2456,7 @@ function ekShareCard(){
    else if(b.t==='note'){text(b.s,M,TW,36,`400 24px ${BF}`,mt);y+=8}
    else{text(b.s,M,TW,46,`400 31px ${BF}`,fg);y+=14}}
   y+=40;if(draw){g.fillStyle=ln;g.fillRect(M,y,TW,2)}y+=44;
-  if(draw){g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · tolgahantunahan-spec.github.io/canli-atlas',M,y+10);}
+  if(draw){g.fillStyle=mt;g.font=`500 22px ${BF}`;g.fillText('Canlı Atlas · canliatlas.github.io/canli-atlas',M,y+10);}
   y+=64;return y};
  let H=run(false);H=Math.min(Math.ceil(H),15000);cv.width=W0;cv.height=H;
  g.fillStyle=bg;g.fillRect(0,0,W0,H);g.strokeStyle=ln;g.lineWidth=4;g.strokeRect(24,24,W0-48,H-48);g.lineWidth=1.5;g.strokeRect(36,36,W0-72,H-72);
@@ -2921,7 +2922,7 @@ function bdCard(v,r){const W0=1080,H0=1350,cv=document.createElement('canvas');c
  const by=Math.max(y0+2,1130),bh=H0-by-52;g.fillStyle=ac;g.beginPath();g.roundRect(X,by,PW,bh,22);g.fill();
  g.fillStyle=cream;g.font=`600 40px ${HF}`;g.fillText(t('Kendi doğum günü kartını oluştur','Make your own birthday card'),X+36,by+62);
  g.font=`400 25px ${BF}`;g.globalAlpha=.9;g.fillText(t(`${PEOPLE.length.toLocaleString('tr-TR')} kişi · ${Object.keys(COL).length.toLocaleString('tr-TR')} devlet · ${(typeof QS_COUNT==='number'?QS_COUNT:62000).toLocaleString('tr-TR')} soru · yıla göre gezilen dünya haritası`,`${PEOPLE.length.toLocaleString('en-US')} people · ${Object.keys(COL).length.toLocaleString('en-US')} states · ${(typeof QS_COUNT==='number'?QS_COUNT:62000).toLocaleString('en-US')} questions · an interactive map of history`),X+36,by+104);g.globalAlpha=1;
- g.font=`700 27px ${BF}`;g.fillText('tolgahantunahan-spec.github.io/canli-atlas',X+36,by+bh-24);
+ g.font=`700 27px ${BF}`;g.fillText('canliatlas.github.io/canli-atlas',X+36,by+bh-24);
  g.fillStyle=mt;g.font=`400 15px ${BF}`;g.textAlign='center';g.fillText(t('Veri: Wikidata (CC0) · Vikipedi “Bugün tarihte” (CC BY-SA 4.0)','Data: Wikidata (CC0) · Wikipedia “On this day” (CC BY-SA 4.0)'),W0/2,H0-28);g.textAlign='left';
  try{cv.toBlob(bl=>bl?ekDeliver(bl,`canli-atlas-dogum-${v.y}.png`):ekFail(),'image/png')}catch(e){ekFail()}}
 
