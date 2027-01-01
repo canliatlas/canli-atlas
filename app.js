@@ -1196,6 +1196,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.10','2027-01-01',['Arka plandaki hata kayıtları ayrıntılandırıldı; oluşan sorunlar daha hızlı bulunup giderilebilecek.'],['Background error reports are now more detailed so that issues can be found and fixed faster.']],
  ['1.9','2027-01-01',['Yönetim panelinde sekme ve özet kutularının yazıları düzeltildi; kelimeler artık bölünmüyor, mobil ve bilgisayarda düzenli görünüyor.'],['Management panel tabs and summary tiles were tidied up; labels no longer break and look clean on mobile and desktop.']],
  ['1.8','2027-01-01',['Kişi kartlarının üstüne küçük bir bilgi bloğu eklendi: doğum yeri ve meslek (Wikidata, CC0).'],['Person cards now open with a small info block: place of birth and occupation (Wikidata, CC0).']],
  ['1.7','2026-12-28',['Doğum günü paylaşım kartı yeniden tasarlandı: daha okunaklı yerleşim, aydınlık ve karanlık tema desteği ve uygulama tanıtım bandı.'],['The birthday share card was redesigned: a clearer layout, light and dark theme support and an app promo banner.']],
@@ -1258,7 +1259,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.9',FB_MAX=1500;
+const APP_VER='v1.10',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3589,8 +3590,10 @@ function monErr(msg,src,line){try{if(!monHost())return;msg=String(msg||'').slice
   if(!msg||/ResizeObserver|^Script error\.?$|Non-Error promise rejection|extension:\/\/|Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg+' '+src))return;
   const k=msg+'|'+src+'|'+line;if(MON.seen.has(k)||MON.err>=6)return;MON.seen.add(k);MON.err++;
   monCall('log_client_error',{p_msg:msg,p_src:src.split('/').pop().slice(0,120),p_line:line|0,p_ua:navigator.userAgent.slice(0,160),p_url:location.origin+location.pathname})}catch(e){}}
-addEventListener('error',e=>{if(e.target&&e.target!==window)return;monErr(e.message,e.filename,e.lineno)});
-addEventListener('unhandledrejection',e=>{const r=e.reason;monErr('Promise: '+((r&&(r.message||r.code))||r),(r&&r.stack&&String(r.stack).split('\n')[1])||'',0)});
+addEventListener('error',e=>{if(e.target&&e.target!==window)return;monErr(e.message+(e.error&&e.error.stack?' @ '+String(e.error.stack).split('\n').slice(0,2).map(x=>x.trim().slice(0,80)).join(' < '):'')+monCtx(),e.filename,e.lineno)});
+const monCtx=()=>{try{return ` [${typeof cardKey!=='undefined'?cardKey:''} ${typeof year!=='undefined'?year:''}${navigator.onLine?'':' offline'}${window.caches?'':' nocache'}]`}catch(e){return''}};
+addEventListener('unhandledrejection',e=>{const r=e.reason,nm=r&&r.name&&r.name!=='Error'?r.name+': ':'',st=r&&r.stack?String(r.stack).split('\n').slice(0,3).map(x=>x.trim().slice(0,80)).join(' < '):'';
+ monErr('Promise: '+nm+((r&&(r.message||r.code))||r)+(st?' @ '+st:'')+monCtx(),(r&&r.stack&&String(r.stack).split('\n')[1])||'',0)});
 addEventListener('load',()=>setTimeout(()=>{try{if(!monHost()||navigator.doNotTrack==='1'||sessionStorage.getItem('za2_mv'))return;sessionStorage.setItem('za2_mv','1');
   monTrack('view','app');monTrack('dev',innerWidth<700?'mobile':'desktop');monTrack('lang',typeof L!=='undefined'?L:'tr');
   if(matchMedia('(display-mode: standalone)').matches)monTrack('dev','installed')}catch(e){}},2500));
