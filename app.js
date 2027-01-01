@@ -26,7 +26,7 @@ const ready=(async()=>{
   const r=await _f('manifest.json',{cache:'no-cache'});if(!r.ok)throw 0;man=await r.json();for(const m of man)if(m[4])ENC.add(m[0]);
   // içeriği değişen dosyalar önbellekten atılır
   await Promise.all(man.filter(m=>meta[m[0]]&&meta[m[0]]!==m[2]).map(m=>{delete meta[m[0]];return cache.delete(m[0])}));
-  plan=full()?man:man.filter(m=>m[3]<1);P.hit=plan.filter(m=>meta[m[0]]).length;P.n=plan.length;P.active=true;P.total=plan.reduce((a,m)=>a+m[1],0);
+  plan=full()?man:man.filter(m=>m[3]<1&&!/^pt(?!24\.)/.test(m[0]));P.hit=plan.filter(m=>meta[m[0]]).length;P.n=plan.length;P.active=true;P.total=plan.reduce((a,m)=>a+m[1],0);
  }catch(e){P.reason=String(e&&e.name||e||'x');cache=null}
 })();
 const isData=u=>typeof u==='string'&&!/^(https?:|data:|blob:)/.test(u)&&/\.json$/.test(u.split('?')[0]);
@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.42','2027-01-02',['İlk açılışta inen veri azaltıldı','Bağlantı paylaşılınca önizleme görseli çıkıyor'],['Less data is downloaded on first open','Shared links now show a preview image']],
  ['1.41','2027-01-02',['Yazı kutularına dokununca çıkan çerçevenin kenarları artık kesilmiyor (mobil ve bilgisayar)'],['The outline around text boxes is no longer cut off at the edges (mobile and desktop)']],
  ['1.40','2027-01-02',['Şifre sıfırlama bağlantısı artık önce yeni şifreyi soruyor; kaydedilmeden hesap açılmıyor'],['The password reset link now asks for a new password first; the account opens only after you save it']],
  ['1.39','2027-01-02',['İletişim adresi değişti: canliatlas.destek@gmail.com'],['New contact address: canliatlas.destek@gmail.com']],
@@ -1286,7 +1287,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.41',FB_MAX=1500;
+const APP_VER='v1.42',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
