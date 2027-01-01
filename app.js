@@ -829,17 +829,7 @@ function worldHTML(y,rec,rows,D){const z=ZT[L],t=T[L];let h='';
   const li=s=>`<li${s.startsWith('  ')?' class="sub"':''}>${esc(s.trim())}</li>`;
   h+=`<h3>${z.trw(fmt(y))}</h3><ul class="trw">${tl.slice(0,15).map(li).join('')}</ul>${tl.length>15?fold2('trw',z.trwMore(tl.length-15),`<ul class="trw">${tl.slice(15).map(li).join('')}</ul>`):''}<p class="note src">${z.trwSrc(u)}</p>`}
  return h||`<p class="note">${z.noWo}</p>`}
-// kişi ayrıntıları (w/k{0..15}.json, Wikidata)
-const kCache={};
-const pDetail=n=>{const k=hash(n)%4;return (kCache[k]??=getJSON(`w/k${k}.json`).catch(()=>{delete kCache[k];return{}})).then(o=>o[n]||null)};
 const labOf=v=>L==='tr'?v[0]||v[1]:v[1]||v[0];
-const span2=(a,b)=>a!=null||b!=null?` <span class="note inl2">${a!=null?yr(a):''}${b!=null&&b!==a?' – '+yr(b):''}</span>`:'';
-function personMoreHTML(o){if(!o)return'';const z=ZT[L];
- const who=v=>{const p=v[2]&&PEOPLE.find(p=>p.n.en===v[2]);return p?`<button class="inl" data-p="${p.i}">${esc(p.n[L])}</button>`:`<span>${esc(labOf(v))}</span>`};
- const row=(k,list,f)=>list?.length?`<div><dt>${z[k]}</dt><dd class="col">${list.map(f).join('')}</dd></div>`:'';
- const h=row('f',o.f,v=>`<span>${esc(labOf(v))}</span>`)+row('m',o.m,v=>`<span>${esc(labOf(v))}</span>`)+row('e',o.e,v=>`<span>${esc(labOf(v))}</span>`)+row('t',o.t,who)+row('s',o.s,who)
-  +row('p',o.p,v=>`<span>${esc(labOf(v))}${span2(v[2],v[3])}</span>`)+row('w',o.w,v=>`<span>${esc(labOf(v))}${v[2]!=null?span2(v[2]):''}</span>`)+row('a',o.a,v=>`<span>${esc(labOf(v))}${v[2]!=null?span2(v[2]):''}</span>`);
- return h?`<h3>${z.details}</h3><dl class="facts more">${h}</dl><p class="note src">${z.wdNote}</p>`:''}
 // devlet ayrıntıları (w/pol.json, Wikidata): o yıla uyan başkent, yönetim, din, para birimi, dil, nüfus
 let polP=null;
 const polDetail=n=>(polP??=getJSON('w/pol.json').catch(()=>{polP=null;return{}})).then(o=>o[n]||null);
@@ -847,10 +837,6 @@ function pickAt(list,y){if(!list?.length)return[];const dated=list.filter(v=>v[2
  const hit=dated.filter(v=>(v[2]==null||v[2]<=y)&&(v[3]==null||y<=v[3]));
  if(dated.length)return hit.length?hit.slice(0,3):dated.length===list.length?[]:list.filter(v=>v[2]==null&&v[3]==null).slice(0,3);
  return list.slice(0,3)}
-function polRows(o,y){if(!o)return'';const z=ZT[L],r=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
- const names=list=>pickAt(list,y).map(v=>esc(labOf(v))).join(', ');
- const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(labOf(v))}${ico('map-pin')}</button>`:esc(labOf(v))).join('');
- return ''}
 function popTxt(o,y){if(!o?.n?.length)return'';const n=o.n.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a);return Math.abs(n[0]-y)<=30?`${big(n[1])} (${yr(n[0])})`:''}
 function polSub(sub,o,y){if(!o)return sub;const z=ZT[L],CF=s=>s?s.charAt(0).toLocaleUpperCase(L==='tr'?'tr':'en')+s.slice(1):s,names=list=>pickAt(list,y).map(v=>esc(CF(labOf(v)))).join(', ');
  const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(CF(labOf(v)))}${ico('map-pin')}</button>`:esc(CF(labOf(v)))).join(', ');
@@ -956,10 +942,10 @@ function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
  return `<p class="note src">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
 let pRun=0;
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
- openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,pd,ke]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en),kisiEk()]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
+ openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,ke]=await Promise.all([facts(p.n.en),bios(l),kisiEk()]),art=await articleFast(p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
   fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,pHeadHTML(p,ke)+personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d&&!OWN_ART[p.n.en]?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
-   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(pd?.ar||p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}${contempHTML(p)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
+   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${artFold(art,!bio&&!d||!!art)}${contempHTML(p)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 var SIMG=null;const simgP=()=>SIMG?Promise.resolve(SIMG):getJSON('sites_img.json').then(j=>SIMG=j).catch(()=>SIMG={});
 const siteFig=t=>{const m=SIMG&&SIMG[t.n.en];if(!m)return'';const au=(m.a||'').replace(/[<>]/g,'').slice(0,60);return `<figure class="siteFig"><img src="s/${m.i}.webp" alt="${esc(t.n[L])}" loading="lazy" decoding="async"></figure><p class="note src">${L==='tr'?'Görsel':'Image'}: <a href="${esc(m.p)}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${esc(m.l||'')}${au?` · ${esc(au)}`:''}</p>`};
@@ -1041,27 +1027,20 @@ async function placeCard(){
   else{ox.save();ox.setTransform(1,0,0,1,0,0);const d=p=>Math.hypot(p[0]-m.cx,p[1]-m.cy);const s=samples(g).filter(p=>hit(g,...p)).sort((a,b)=>d(a)-d(b))[0];ox.restore();if(s)place.spot=s}}
  if(!name||!f.length){selected=null;fill(name?pname(name):t.thisArea,fmt(y),`<p class="status off">${name?t.gone(fmt(y)):t.empty2(fmt(y))}</p>`);setGo(name&&pol?.[name]?()=>showPolity(name):place.spot&&(()=>showSpot(...place.spot,4)));return}
  if(place.painted!==name){place.painted=name;fill(pname(name),fmt(y),`<p class="note">${t.loading}</p>`)}
- const [found,pd,rr]=await Promise.all([facts(name),polDetail(name),yearData(y).catch(()=>({rec:null})),rulersData()]);const rec=rr.rec;
+ const [found,pd]=await Promise.all([facts(name),polDetail(name),rulersData()]);
  const pk=await polKeys(),art=await articleFast(pk[name]||pd?.ar||f[0].wiki);
  const RUL=await rulersData();
  if(cardKey!=='polity'||place.name!==name||y!==year)return;
- const st=stateFor(name),meta=pol?.[name],civ=civFor(name,y),inside=insideOf(f);
- const here=rec?rec[1].map((v,i)=>({v,i})).filter(o=>o.v[5]!=null&&o.v[0]!=='wo'&&inside(o.v[5],o.v[6])):[];
- const sites=SITE.filter(s=>y>=s.a&&y<=s.b&&inside(s.x,s.y)).slice(0,6);
- const ppl=PEOPLE.filter(p=>p.x!=null&&aliveAt(p,y)&&inside(p.x,p.y)).slice(0,8);
+ const st=stateFor(name),meta=pol?.[name],civ=civFor(name,y);
  const ex=shownName(name),desc=DESC[name]||DESC[ex?.[9]],w=f[0].wiki;
- const notes=l=>`<ul>${l.map(o=>noteHTML(y,rec,o.i)).join('')}</ul>`;
  const go=n=>`<button class="inl" data-pol="${esc(n)}">${esc(pname(n))}${ico('map-pin')}</button>`;
  const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
  const [before,after]=LINK[name]||[],g=f.find(x=>x.km);
- const facts2=row(t.seat,ex?esc(L==='tr'?ex[6]:ex[7]):'')+row(t.under,f[0].s&&f[0].s!==name?esc(pname(f[0].s)):'')+polRows(pd,y);
+ const facts2=row(t.seat,ex?esc(L==='tr'?ex[6]:ex[7]):'')+row(t.under,f[0].s&&f[0].s!==name?esc(pname(f[0].s)):'');
  const text=desc?desc[L==='tr'?0:1]:civ?civ.d[L]:g?'':t.area2;
  const rng=st?[st.from,st.to||NOW]:ex?[ex[2],ex[3]]:DATES[name]?[DATES[name][0],DATES[name][1]]:meta?[meta[0],meta[1]>=2024?NOW:meta[1]]:null,live=!st&&!ex&&!DATES[name]&&meta&&meta[1]>=2024;
  const overview=`${flagCard(name,y)}${rng?lifeBar(rng[0],rng[1],y,(st&&!st.to)||live,before,after):succ(before,after)}${artFold(art,true)}${text&&!art?`<p class="def">${text}</p>`:''}${facts2?`<dl class="facts">${facts2}</dl>`:''}${factsHTML(text&&L==='tr'?{...found,d:'',w:''}:found,y)}`;
  const rulersPane=`${succHTML(name,st,y,RUL)||rulerHTML(name,st,y,RUL)}${st?`<p class="note src">${T[L].checked}: ${srcA(st.src,'Wikipedia')}</p>`:''}`;
- const eventsPane=`${here.length?`<h3>${t.hereIn(fmt(y))}</h3>${notes(here.slice(0,3))}${here.length>3?fold2('more',`+${here.length-3} ${t.more2}`,notes(here.slice(3,12))):''}${noteSrc(rec)}`:''}
-  ${ppl.length?`<h3>${t.livingIn(fmt(y))}</h3><div class="chips">${ppl.map(p=>`<button data-p="${p.i}">${gsvg(personEmoji(p))}${esc(p.n[L])}${ico('map-pin')}</button>`).join('')}</div>`:''}
-  ${sites.length?`<h3>${t.sites}</h3><div class="chips">${sites.map(s=>`<button data-site="${SITE.indexOf(s)}">${gsvg(siteEmoji(s))}${s.n[L]}${ico('map-pin')}</button>`).join('')}</div>`:''}`;
  const panes=[['ov',L==='tr'?'Genel bakış':'Overview',overview],['rl',isLeaders(name,st,y,RUL)?(L==='tr'?'Yöneticiler':'Leaders'):(L==='tr'?'Hükümdarlar':'Rulers'),rulersPane]].filter(p=>p[2].replace(/<[^>]*>|\s/g,'').length);
  if(ptabFor!==name){ptabFor=name;ptab='ov'}
  const cur=panes.find(p=>p[0]===ptab)||panes[0];
@@ -1215,6 +1194,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.30','2027-01-01',['Kartlardan daha önce kaldırılan bölümlerin arkada kalan verisi de silindi; uygulama daha az veri indiriyor','Devlet kartı, göstermediği yıl olaylarını artık yüklemiyor'],['Leftover data from sections removed from the cards earlier has been deleted; the app downloads less','State cards no longer load year events they do not show']],
  ['1.29','2027-01-01',['Kullanılmayan eski harita verileri kaldırıldı; uygulamanın indirme boyutu 7 MB küçüldü.'],['Unused old map data was removed, making the app download 7 MB smaller.']],
  ['1.28','2027-01-01',['Haritadaki tüm devlet, halk ve yapı kartlarına Türkçe ve İngilizce özet eklendi.'],['Every state, people and site card on the map now has a summary in Turkish and English.']],
  ['1.27','2027-01-01',['Türkçe Vikipedi maddesi olmayan 29 kişiye çevrilmiş Türkçe özet, 3 kişiye (Satuk Buğra Han, Itri, Satı Çırpan) özgün özet eklendi.'],['Added translated Turkish summaries for 29 people without a Turkish Wikipedia article, and original summaries for 3 people (Satuk Bughra Khan, Itri, Sati Cirpan).']],
@@ -1297,7 +1277,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.29',FB_MAX=1500;
+const APP_VER='v1.30',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
