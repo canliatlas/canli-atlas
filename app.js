@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.36','2027-01-02',['Kayıtlı olmayan ziyaretçiler önce ücretsiz kayda yönlendiriliyor, kayıttan sonra PRO seçeneği geliyor','PRO satın alma açılana kadar e-postayla 7 günlük PRO deneme istenebiliyor'],['Visitors are first guided to free sign-up, then to the PRO option','Until PRO purchases open, a 7-day PRO trial can be requested by email']],
  ['1.35','2027-01-01',['Sitenin adresi değişti: canliatlas.github.io/canli-atlas'],['The site has a new address: canliatlas.github.io/canli-atlas']],
  ['1.34','2027-01-01',['Bilgisayarda da kartlar telefondaki görünümü aldı: çerçeveli kart, küçük çerçeveli alt çubuk ve Kapat düğmesi'],['Cards on desktop now match the phone design: framed card, compact framed button bar and a Close button']],
  ['1.33','2027-01-01',['Kartların alt çubuğuna “Geri” düğmesi eklendi: bir karttan kişiye, olaya ya da başka devlete geçtiğinizde önceki karta kaldığınız yerden dönersiniz'],['Cards now have a “Back” button in the bottom bar: after opening a person, event or another state from a card, you return to the previous card where you left off']],
@@ -1279,7 +1280,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.35',FB_MAX=1500;
+const APP_VER='v1.36',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1371,11 +1372,24 @@ const refresh=()=>{if(yearTimer)return;yearTimer=setTimeout(()=>{yearTimer=0;loa
  if(cardFn&&!['search','about','mark','feedback','acct'].includes(cardKey))cardFn()},200)};
 function gateOK(y){try{return Auth.can('year',y)}catch(e){return true}}
 var _lockAt=0;
-function gateNote(y,tool){stop();_lockAt=Date.now()+900;const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
- openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO','',`<p>${tool?(tr?`Atlas araçları, sınavlar, rotalar ve diğer etkinlikler PRO’ya özeldir. Ücretsiz planda yalnızca <b>${fy}</b> yılında atlasta gezinebilirsin.`:`Atlas tools, quizzes, routes and other activities are PRO only. The free plan lets you explore the atlas only in <b>${fy}</b>.`):(tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. Daha fazlası için lütfen PRO’ya geçin.`:`The free plan opens only <b>${fy}</b>. Please upgrade to PRO for more.`)}</p>
+function gateNote(y,tool,fresh){stop();_lockAt=Date.now()+900;const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
+ openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO','',`${fresh?`<p class="note acOk" role="status">${tr?'Giriş yaptınız, ücretsiz planınız açık.':'You are signed in on the free plan.'}</p>`:''}<p>${tool?(tr?`Atlas araçları, sınavlar, rotalar ve diğer etkinlikler PRO’ya özeldir. Ücretsiz planda yalnızca <b>${fy}</b> yılında atlasta gezebilirsiniz.`:`Atlas tools, quizzes, routes and other activities are PRO only. The free plan lets you explore the atlas only in <b>${fy}</b>.`):(tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. Daha fazlası için lütfen PRO’ya geçin.`:`The free plan opens only <b>${fy}</b>. Please upgrade to PRO for more.`)}</p>
  <ul class="proList">${(tr?['Tüm tarihî yıllar ve dönemler','Tüm olaylar, devletler ve kişiler','Yeni eklenen içerik ve özellikler']:['Every historical year and period','All events, states and people','New content and features']).map(x=>`<li>${x}</li>`).join('')}</ul>
- <div class="chips"><button data-gate="1" class="proBuy">${tr?'PRO satın al':'Get PRO'}</button></div>
- <p class="note">${t==='guest'?(tr?'Satın almadan önce giriş yapman veya hesap oluşturman gerekir.':'You need to sign in or create an account before buying.'):(tr?'Ödeme altyapısı yakında açılacak; şimdilik PRO yönetici tarafından tanımlanıyor.':'Payments are opening soon; for now PRO is granted by the administrator.')}</p>`));}
+ ${t==='guest'?`<p>${tr?'Önce ücretsiz hesabınızı oluşturun. Kayıttan sonra PRO seçeneği açılır.':'Create your free account first. The PRO option opens after you sign up.'}</p>
+ <div class="chips proAct"><button data-gate="up" class="proBuy">${tr?'Ücretsiz kayıt ol':'Sign up free'}</button><button data-gate="in">${tr?'Hesabım var, giriş yap':'I have an account'}</button></div>`
+ :`<div class="chips proAct"><button data-gate="buy" class="proBuy">${tr?'PRO satın al':'Get PRO'}</button></div>`}`));}
+// kayıt sonrası PRO kartına geçiş: kilit kartından kayda gidenler işaretlenir (Google girişinde sayfa yenilendiği için oturum deposunda)
+const proFlag=v=>{try{if(v===undefined)return sessionStorage.getItem('za2_gopro')==='1';v?sessionStorage.setItem('za2_gopro','1'):sessionStorage.removeItem('za2_gopro')}catch(e){return false}};
+function proNext(){if(!proFlag()||!Auth.user||Auth.loading()||!Auth.access)return;proFlag(0);if(Auth.tier()==='free'&&!AV.view.startsWith('rec'))setTimeout(()=>gateNote(null,false,true),60)}
+// deneme sürümü kartı: ödeme açılana dek "PRO satın al" buraya gelir
+function trialCard(){_lockAt=0;openCard('trial',async()=>{const to=await fbAddr();if(cardKey!=='trial')return;const tr=L==='tr',em=Auth.user?.email||'';
+ const sb=tr?'Canlı Atlas: deneme istiyorum':'Canlı Atlas: I want a trial',bd=tr?`Merhaba,\n\nCanlı Atlas için 7 günlük PRO deneme istiyorum.\n\nKayıtlı e-postam: ${em}\n`:`Hello,\n\nI would like a 7-day PRO trial of Canlı Atlas.\n\nMy account email: ${em}\n`;
+ const q=`subject=${encodeURIComponent(sb)}&body=${encodeURIComponent(bd)}`;
+ fill(tr?'Deneme sürümündeyiz':'We are in beta','',`<p>${tr?'Canlı Atlas şu an test aşamasında. PRO satın alma seçeneği, sizlerden gelen geri bildirimlerin ardından açılacak.':'Canlı Atlas is currently being tested. Buying PRO will open after we have heard your feedback.'}</p>
+ <p>${tr?'Uygulamayı beğendiyseniz bize <b>“deneme istiyorum”</b> yazın, hesabınızda <b>7 günlük tam PRO</b> sürümünü açalım.':'If you like the app, write to us saying <b>“I want a trial”</b> and we will turn on <b>7 days of full PRO</b> for your account.'}</p>
+ ${to?`<div class="chips proAct"><a class="proBuy" href="mailto:${esc(to)}?${esc(q)}">${tr?'Deneme istiyorum':'I want a trial'}</a><a href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&${esc(q.replace('subject=','su='))}" target="_blank" rel="noopener">${tr?'Gmail’de yaz':'Write in Gmail'}</a></div>
+ <p class="note">${tr?'E-posta hazır yazılmış olarak açılır, göndermeniz yeterli. Açılmazsa bu adrese yazın:':'The email opens ready to send. If it does not open, write to:'} <span class="fbTo">${esc(to)}</span></p>`:`<p class="note">${tr?'İletişim adresi yüklenemedi. Lütfen biraz sonra yeniden deneyin.':'The contact address could not be loaded. Please try again shortly.'}</p>`}
+ ${em?`<p class="note">${tr?'PRO’nun açılacağı hesap':'Account to be upgraded'}: <b>${esc(em)}</b></p>`:''}`)})}
 function set(y,fromSlider){
  y=Math.round(Math.max(-300000,Math.min(NOW,y)))||1;if(!gateOK(y)){gateNote(y);if(fromSlider)pos=interp(year,0,1);dirty=true;return}const changed=y!==year;year=y;
  updWpop(y);const era=ERAS.filter(e=>e.a<=y).pop();$('year').textContent=fmt(y);$('pickBtn').innerHTML=`${yr(y)} ${ico('caret-down')}`;$('era').textContent=era.n[L];
@@ -1386,7 +1400,7 @@ function stop(){const was=playing;playing=false;$('play').innerHTML=ico('play');
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.fb!=null)openFeedback(d.fb);
- if(d.gate!=null){acctCard();return}
+ if(d.gate!=null){if(d.gate==='buy')trialCard();else if(d.gate==='up'||d.gate==='in'){_lockAt=0;proFlag(1);AV.tab=d.gate;acctCard()}else gateNote(null);return}
  else if(d.art!=null){const y=+d.ay;yearData(y).then(({rec})=>openArticle(d.art,y,rec?.[1]?.[+d.ax]))}
  else if(d.evq!=null)openEvq(+d.evq);
  else if(d.p!=null){const p=PEOPLE[d.p];stop();if(!aliveAt(p,year))set(Math.min(end(p),p.b+35));if(p.x!=null)focusOn(p.x,p.y,8);infoPerson(p)}
@@ -3478,7 +3492,7 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
 function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV.det:null,dl=d=>d?new Date(d).toLocaleString(L==='tr'?'tr-TR':'en-GB',{dateStyle:'medium',timeStyle:'short'}):'—',t=tierOf(r),me=r.role==='owner';
  const rows=[[p.joined,dl(r.created)],[p.seen,ago(r.last_seen)],[p.verified,r.confirmed?p.yes:p.no],[p.prov,esc(r.provider||'email')],[p.access,r.pro&&r.role==='user'?`PRO · ${r.until?dl(r.until):p.forever}`:esc(p.badge[t])]];
  let h=`<div class="acUD"><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
- if(!me){h+=`${r.role==='user'?`<div class="acQuick" role="group">${[['30',p.g30],['90',p.g90],['365',p.g365],['0',p.gInf]].map(([v,l])=>`<button type="button" data-ac="ug:${v}">${l}</button>`).join('')}</div>`:''}<div class="row2">${r.pro&&r.role==='user'?`<button type="button" data-ac="ug:free">${p.revoke}</button>`:''}${r.role==='admin'?`<button type="button" data-ac="urole:user">${p.rmAdmin}</button>`:`<button type="button" data-ac="urole:admin">${p.mkAdmin}</button>`}</div>
+ if(!me){h+=`${r.role==='user'?`<div class="acQuick" role="group">${[['7',L==='tr'?'7 gün':'7 days'],['30',p.g30],['90',p.g90],['365',p.g365],['0',p.gInf]].map(([v,l])=>`<button type="button" data-ac="ug:${v}">${l}</button>`).join('')}</div>`:''}<div class="row2">${r.pro&&r.role==='user'?`<button type="button" data-ac="ug:free">${p.revoke}</button>`:''}${r.role==='admin'?`<button type="button" data-ac="urole:user">${p.rmAdmin}</button>`:`<button type="button" data-ac="urole:admin">${p.mkAdmin}</button>`}</div>
   <div class="row2">${AV.banAsk===r.email?`<span class="note acErr">${p.banAsk}</span><button type="button" class="danger" data-ac="ban:1">${p.banYes}</button><button type="button" data-ac="ban:ask0">${p.cancel}</button>`:r.banned?`<button type="button" data-ac="ban:0">${p.unban}</button>`:`<button type="button" class="acDel" data-ac="ban:ask">${p.ban}</button>`}</div>`}
  if(f){const g=f.grants||[],py=f.payments||[];h+=`<h4>${p.grants}</h4>${g.length?`<ul class="acLog">${g.map(x=>`<li>${esc(p.src[x.source]||x.source)} · ${dl(x.starts)} → ${x.expires?dl(x.expires):p.forever}${x.revoked?' · ✕':''}</li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}<h4>${p.pays}</h4>${py.length?`<ul class="acLog">${py.map(x=>`<li>${esc(x.provider)} · ${x.amount} ${esc(x.currency||'')} · ${x.days||''} ${p.d} <em>${dl(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}`}
  return h+`</div>`}
@@ -3527,6 +3541,7 @@ function acctDraw(){
    const joined=u.created_at?dl(u.created_at):'',ends=t==='pro'&&Auth.access&&Auth.access.until?dl(Auth.access.until):'';
    h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
    h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}${joined?`<div><dt>${a.rJoined}</dt><dd>${joined}</dd></div>`:''}<div><dt>${a.rEmail}</dt><dd>${esc(u.email||'')}</dd></div></dl>`;
+   if(t==='free'&&!Auth.loading())h+=`<div class="chips proAct"><button type="button" data-gate="buy" class="proBuy">${L==='tr'?'PRO satın al':'Get PRO'}</button></div>`;
    h+=framePicker();frSync();
    if(t==='owner')h+=ownerPanel();
    else if(t==='admin'){
@@ -3535,7 +3550,7 @@ function acctDraw(){
      <form data-sub="find" class="acFind" novalidate><input id="ac_admEmail" name="admEmail" type="email" placeholder="${esc(a.admFind)}" aria-label="${esc(a.admFind)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(AV.found?AV.found.email:'')}">${sub('find',a.find)}</form>`;
     if(AV.found){const f=AV.found;
      h+=`<div class="acUser"><b>${esc(f.email)}</b><div class="acTags"><span class="acT" data-t="${f.role==='user'?'free':f.role}">${a.role[f.role]||f.role}</span><span class="acT" data-t="${f.plan==='pro'?'pro':'free'}">${f.plan==='pro'?'PRO'+(f.until?' · '+dl(f.until):''):a.plan.free}</span></div>${f.created?`<span class="note">${a.created}: ${dl(f.created)}</span>`:''}
-      <label class="fbL" for="ac_days">${a.days}</label><div class="acQuick" role="group" aria-label="${esc(a.quick)}">${[['30',a.d30],['90',a.d90],['365',a.d365],['',a.dInf]].map(([v,l])=>`<button type="button" data-ac="d:${v}" aria-pressed="${String(AV.days||'')===v}">${l}</button>`).join('')}</div>
+      <label class="fbL" for="ac_days">${a.days}</label><div class="acQuick" role="group" aria-label="${esc(a.quick)}">${[['7',L==='tr'?'7 gün':'7 days'],['30',a.d30],['90',a.d90],['365',a.d365],['',a.dInf]].map(([v,l])=>`<button type="button" data-ac="d:${v}" aria-pressed="${String(AV.days||'')===v}">${l}</button>`).join('')}</div>
       <input id="ac_days" name="days" type="number" min="1" max="3650" inputmode="numeric" value="${esc(AV.days)}">
       <div class="row2">${btn('grant',a.grant,'prim')}${btn('revoke',a.revoke)}${t==='owner'&&f.role!=='owner'?(f.role==='admin'?btn('rmAdmin',a.rmAdmin):btn('mkAdmin',a.mkAdmin)):''}</div></div>`}
     h+=`</details>`}
@@ -3570,7 +3585,7 @@ async function acAct(act){
  if(act==='resend')return run(async()=>{const e=AV.verifyEmail||val('email').trim().toLowerCase();if(!acEmail(e))throw 'bad_email';await Auth.resend(e);AV.info=a.resent});
  if(act==='toSignIn'){AV.view='main';AV.tab='in';AV.err='';AV.info='';return acctDraw()}
  if(act==='up')return run(async()=>{const e=email(),p=val('acPw');pwOk(p,val('acPw2'));if(ACFG.consent&&!box.querySelector('#acAgree').checked)throw 'need_consent';AV.name=val('name').trim().slice(0,60);
-  const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.verifyEmail=e;AV.view='verify';AV.tab='in'}});
+  proFlag(1);const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.verifyEmail=e;AV.view='verify';AV.tab='in'}});
  if(act==='forgot')return run(async()=>{const e=email();await Auth.recover(e);AV.info=a.resetSent;AV.view='main'});
  if(act==='recovery')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.view='main';AV.info=a.pwSaved});
  if(act==='pw'){AV.sec=AV.sec||{};AV.sec.pw=true}
@@ -3604,8 +3619,8 @@ async function acAct(act){
   AV.found=act==='grant'?await Auth.admin.setPlan(f.email,'pro',d):act==='revoke'?await Auth.admin.setPlan(f.email,'free',0):await Auth.admin.setRole(f.email,act==='mkAdmin'?'admin':'user');AV.info=a.done;AV.stats=null});
 }
 {const b=$('acct');if(b)b.onclick=acctCard}
-Auth.sub(()=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(cardKey==='acct'&&!$('card').hidden)acctDraw()});
-Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';if(f.delFinal)AV.delStep='final';acctDraw()}});
+Auth.sub(()=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(cardKey==='acct'&&!$('card').hidden)acctDraw();proNext()});
+Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';if(f.delFinal)AV.delStep='final';acctDraw()}proNext()});
 
 // ücretsiz plan / misafir: atlas araçları ve uygulama içi etkinlikler kapalı (yalnızca freeYears’ta gezinme açık)
 function toolGate(){try{if(Auth.can('tools'))return false}catch(e){return false}try{ekClose()}catch(e){}try{zirClose()}catch(e){}gateNote(null,true);return true}
