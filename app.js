@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.52','2027-01-02',['Hesap ekranı yeni, modern tasarımıyla yenilendi'],['Account screen has a new, modern design']],
  ['1.51','2027-01-02',['Yönetim paneli: deneme bildirimi düğmesi kaldırıldı'],['Admin panel: test notification button removed']],
  ['1.50','2027-01-02',['Yönetim paneli: yeni kayıt ve deneme isteği sahibin telefonuna bildirilebiliyor'],['Admin panel: sign-ups and trial requests can be sent to the owner’s phone']],
  ['1.49','2027-01-02',['Yönetim paneli: hesabı askıya alma düzeltildi, hesabı tamamen silme eklendi'],['Admin panel: suspending accounts fixed, full account deletion added']],
@@ -1296,7 +1297,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.51',FB_MAX=1500;
+const APP_VER='v1.52',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
