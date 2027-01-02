@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.58','2027-01-02',['Hesap ekranındaki kutular küçültüldü; aynı ekrana daha çok şey sığıyor'],['Boxes on the Account screen are more compact, so more fits on one screen']],
  ['1.57','2027-01-02',['Yönetim paneli: bildirimler kendi sekmesine taşındı, tüm aç-kapa düğmeleri Kişisel seçenekler’de bir araya geldi'],['Admin panel: notifications have their own tab; all switches are now together under Personal options']],
  ['1.56','2027-01-02',['Yönetim paneli: sahibin cihazları yalnızca giriş yapılınca sayım dışı kalıyor; kullanılmayan kod temizlendi'],['Admin panel: the owner’s devices are left out of the count by signing in only; unused code removed']],
  ['1.55','2027-01-02',['Yönetim paneli: sahibin cihazları sayım dışında bırakılabiliyor'],['Admin panel: the owner’s devices can be left out of the visitor count']],
@@ -1302,7 +1303,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.57',FB_MAX=1500;
+const APP_VER='v1.58',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3561,7 +3562,7 @@ function apHTML(){const tr=L==='tr',v=AV.push;if(Auth.tier()!=='owner'||v==null)
  if(v==='ios')return `<div class="persBox"><b>${tr?'Telefon bildirimi':'Phone notifications'}</b><p class="note">${tr?'iPhone, bildirime yalnızca ana ekrana eklenen atlasta izin verir. Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun. Atlası oradaki simgeden açıp bu panele gel.':'iPhone allows notifications only for an atlas added to the Home Screen. In Safari tap Share, then “Add to Home Screen”. Open the atlas from that icon and come back here.'}</p></div>`;
  if(v==='no')return `<p class="note">${tr?'Bu tarayıcı telefon bildirimini desteklemiyor.':'This browser does not support notifications.'}</p>`;
  return ''}
-function apRow(){const tr=L==='tr',v=AV.push;if(Auth.tier()!=='owner'||(v!==true&&v!==false))return '';const t=tr?'Yeni üye ve deneme bildirimi':'New member and trial alerts';
+function apRow(){const tr=L==='tr',v=AV.push;if(Auth.tier()!=='owner'||(v!==true&&v!==false))return '';const t=tr?'Yeni üye bildirimi':'New member alerts';
  return `<div class="persRow"><span>${t}</span><button type="button" class="egsw${v?' on':''}" role="switch" aria-checked="${!!v}" data-ac="ap:${v?'off':'on'}" aria-label="${t}"></button></div>`}
 function admOpen(k=0){if(Auth.tier()!=='owner'){if(Auth.user&&k<16)setTimeout(()=>admOpen(k+1),600);return}AV.pt='ov';AV.trials=null;AV.stats=null;acctCard();loadNotes();setTimeout(()=>{const e=document.querySelector('.acOwn');if(e)e.scrollIntoView({block:'start'})},500)}
 async function loadNotes(){if(Auth.tier()==='owner'&&AV.push==null)await apCheck();try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
@@ -3577,7 +3578,7 @@ function persHTML(){const tr=L==='tr',s=(()=>{try{return egNotifS()}catch(e){ret
  return `<div class="persBox"><h3>${tr?'Kişisel seçenekler':'Personal options'}</h3>
  <div class="persRow"><span>${tr?'Dil':'Language'}</span><span class="persSeg" role="group"><button type="button" data-pers="lang:tr" aria-pressed="${tr}">TR</button><button type="button" data-pers="lang:en" aria-pressed="${!tr}">EN</button></span></div>
  ${sw('theme',dk,tr?'Karanlık mod':'Dark mode')}
- ${sw('notif',on,tr?'Günlük “bugün tarihte” bildirimi':'Daily “on this day” notification')}${apRow()}${needPerm?`<small class="egnp">${tr?'Hesabında açık; bu cihazda izin vermek için anahtarı kapatıp yeniden aç.':'On in your account; to allow it on this device, switch off and on again.'}</small>`:''}</div>`}
+ ${sw('notif',on,apRow()?(tr?'Günlük bildirim':'Daily alerts'):tr?'Günlük “bugün tarihte” bildirimi':'Daily “on this day” notification')}${apRow()}${needPerm?`<small class="egnp">${tr?'Hesabında açık; bu cihazda izin vermek için anahtarı kapatıp yeniden aç.':'On in your account; to allow it on this device, switch off and on again.'}</small>`:''}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-pers]');if(!b)return;const k=b.dataset.pers;
  if(k.startsWith('lang:')){if(k.slice(5)!==L){$('lang').click();setTimeout(()=>{if(cardKey==='acct')acctDraw()},80)}}
  else if(k==='theme'){$('theme').click();setTimeout(()=>{if(cardKey==='acct')acctDraw()},80)}
@@ -3609,8 +3610,8 @@ function acctDraw(){
    const nm=(u.user_metadata&&u.user_metadata.name)||'',ini=((nm||u.email||'?').trim()[0]||'?').toUpperCase(),dl=d=>new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB');
    AV.sec=AV.sec||{};
    const joined=u.created_at?dl(u.created_at):'',ends=t==='pro'&&Auth.access&&Auth.access.until?dl(Auth.access.until):'';
-   h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
-   h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}${joined?`<div><dt>${a.rJoined}</dt><dd>${joined}</dd></div>`:''}<div><dt>${a.rEmail}</dt><dd>${esc(u.email||'')}</dd></div></dl>`;
+   h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}${joined?`<small class="acJn">${L==='tr'?joined+' tarihinden beri üye':'Member since '+joined}</small>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
+   h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}</dl>`;
    if(t==='free'&&!Auth.loading())h+=`<div class="chips proAct"><button type="button" data-gate="buy" class="proBuy">${L==='tr'?'PRO satın al':'Get PRO'}</button></div>`;
    h+=framePicker();frSync();
    if(t==='owner')h+=ownerPanel();
