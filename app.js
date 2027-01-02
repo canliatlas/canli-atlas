@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.54','2027-01-02',['Karanlık modda ekranın en üstündeki şerit de koyulaştı','Ses açılamadığında oluşan gereksiz hata giderildi','Açılış dosyası küçültüldü'],['In dark mode the strip at the very top is now dark too','Fixed a needless error when sound cannot start','Smaller start page']],
  ['1.53','2027-01-02',['Yönetim paneli: günlük kişi sayısı ve ziyaretçilerin nereden geldiği eklendi; sahibin girişleri artık sayılmıyor'],['Admin panel: daily visitor count and traffic sources added; the owner’s own visits are no longer counted']],
  ['1.52','2027-01-02',['Hesap ekranı yeni, modern tasarımıyla yenilendi'],['Account screen has a new, modern design']],
  ['1.51','2027-01-02',['Yönetim paneli: deneme bildirimi düğmesi kaldırıldı'],['Admin panel: test notification button removed']],
@@ -1298,7 +1299,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.53',FB_MAX=1500;
+const APP_VER='v1.54',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1474,7 +1475,7 @@ function fadeOld(){if(still||fDrag||fGlide||!base.width)return;
 // tema düğmesi: başta sistemi izler; seçim bu cihazda hatırlanır
 const isDark=()=>{const m=document.documentElement.dataset.theme;return m?m==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 function applyTheme(m){const r=document.documentElement;if(m)r.dataset.theme=m;else delete r.dataset.theme;
- const d=isDark(),l=T[L][d?'lightT':'darkT'];$('theme').innerHTML=ico(d?'sun':'moon');$('theme').title=l;$('theme').setAttribute('aria-label',l);colors();resetSprites();drawFine()}
+ const d=isDark(),l=T[L][d?'lightT':'darkT'];$('theme').innerHTML=ico(d?'sun':'moon');$('theme').title=l;$('theme').setAttribute('aria-label',l);{const c=document.querySelector('meta[name=theme-color]');if(c)c.content=d?'#1F2528':'#F0E9CF'}colors();resetSprites();drawFine()}
 $('theme').onclick=()=>{const m=isDark()?'light':'dark';save('theme',m);applyTheme(m)};
 for(const [id,n] of [['find','magnifying-glass'],['rec','crown'],['zin','plus'],['zout','minus'],['zhome','globe-hemisphere-east'],['about','info'],['acct','user'],['filter','stack'],['ym','caret-left'],['yp','caret-right'],['play','play'],['cardX','x']])$(id).innerHTML=ico(n);
 function lang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
@@ -1517,9 +1518,9 @@ const haptic=(()=>{let last=0,fire=()=>{};
    for(let k=0;k<n;k++){const x=(Math.random()*2-1)*Math.exp(-k/(n*.12));const hp=x-p1;p1=x;const bp=hp-.55*p2;p2=hp*.3+p2*.7;d[k]=(hp-bp*.2)*.7}
    gn=ac.createGain();gn.gain.value=.8;gn.connect(ac.destination);
    ac.onstatechange=()=>{if(ac.state==='interrupted'||ac.state==='suspended')ul=0}}
-  if(ac.state!=='running'||!ul){ac.resume();const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,ac.sampleRate);s.connect(ac.destination);s.start(0);ul=ac.state==='running'?1:0}}catch(e){}};
+  if(ac.state!=='running'||!ul){ac.resume().catch(()=>{});const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,ac.sampleRate);s.connect(ac.destination);s.start(0);ul=ac.state==='running'?1:0}}catch(e){}};
  for(const ev of['pointerdown','pointerup','touchstart','touchend','click','keydown'])addEventListener(ev,wake,{capture:true,passive:true});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')try{ac.resume()}catch(e){}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')try{ac.resume().catch(()=>{})}catch(e){}});
  const click=()=>{if(!ac||!nb||ac.state!=='running')return;try{const s=ac.createBufferSource();s.buffer=nb;s.connect(gn);s.start(0)}catch(e){}};
  return()=>{const t=performance.now();if(t-last<34)return;last=t;click();fire()}})();
 function nudge(px){fRest-=px;const n=Math.trunc(fRest/12);if(!n)return;fRest-=n*12;const before=year;set(shift(year,n));
@@ -3778,7 +3779,7 @@ function monSrc(){try{if(matchMedia('(display-mode: standalone)').matches||navig
 const MSRC=monSrc();
 function monTrack(kind,key){try{if(!monHost()||navigator.doNotTrack==='1'||monMine())return;key=String(key||'').toLowerCase().replace(/[^a-z0-9_:-]/g,'').slice(0,32);if(!key)return;if(kind==='feat'&&++MON.feat>40)return;monCall('track',{p_kind:kind,p_key:key})}catch(e){}}
 function monErr(msg,src,line){try{if(!monHost())return;msg=String(msg||'').slice(0,400);src=String(src||'');
-  if(!msg||/ResizeObserver|^Script error\.?$|Non-Error promise rejection|extension:\/\/|Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg+' '+src))return;
+  if(!msg||/ResizeObserver|^Script error\.?(\s|$)|Failed to start the audio device|Non-Error promise rejection|extension:\/\/|Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg+' '+src))return;
   const k=msg+'|'+src+'|'+line;if(MON.seen.has(k)||MON.err>=6)return;MON.seen.add(k);MON.err++;
   monCall('log_client_error',{p_msg:msg,p_src:src.split('/').pop().slice(0,120),p_line:line|0,p_ua:navigator.userAgent.slice(0,160),p_url:location.origin+location.pathname})}catch(e){}}
 addEventListener('error',e=>{if(e.target&&e.target!==window)return;monErr(e.message+(e.error&&e.error.stack?' @ '+String(e.error.stack).split('\n').slice(0,2).map(x=>x.trim().slice(0,80)).join(' < '):'')+monCtx(),e.filename,e.lineno)});
