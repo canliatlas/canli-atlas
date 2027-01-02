@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.53','2027-01-02',['Yönetim paneli: günlük kişi sayısı ve ziyaretçilerin nereden geldiği eklendi; sahibin girişleri artık sayılmıyor'],['Admin panel: daily visitor count and traffic sources added; the owner’s own visits are no longer counted']],
  ['1.52','2027-01-02',['Hesap ekranı yeni, modern tasarımıyla yenilendi'],['Account screen has a new, modern design']],
  ['1.51','2027-01-02',['Yönetim paneli: deneme bildirimi düğmesi kaldırıldı'],['Admin panel: test notification button removed']],
  ['1.50','2027-01-02',['Yönetim paneli: yeni kayıt ve deneme isteği sahibin telefonuna bildirilebiliyor'],['Admin panel: sign-ups and trial requests can be sent to the owner’s phone']],
@@ -1297,7 +1298,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.52',FB_MAX=1500;
+const APP_VER='v1.53',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3481,7 +3482,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
 const AV={push:null,trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,rmAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
-const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
+const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moToU:'Bugün gelen kişi',moToV:'Bugün ziyaret',moDays:'Günlere göre',moP:'kişi',moV:'ziyaret',moSrcH:'Nereden geldiler (7 gün)',moNote:'Senin girişlerin sayılmaz. Kişi sayısı cihaz ve tarayıcıya göredir.',moS:{app:'Ana ekrandaki uygulama',direct:'Doğrudan / bilinmiyor',other:'Başka site',mail:'E-posta',x:'X'},moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
  sUsers:'Kullanıcı',sPro:'PRO',sFree:'Ücretsiz',sAdm:'Yönetici',sNew:'Son 7 gün yeni',sAct:'Son 7 gün aktif',sExp:'PRO bitiyor',sUnv:'Doğrulanmamış',sBan:'Askıda',
  search:'E-posta veya ad ara',fAll:'Hepsi',fTr:'Deneme isteyen',trB:'DENEME İSTEDİ',trH:'Deneme isteyenler',trGo:'7 gün PRO ver',trOk:e=>`${e} için 7 günlük PRO açıldı.`,fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
  joined:'Kayıt',seen:'Son görülme',never:'—',prov:'Giriş yöntemi',access:'Erişim',until:'PRO bitişi',forever:'Süresiz',verified:'E-posta',yes:'Doğrulandı',no:'Doğrulanmadı',
@@ -3489,7 +3490,7 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',rm:'Hesabı tamamen sil',rmAsk:'Hesap, PRO üyeliği, ilerleme, notlar ve istekler kalıcı olarak silinir. Geri alınamaz. Kişi isterse aynı e-postayla yeniden üye olabilir.',rmYes:'Evet, kalıcı olarak sil',rmOk:e=>`${e} hesabı ve verileri silindi.`,rmWho:'(silinmiş hesap)',cancel:'Vazgeç',banned:'Askıda',
  lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',delete_user:'Hesabı kalıcı olarak sildi:',unban:'Askıyı kaldırdı'},
  badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
- en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
+ en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moToU:'People today',moToV:'Visits today',moDays:'By day',moP:'people',moV:'visits',moSrcH:'Where they came from (7 days)',moNote:'Your own visits are not counted. People are counted per device and browser.',moS:{app:'Home screen app',direct:'Direct / unknown',other:'Another site',mail:'Email',x:'X'},moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
  sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO expiring',sUnv:'Unverified',sBan:'Suspended',
  search:'Search email or name',fAll:'All',fTr:'Trial requests',trB:'WANTS TRIAL',trH:'Trial requests',trGo:'Give 7 days',trOk:e=>`7 days of PRO opened for ${e}.`,fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
  joined:'Joined',seen:'Last seen',never:'—',prov:'Sign-in method',access:'Access',until:'PRO ends',forever:'No end',verified:'Email',yes:'Verified',no:'Not verified',
@@ -3522,8 +3523,11 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
   b=`<form data-sub="usq" class="acFind" novalidate><input id="ac_pq" name="pq" type="search" placeholder="${esc(p.search)}" aria-label="${esc(p.search)}" value="${esc(AV.pq||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit" data-ac="usq" class="prim">${a.find}</button></form>
   <div class="acChips" role="group">${fl.map(([k,l])=>`<button type="button" data-ac="pf:${k}" aria-pressed="${(AV.pf||'all')===k}">${l}</button>`).join('')}</div>
   ${ls?`<p class="note">${p.total(ls.total)}</p><ul class="acUL">${ls.rows.map(r=>{const t=tierOf(r),open=AV.open===r.email;return `<li class="${open?'open':''}${r.banned?' ban':''}"><button type="button" class="acUR" data-ac="ur:${esc(r.email)}" aria-expanded="${open}">${avatar(r.name||r.email,t,38)}<span class="acUW"><b>${esc(r.name?tcase(r.name):r.email)}</b><span>${esc(r.name?r.email:'')}</span></span><span class="acUB" data-t="${r.banned?'ban':r.trial_at?'try':t}">${esc(r.banned?p.banned:r.trial_at?p.trB:p.badge[t])}</span></button>${open?userDetail(r):''}</li>`}).join('')}</ul>${ls.rows.length<ls.total?`<div class="row2"><button type="button" data-ac="more">${p.more}</button></div>`:''}${ls.rows.length?'':`<p class="note">${p.none}</p>`}`:`<p class="note">…</p>`}`}
- else if(tab==='mo'){const m=AV.mon,kk={view:p.moViews,dev:p.moDev,lang:p.moLang,feat:p.moFeat};
-  b=m?`<div class="acTiles"><div><b>${m.errors_total||0}</b><span>${p.moErr}</span></div><div><b>${(m.views||[]).reduce((s,x)=>s+x.n,0)}</b><span>${p.moViews}</span></div></div>
+ else if(tab==='mo'){const m=AV.mon,dn=(l,g)=>((l||[]).find(x=>x.day===g)||{}).n,sn=k=>p.moS[k]||k[0].toUpperCase()+k.slice(1),kk={view:p.moViews,dev:p.moDev,lang:p.moLang,feat:p.moFeat};
+  b=m?`<div class="acTiles two"><div><b>${dn(m.uniq,m.today)||0}</b><span>${p.moToU}</span></div><div><b>${dn(m.views,m.today)||0}</b><span>${p.moToV}</span></div><div><b>${(m.views||[]).reduce((s,x)=>s+x.n,0)}</b><span>${p.moViews}</span></div><div><b>${m.errors_total||0}</b><span>${p.moErr}</span></div></div>
+  <p class="note">${p.moNote}</p>
+  <h4 class="acH4">${p.moSrcH}</h4>${(m.src||[]).length?`<ul class="acLog">${m.src.map(x=>`<li><b>${esc(sn(x.k))}</b><em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
+  ${(m.views||[]).length?`<h4 class="acH4">${p.moDays}</h4><ul class="acLog">${[...m.views].reverse().map(x=>`<li><b>${new Date(x.day+'T12:00:00Z').toLocaleDateString(L==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',weekday:'short'})}</b><em>${dn(m.uniq,x.day)!=null?dn(m.uniq,x.day)+' '+p.moP+' · ':''}${x.n} ${p.moV}</em></li>`).join('')}</ul>`:''}
   <h4 class="acH4">${p.moTop}</h4>${(m.top||[]).length?`<ul class="acLog">${m.top.map(x=>`<li><b>${esc(kk[x.kind]||x.kind)}</b> ${esc(x.k)}<em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
   <h4 class="acH4">${p.moErrH}</h4>${(m.errors||[]).length?`<ul class="acLog acErr">${m.errors.map(x=>`<li><b>${esc(x.msg)}</b><span>${esc(x.src||'')}${x.line?':'+x.line:''} · ${x.n}×</span><em>${ago(x.last_at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNone}</p>`}`:`<p class="note">…</p>`}
  else{const lg=AV.audit;b=lg?(lg.length?`<ul class="acLog">${lg.map(x=>`<li><b>${esc(x.actor||'?')}</b> ${esc((p.act[x.action]||x.action))} <b>${esc(x.target||p.rmWho)}</b>${x.detail&&x.detail.days?` · ${x.detail.days} ${p.d}`:''}<em>${ago(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.lgEmpty}</p>`):`<p class="note">…</p>`}
@@ -3759,7 +3763,20 @@ setInterval(()=>{if(document.visibilityState==='visible'&&syCan()&&Date.now()-SY
 const MON={err:0,seen:new Set(),feat:0,tick:0};
 function monHost(){return !!(ACFG.url&&ACFG.key&&!ACFG.demo&&/^https?:/.test(location.protocol)&&(window.__monForce||!/^(localhost|127\.|\[::1\])/.test(location.hostname)))}
 function monCall(fn,body){try{fetch(ACFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:true,headers:{apikey:ACFG.key,'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}}
-function monTrack(kind,key){try{if(!monHost()||navigator.doNotTrack==='1')return;key=String(key||'').toLowerCase().replace(/[^a-z0-9_:-]/g,'').slice(0,32);if(!key)return;if(kind==='feat'&&++MON.feat>40)return;monCall('track',{p_kind:kind,p_key:key})}catch(e){}}
+// Sahibin cihazı sayılmaz: bir kez sahip olarak giriş yapılan tarayıcı işaretlenir.
+function monMine(){try{if(localStorage.getItem('za2_own'))return true;if(Auth.tier()==='owner'){localStorage.setItem('za2_own','1');return true}}catch(e){}return false}
+try{Auth.sub(monMine)}catch(e){}
+// Ziyaretin geldiği yer: yalnızca sitenin türü gönderilir, tam adres gönderilmez.
+function monSrc(){try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return 'app';
+  const ua=navigator.userAgent,q=new URLSearchParams(location.search);if(q.get('pro'))return 'mail';
+  let h='';try{h=document.referrer?new URL(document.referrer).hostname.toLowerCase():''}catch(e){}
+  if(h===location.hostname)h='';
+  const T=[['x',/(^|\.)(t\.co|twitter\.com|x\.com)$/],['instagram',/(^|\.)instagram\.com$/],['facebook',/(^|\.)(facebook\.com|fb\.me|messenger\.com)$/],['youtube',/(^|\.)(youtube\.com|youtu\.be)$/],['linkedin',/(^|\.)(linkedin\.com|lnkd\.in)$/],['whatsapp',/(^|\.)(whatsapp\.com|wa\.me)$/],['telegram',/(^|\.)(t\.me|telegram\.org)$/],['reddit',/(^|\.)reddit\.com$/],['tiktok',/(^|\.)tiktok\.com$/],['github',/(^|\.)github\.com$/],['mail',/^(mail|outlook)\./],['google',/(^|\.)google\.[a-z.]+$/],['bing',/(^|\.)bing\.com$/],['yandex',/(^|\.)yandex\.[a-z.]+$/]];
+  if(h){for(const[k,r]of T)if(r.test(h))return k}
+  if(/Twitter/i.test(ua))return 'x';if(/Instagram/i.test(ua))return 'instagram';if(/FBAN|FBAV/.test(ua))return 'facebook';
+  return h?'other':'direct'}catch(e){return 'direct'}}
+const MSRC=monSrc();
+function monTrack(kind,key){try{if(!monHost()||navigator.doNotTrack==='1'||monMine())return;key=String(key||'').toLowerCase().replace(/[^a-z0-9_:-]/g,'').slice(0,32);if(!key)return;if(kind==='feat'&&++MON.feat>40)return;monCall('track',{p_kind:kind,p_key:key})}catch(e){}}
 function monErr(msg,src,line){try{if(!monHost())return;msg=String(msg||'').slice(0,400);src=String(src||'');
   if(!msg||/ResizeObserver|^Script error\.?$|Non-Error promise rejection|extension:\/\/|Failed to fetch|NetworkError|Load failed|AbortError/i.test(msg+' '+src))return;
   const k=msg+'|'+src+'|'+line;if(MON.seen.has(k)||MON.err>=6)return;MON.seen.add(k);MON.err++;
@@ -3769,7 +3786,10 @@ const monCtx=()=>{try{return ` [${typeof cardKey!=='undefined'?cardKey:''} ${typ
 addEventListener('unhandledrejection',e=>{const r=e.reason,nm=r&&r.name&&r.name!=='Error'?r.name+': ':'',st=r&&r.stack?String(r.stack).split('\n').slice(0,3).map(x=>x.trim().slice(0,80)).join(' < '):'';
  monErr('Promise: '+nm+((r&&(r.message||r.code))||r)+(st?' @ '+st:'')+monCtx(),(r&&r.stack&&String(r.stack).split('\n')[1])||'',0)});
 addEventListener('load',()=>setTimeout(()=>{try{if(!monHost()||navigator.doNotTrack==='1'||sessionStorage.getItem('za2_mv'))return;sessionStorage.setItem('za2_mv','1');
-  monTrack('view','app');monTrack('dev',innerWidth<700?'mobile':'desktop');monTrack('lang',typeof L!=='undefined'?L:'tr');
+  if(monMine())return;
+  monTrack('view','app');monTrack('src',MSRC);
+  try{const g=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'});if(localStorage.getItem('za2_gun')!==g){localStorage.setItem('za2_gun',g);monTrack('uniq','app')}}catch(e){}
+  monTrack('dev',innerWidth<700?'mobile':'desktop');monTrack('lang',typeof L!=='undefined'?L:'tr');
   if(matchMedia('(display-mode: standalone)').matches)monTrack('dev','installed')}catch(e){}},2500));
 document.addEventListener('click',e=>{try{const t=e.target.closest('#tools button,[data-ek],[data-ac^="fx:"]');if(!t)return;
   monTrack('feat',t.dataset.ek?'ek_'+t.dataset.ek:t.dataset.ac?'frame_exam':t.id)}catch(_){}},true);
