@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.46','2027-01-02',['7 günlük PRO denemesi artık e-posta yazmadan, tek dokunuşla isteniyor'],['The 7-day PRO trial can now be requested with one tap, without writing an email']],
  ['1.45','2027-01-02',['Tanıtım filminde ses artık tek bir hoparlör simgesiyle açılıp kapanıyor'],['The intro film now has a single speaker icon to turn sound on or off']],
  ['1.44','2027-01-02',['Tanıtım filmi izin veren tarayıcılarda sesli başlıyor; vermeyenlerde ilk dokunuşta ses açılıyor','Sesi kapatma düğmesi eklendi'],['The intro film starts with sound where the browser allows it; elsewhere the first tap turns it on','Added a button to turn the sound off']],
  ['1.43','2027-01-02',['Deneme sürümü bilgisi tanıtım filminin altına ve Hesap kartına eklendi'],['A trial version notice was added below the intro film and on the Account card']],
@@ -1290,7 +1291,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.45',FB_MAX=1500;
+const APP_VER='v1.46',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1392,14 +1393,18 @@ function gateNote(y,tool,fresh){stop();_lockAt=Date.now()+900;const tr=L==='tr',
 const proFlag=v=>{try{if(v===undefined)return sessionStorage.getItem('za2_gopro')==='1';v?sessionStorage.setItem('za2_gopro','1'):sessionStorage.removeItem('za2_gopro')}catch(e){return false}};
 function proNext(){if(!proFlag()||!Auth.user||Auth.loading()||!Auth.access)return;proFlag(0);if(Auth.tier()==='free'&&!AV.view.startsWith('rec'))setTimeout(()=>gateNote(null,false,true),60)}
 // deneme sürümü kartı: ödeme açılana dek "PRO satın al" buraya gelir
-function trialCard(){_lockAt=0;openCard('trial',async()=>{const to=await fbAddr();if(cardKey!=='trial')return;const tr=L==='tr',em=Auth.user?.email||'';
+function trialCard(){_lockAt=0;if(!Auth.user){proFlag(1);AV.tab='up';return acctCard()}
+ openCard('trial',async()=>{const to=await fbAddr();if(cardKey!=='trial')return;const tr=L==='tr',em=Auth.user?.email||'',st=Auth.access?.trial||'';
  const sb=tr?'Canlı Atlas: deneme istiyorum':'Canlı Atlas: I want a trial',bd=tr?`Merhaba,\n\nCanlı Atlas için 7 günlük PRO deneme istiyorum.\n\nKayıtlı e-postam: ${em}\n`:`Hello,\n\nI would like a 7-day PRO trial of Canlı Atlas.\n\nMy account email: ${em}\n`;
- const q=`subject=${encodeURIComponent(sb)}&body=${encodeURIComponent(bd)}`;
- fill(tr?'Deneme sürümündeyiz':'We are in beta','',`<p>${tr?'Canlı Atlas şu an test aşamasında. PRO satın alma seçeneği, sizlerden gelen geri bildirimlerin ardından açılacak.':'Canlı Atlas is currently being tested. Buying PRO will open after we have heard your feedback.'}</p>
- <p>${tr?'Uygulamayı beğendiyseniz bize <b>“deneme istiyorum”</b> yazın, hesabınızda <b>7 günlük tam PRO</b> sürümünü açalım.':'If you like the app, write to us saying <b>“I want a trial”</b> and we will turn on <b>7 days of full PRO</b> for your account.'}</p>
- ${to?`<div class="chips proAct"><a class="proBuy" href="mailto:${esc(to)}?${esc(q)}">${tr?'Deneme istiyorum':'I want a trial'}</a><a href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&${esc(q.replace('subject=','su='))}" target="_blank" rel="noopener">${tr?'Gmail’de yaz':'Write in Gmail'}</a></div>
- <p class="note">${tr?'E-posta hazır yazılmış olarak açılır, göndermeniz yeterli. Açılmazsa bu adrese yazın:':'The email opens ready to send. If it does not open, write to:'} <span class="fbTo">${esc(to)}</span></p>`:`<p class="note">${tr?'İletişim adresi yüklenemedi. Lütfen biraz sonra yeniden deneyin.':'The contact address could not be loaded. Please try again shortly.'}</p>`}
- ${em?`<p class="note">${tr?'PRO’nun açılacağı hesap':'Account to be upgraded'}: <b>${esc(em)}</b></p>`:''}`)})}
+ const mail=to?` <a href="mailto:${esc(to)}?subject=${encodeURIComponent(sb)}&body=${encodeURIComponent(bd)}">${esc(to)}</a>`:'';
+ fill(tr?'7 gün ücretsiz PRO':'7 days of PRO, free','',`<p>${tr?'Canlı Atlas test aşamasında. PRO satışı, testler tamamlanınca açılacak.':'Canlı Atlas is being tested. PRO will go on sale once testing is complete.'}</p>
+ ${st==='wait'?`<p class="note acOk" role="status"><b>${tr?'İsteğin bize ulaştı.':'We have received your request.'}</b> ${tr?'Onaylandığında 7 günlük PRO hesabında açılacak. Atlası yeniden açman yeterli.':'Once approved, 7 days of PRO will open on your account. Just reopen the atlas.'}</p>`
+ :st==='used'?`<p class="note">${tr?'Bu hesap deneme hakkını kullandı. Yeniden istemek için bize yaz:':'This account has already used its trial. To ask again, write to us:'}${mail}</p>`
+ :st==='pro'?`<p class="note acOk" role="status">${tr?'PRO hesabında zaten açık.':'PRO is already active on your account.'}</p>`
+ :`<p>${tr?'İstersen şimdi <b>7 günlük tam PRO</b> deneyebilirsin. Ücret ve kart bilgisi istemiyoruz.':'You can try <b>7 days of full PRO</b> now. No payment or card details needed.'}</p>
+ <div class="chips proAct"><button type="button" class="proBuy" id="trGo">${tr?'Deneme istiyorum':'I want a trial'}</button></div><p class="note" id="trEr" role="alert" hidden>${tr?'İstek gönderilemedi. Biraz sonra yeniden dene ya da bize yaz:':'The request could not be sent. Try again shortly or write to us:'}${mail}</p>`}
+ ${em?`<p class="note">${tr?'Hesap':'Account'}: <b>${esc(em)}</b></p>`:''}`);
+ const g=$('trGo');if(g)g.onclick=async()=>{g.disabled=true;$('trEr').hidden=true;try{await Auth.requestTrial();if(cardKey==='trial')trialCard()}catch(e){g.disabled=false;const x=$('trEr');if(x)x.hidden=false}}})}
 function set(y,fromSlider){
  y=Math.round(Math.max(-300000,Math.min(NOW,y)))||1;if(!gateOK(y)){gateNote(y);if(fromSlider)pos=interp(year,0,1);dirty=true;return}const changed=y!==year;year=y;
  updWpop(y);const era=ERAS.filter(e=>e.a<=y).pop();$('year').textContent=fmt(y);$('pickBtn').innerHTML=`${yr(y)} ${ico('caret-down')}`;$('era').textContent=era.n[L];
@@ -3301,6 +3306,7 @@ const Auth=(()=>{
   progGet:t=>sb.call('/rest/v1/rpc/get_my_progress',{method:'POST',token:t,body:{}}),
   progPut:(t,d)=>sb.call('/rest/v1/rpc/save_my_progress',{method:'POST',token:t,body:{p_data:d}}),
   setFrame:(t,f)=>sb.call('/rest/v1/rpc/set_my_frame',{method:'POST',token:t,body:{p_frame:f||''}}),
+  trial:t=>sb.call('/rest/v1/rpc/request_trial',{method:'POST',token:t,body:{}}),
   adm:(t,fn,body)=>sb.call('/rest/v1/rpc/'+fn,{method:'POST',token:t,body:body||{}}),
  };
 
@@ -3320,7 +3326,8 @@ const Auth=(()=>{
   async user(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');return dm.tok(u).user},
   async signOut(){},
   async oauth(provider){const e=provider+'.kullanici@demo.test',d=dm.db();let u=d.users[e];if(!u){u=dm.mk(e,provider==='google'?'Google Kullanıcı':'Apple Kullanıcı',{prov:provider});d.users[e]=u;dm.put(d)}const s=dm.tok(u);s.user.app_metadata.provider=provider;await finish(norm(s))},
-  async access(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');const live=u.plan==='pro'&&(!u.until||Date.parse(u.until)>Date.now());return {role:u.role,pro:live||u.role==='owner'||u.role==='admin',plan:u.plan,until:u.until,frame:u.frame||null}},
+  async access(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');const live=u.plan==='pro'&&(!u.until||Date.parse(u.until)>Date.now());return {role:u.role,pro:live||u.role==='owner'||u.role==='admin',plan:u.plan,until:u.until,frame:u.frame||null,trial:u.trial||null}},
+  async trial(t){const d=dm.db(),u=Object.values(d.users).find(y=>'demo.'+y.id===t);if(!u)throw new AErr('forbidden');if(!u.trial){u.trial='wait';u.trial_at=new Date().toISOString();(d.notes=d.notes||[]).unshift({kind:'trial',title:'Deneme isteği',body:u.email,created_at:u.trial_at,read_at:null})}dm.put(d);return {trial:u.trial}},
   async progGet(t){const u=dm.by(t);if(!u)throw new AErr('forbidden');return {data:u.progress||{},updated_at:null}},
   async progPut(t,x){const d=dm.db(),u=Object.values(d.users).find(y=>'demo.'+y.id===t);if(!u)throw new AErr('forbidden');u.progress=x;dm.put(d);return {updated_at:new Date().toISOString()}},
   async setFrame(t,f){const d=dm.db(),u=Object.values(d.users).find(y=>'demo.'+y.id===t);if(!u)throw new AErr('forbidden');u.frame=f||null;dm.put(d);return {frame:u.frame}},
@@ -3329,16 +3336,16 @@ const Auth=(()=>{
    if(fn==='admin_notifications_list')return d.notes||[];
    if(fn==='admin_monitoring')return {days:7,errors:[],errors_total:0,views:[],top:[]};
    if(fn==='admin_notifications_read'){(d.notes||[]).forEach(n=>n.read_at=n.read_at||new Date().toISOString());dm.put(d);return null}
-   const live=x=>x.plan==='pro'&&(!x.until||Date.parse(x.until)>Date.now()),all=Object.values(d.users),lg=(act,t,det)=>{(d.audit=d.audit||[]).unshift({action:act,at:new Date().toISOString(),actor:me.email,target:t,detail:det||null});d.audit=d.audit.slice(0,100)},full=x=>({email:x.email,name:x.name,role:x.role,provider:x.prov||'email',created:x.created,confirmed:true,banned:!!x.banned,last_seen:x.seen||x.created,pro:live(x),plan:live(x)||x.role!=='user'?'pro':'free',until:x.until,grants:[],payments:[]});
+   const live=x=>x.plan==='pro'&&(!x.until||Date.parse(x.until)>Date.now()),all=Object.values(d.users),lg=(act,t,det)=>{(d.audit=d.audit||[]).unshift({action:act,at:new Date().toISOString(),actor:me.email,target:t,detail:det||null});d.audit=d.audit.slice(0,100)},full=x=>({email:x.email,name:x.name,role:x.role,provider:x.prov||'email',created:x.created,confirmed:true,banned:!!x.banned,last_seen:x.seen||x.created,trial_at:x.trial==='wait'?x.trial_at:null,pro:live(x),plan:live(x)||x.role!=='user'?'pro':'free',until:x.until,grants:[],payments:[]});
    if(fn==='admin_stats')return {users:all.length,verified:all.length,pro:all.filter(live).length,admins:all.filter(x=>x.role!=='user').length,new7:all.filter(x=>Date.now()-Date.parse(x.created)<7*864e5).length,active7:all.length,expiring7:all.filter(x=>live(x)&&x.until&&Date.parse(x.until)-Date.now()<7*864e5).length,banned:all.filter(x=>x.banned).length};
    if(fn==='admin_list_users'||fn==='admin_audit_list'){if(me.role!=='owner')throw new AErr('forbidden');
     if(fn==='admin_audit_list')return d.audit||[];
-    const q=(b.p_q||'').toLowerCase(),f=b.p_filter||'all';let r=all.map(full).filter(x=>(!q||x.email.includes(q)||(x.name||'').toLowerCase().includes(q))&&(f==='pro'?x.pro&&x.role==='user':f==='free'?!x.pro&&x.role==='user':f==='admin'?x.role!=='user':f==='banned'?x.banned:true));
+    const q=(b.p_q||'').toLowerCase(),f=b.p_filter||'all';let r=all.map(full).filter(x=>(!q||x.email.includes(q)||(x.name||'').toLowerCase().includes(q))&&(f==='pro'?x.pro&&x.role==='user':f==='free'?!x.pro&&x.role==='user':f==='admin'?x.role!=='user':f==='banned'?x.banned:f==='trial'?x.trial_at:true));
     return {total:r.length,rows:r.sort((a,c)=>c.created<a.created?-1:1).slice(b.p_offset||0,(b.p_offset||0)+(b.p_limit||20))}}
    if(fn==='admin_user_detail'||fn==='admin_set_ban'){if(me.role!=='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');
     if(fn==='admin_set_ban'){if(u.role==='owner')throw new AErr('forbidden');u.banned=!!b.p_ban;lg(b.p_ban?'ban':'unban',u.email);dm.put(d)}return full(u)}
    if(!u)throw new AErr('not_found');
-   if(fn==='admin_set_plan'){if(u.role==='owner'&&me.role!=='owner')throw new AErr('forbidden');u.plan=b.p_plan;u.until=b.p_plan==='pro'&&b.p_days?new Date(Date.now()+b.p_days*864e5).toISOString():null;lg(b.p_plan==='pro'?'grant_pro':'revoke_pro',u.email,{days:b.p_days||null})}
+   if(fn==='admin_set_plan'){if(u.role==='owner'&&me.role!=='owner')throw new AErr('forbidden');if(u.trial)u.trial='used';u.plan=b.p_plan;u.until=b.p_plan==='pro'&&b.p_days?new Date(Date.now()+b.p_days*864e5).toISOString():null;lg(b.p_plan==='pro'?'grant_pro':'revoke_pro',u.email,{days:b.p_days||null})}
    if(fn==='admin_set_role'){if(me.role!=='owner'||!['user','admin'].includes(b.p_role)||u.role==='owner')throw new AErr('forbidden');u.role=b.p_role;lg(b.p_role==='admin'?'set_admin':'remove_admin',u.email)}
    dm.put(d);return {email:u.email,role:u.role,plan:u.plan,until:u.until,created:u.created}}
  };
@@ -3402,6 +3409,8 @@ const Auth=(()=>{
   async setPassword(pw){await P.setPassword(await tok(),pw)},
   async requestDelete(){const e=sess&&sess.user&&sess.user.email;if(!e)throw new AErr('forbidden');if(mode==='supabase')await sb.otp(e);try{localStorage.setItem('za2_delreq',String(Date.now()))}catch(_){}},
   progress:{get:async()=>P.progGet(await tok()),put:async d=>P.progPut(await tok(),d)},
+  async requestTrial(){const r=await P.trial(await tok());const s=(r&&r.trial)||'wait';if(acc)acc={...acc,trial:s};return s},
+  refresh:()=>load(),
   async setFrame(f){const t=await tok();await P.setFrame(t,f);if(acc){acc={...acc,frame:f||null};jset(AK,{uid:sess.user&&sess.user.id,acc,at:Date.now()})}emit()},
   async del(){await P.del(await tok());save(null);acc=null;jset(AK,null);emit()},
   admin:{
@@ -3457,12 +3466,12 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
   over_request_rate_limit:'Too many attempts; wait a little and try again.',over_email_send_rate_limit:'Too many emails requested in a short time; wait a little.',signup_disabled:'New sign-ups are closed right now.',same_password:'The new password cannot be the same as the old one.',
   otp_expired:'The link has expired; request a new one.',network:'Could not connect. Check your internet and try again.',forbidden:'You do not have permission for this.',not_found:'No user found with this email.',provider_disabled:'This sign-in method is not enabled yet.',last_owner:'The owner account cannot be deleted from the app.',generic:'Could not complete that; try again in a moment.'}}};
-const AV={pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
+const AV={trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
 const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
  sUsers:'Kullanıcı',sPro:'PRO',sFree:'Ücretsiz',sAdm:'Yönetici',sNew:'Son 7 gün yeni',sAct:'Son 7 gün aktif',sExp:'PRO bitiyor',sUnv:'Doğrulanmamış',sBan:'Askıda',
- search:'E-posta veya ad ara',fAll:'Hepsi',fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
+ search:'E-posta veya ad ara',fAll:'Hepsi',fTr:'Deneme isteyen',trB:'DENEME İSTEDİ',trH:'Deneme isteyenler',trGo:'7 gün PRO ver',trOk:e=>`${e} için 7 günlük PRO açıldı.`,fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
  joined:'Kayıt',seen:'Son görülme',never:'—',prov:'Giriş yöntemi',access:'Erişim',until:'PRO bitişi',forever:'Süresiz',verified:'E-posta',yes:'Doğrulandı',no:'Doğrulanmadı',
  grants:'PRO geçmişi',pays:'Ödemeler',noRec:'Kayıt yok',g30:'30 gün',g90:'90 gün',g365:'1 yıl',gInf:'Süresiz',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',ban:'Hesabı askıya al',unban:'Askıyı kaldır',
  banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',cancel:'Vazgeç',banned:'Askıda',
@@ -3470,7 +3479,7 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
  en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
  sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO expiring',sUnv:'Unverified',sBan:'Suspended',
- search:'Search email or name',fAll:'All',fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
+ search:'Search email or name',fAll:'All',fTr:'Trial requests',trB:'WANTS TRIAL',trH:'Trial requests',trGo:'Give 7 days',trOk:e=>`7 days of PRO opened for ${e}.`,fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
  joined:'Joined',seen:'Last seen',never:'—',prov:'Sign-in method',access:'Access',until:'PRO ends',forever:'No end',verified:'Email',yes:'Verified',no:'Not verified',
  grants:'PRO history',pays:'Payments',noRec:'No records',g30:'30 days',g90:'90 days',g365:'1 year',gInf:'No end',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',ban:'Suspend account',unban:'Lift suspension',
  banAsk:'All sessions of this account will close and it cannot sign in. Are you sure?',banYes:'Yes, suspend',cancel:'Cancel',banned:'Suspended',
@@ -3495,12 +3504,12 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
  const tabs=[['ov',p.tOv],['us',p.tUs],['lg',p.tLg],['mo',p.tMo]].map(([k,l])=>`<button type="button" role="tab" data-ac="pt:${k}" aria-selected="${tab===k}">${l}</button>`).join('');
  let b='';
  if(tab==='ov'){const n=(v)=>st?v:'–',tiles=[[st&&st.users,p.sUsers],[st&&st.pro,p.sPro],[st&&Math.max(0,st.users-st.pro-(st.admins||0)),p.sFree],[st&&st.admins,p.sAdm],[st&&st.new7,p.sNew],[st&&st.active7,p.sAct],[st&&st.expiring7,p.sExp],[st&&(st.users-st.verified),p.sUnv],[st&&st.banned,p.sBan]];
-  b=`<div class="acTiles">${tiles.map(([v,l])=>`<div><b>${st?(v??0):'–'}</b><span>${l}</span></div>`).join('')}</div>
+  b=`${AV.trials&&AV.trials.length?`<div class="acTr"><b>${p.trH} <i class="acDot">${AV.trials.length}</i></b><ul>${AV.trials.map(r=>`<li><span><b>${esc(r.name?tcase(r.name):r.email)}</b><small>${r.name?esc(r.email)+' · ':''}${ago(r.trial_at)}</small></span><button type="button" class="prim" data-ac="tg:${esc(r.email)}">${p.trGo}</button></li>`).join('')}</ul></div>`:''}<div class="acTiles">${tiles.map(([v,l])=>`<div><b>${st?(v??0):'–'}</b><span>${l}</span></div>`).join('')}</div>
   <div class="acNotes">${(()=>{const L2=AV.notes||[],un=L2.filter(n=>!n.read_at).length;return L2.length?`<div class="acNH"><b>${a.notes}${un?` <i class="acDot">${un}</i>`:''}</b>${un?`<button type="button" data-ac="notesRead" class="inl">${a.markRead}</button>`:''}</div><ul>${L2.slice(0,8).map(n=>`<li class="${n.read_at?'':'unr'}"><b>${esc(n.title)}</b><span>${esc(n.body||'')}</span><em>${dl(n.created_at)}</em></li>`).join('')}</ul>`:''})()}</div>`}
- else if(tab==='us'){const ls=AV.list,fl=[['all',p.fAll],['pro',p.fPro],['free',p.fFree],['admin',p.fAdm],['banned',p.fBan]];
+ else if(tab==='us'){const ls=AV.list,fl=[['all',p.fAll],['trial',p.fTr],['pro',p.fPro],['free',p.fFree],['admin',p.fAdm],['banned',p.fBan]];
   b=`<form data-sub="usq" class="acFind" novalidate><input id="ac_pq" name="pq" type="search" placeholder="${esc(p.search)}" aria-label="${esc(p.search)}" value="${esc(AV.pq||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit" data-ac="usq" class="prim">${a.find}</button></form>
   <div class="acChips" role="group">${fl.map(([k,l])=>`<button type="button" data-ac="pf:${k}" aria-pressed="${(AV.pf||'all')===k}">${l}</button>`).join('')}</div>
-  ${ls?`<p class="note">${p.total(ls.total)}</p><ul class="acUL">${ls.rows.map(r=>{const t=tierOf(r),open=AV.open===r.email;return `<li class="${open?'open':''}${r.banned?' ban':''}"><button type="button" class="acUR" data-ac="ur:${esc(r.email)}" aria-expanded="${open}">${avatar(r.name||r.email,t,38)}<span class="acUW"><b>${esc(r.name?tcase(r.name):r.email)}</b><span>${esc(r.name?r.email:'')}</span></span><span class="acUB" data-t="${r.banned?'ban':t}">${esc(r.banned?p.banned:p.badge[t])}</span></button>${open?userDetail(r):''}</li>`}).join('')}</ul>${ls.rows.length<ls.total?`<div class="row2"><button type="button" data-ac="more">${p.more}</button></div>`:''}${ls.rows.length?'':`<p class="note">${p.none}</p>`}`:`<p class="note">…</p>`}`}
+  ${ls?`<p class="note">${p.total(ls.total)}</p><ul class="acUL">${ls.rows.map(r=>{const t=tierOf(r),open=AV.open===r.email;return `<li class="${open?'open':''}${r.banned?' ban':''}"><button type="button" class="acUR" data-ac="ur:${esc(r.email)}" aria-expanded="${open}">${avatar(r.name||r.email,t,38)}<span class="acUW"><b>${esc(r.name?tcase(r.name):r.email)}</b><span>${esc(r.name?r.email:'')}</span></span><span class="acUB" data-t="${r.banned?'ban':r.trial_at?'try':t}">${esc(r.banned?p.banned:r.trial_at?p.trB:p.badge[t])}</span></button>${open?userDetail(r):''}</li>`}).join('')}</ul>${ls.rows.length<ls.total?`<div class="row2"><button type="button" data-ac="more">${p.more}</button></div>`:''}${ls.rows.length?'':`<p class="note">${p.none}</p>`}`:`<p class="note">…</p>`}`}
  else if(tab==='mo'){const m=AV.mon,kk={view:p.moViews,dev:p.moDev,lang:p.moLang,feat:p.moFeat};
   b=m?`<div class="acTiles"><div><b>${m.errors_total||0}</b><span>${p.moErr}</span></div><div><b>${(m.views||[]).reduce((s,x)=>s+x.n,0)}</b><span>${p.moViews}</span></div></div>
   <h4 class="acH4">${p.moTop}</h4>${(m.top||[]).length?`<ul class="acLog">${m.top.map(x=>`<li><b>${esc(kk[x.kind]||x.kind)}</b> ${esc(x.k)}<em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
@@ -3515,8 +3524,10 @@ function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV
  if(f){const g=f.grants||[],py=f.payments||[];h+=`<h4>${p.grants}</h4>${g.length?`<ul class="acLog">${g.map(x=>`<li>${esc(p.src[x.source]||x.source)} · ${dl(x.starts)} → ${x.expires?dl(x.expires):p.forever}${x.revoked?' · ✕':''}</li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}<h4>${p.pays}</h4>${py.length?`<ul class="acLog">${py.map(x=>`<li>${esc(x.provider)} · ${x.amount} ${esc(x.currency||'')} · ${x.days||''} ${p.d} <em>${dl(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}`}
  return h+`</div>`}
 function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;AV.delStep='';openCard('acct',acctDraw)}
-async function loadNotes(){try{const n=await Auth.admin.notes();const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
+async function loadNotes(){try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
+// deneme isteği bekleyen kullanıcı atlasa dönünce erişimi yeniden sorulur
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&Auth.user&&Auth.access&&Auth.access.trial==='wait')Auth.refresh()}catch(e){}});
 function pwSave(e,p,fresh){try{if(!e||!p)return;let f=document.getElementById('pwSink');if(f)f.remove();let fr=document.getElementById('pwFrame');if(!fr){fr=document.createElement('iframe');fr.id='pwFrame';fr.name='pwFrame';fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.style.cssText='position:fixed;left:-9999px;width:1px;height:1px;border:0';document.body.appendChild(fr)}
  f=document.createElement('form');f.id='pwSink';f.method='post';f.action='about:blank';f.target='pwFrame';f.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;width:200px';
  const u=document.createElement('input');u.type='text';u.name='username';u.value=e;u.setAttribute('autocomplete','username');const w=document.createElement('input');w.type='password';w.name='password';w.value=p;w.setAttribute('autocomplete',fresh?'new-password':'current-password');f.append(u,w);document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),1500)}catch(_){}}
@@ -3622,6 +3633,7 @@ async function acAct(act){
  if(act.startsWith('fx:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frExam(act.slice(3))})}
  if(act.startsWith('fr:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frSet(act.slice(3))})}
  if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;if(AV.pt==='mo')AV.mon=null;return acctDraw()}
+ if(act.startsWith('tg:'))return run(async()=>{const e=act.slice(3);await Auth.admin.setPlan(e,'pro',7);AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].trOk(e)});
  if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  const reload=async()=>{const n=Math.min(100,Math.max(20,(AV.list&&AV.list.rows.length)||20));AV.list=await Auth.admin.list(AV.pq,AV.pf,0,n);AV.stats=null;AV.audit=null};
@@ -3633,7 +3645,7 @@ async function acAct(act){
    if(act.startsWith('ug:')){const v=act.slice(3);await Auth.admin.setPlan(e,v==='free'?'free':'pro',v==='free'?0:parseInt(v,10)||0)}
    else if(act.startsWith('urole:'))await Auth.admin.setRole(e,act.slice(6));
    else await Auth.admin.ban(e,act==='ban:1');
-   AV.det=await Auth.admin.detail(e);await reload();AV.info=a.done})}
+   AV.det=await Auth.admin.detail(e);await reload();AV.trials=(AV.trials||[]).filter(x=>x.email!==e||act[0]!=='u'||act.startsWith('urole:'));AV.info=a.done})}
  if(act==='find')return run(async()=>{const e=email('admEmail');AV.found=await Auth.admin.find(e)});
  if(['grant','revoke','mkAdmin','rmAdmin'].includes(act))return run(async()=>{const f=AV.found;if(!f)return;AV.days=val('days');const d=Math.max(0,Math.min(3650,parseInt(AV.days,10)||0));
   AV.found=act==='grant'?await Auth.admin.setPlan(f.email,'pro',d):act==='revoke'?await Auth.admin.setPlan(f.email,'free',0):await Auth.admin.setRole(f.email,act==='mkAdmin'?'admin':'user');AV.info=a.done;AV.stats=null});
