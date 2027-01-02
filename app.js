@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.47','2027-01-02',['Yeni sürümler artık tarayıcıda beklemeden geliyor','Deneme kartına “E-posta ile yaz” düğmesi geri eklendi'],['New versions now arrive without waiting in the browser','The “Write by email” button is back on the trial card']],
  ['1.46','2027-01-02',['7 günlük PRO denemesi artık e-posta yazmadan, tek dokunuşla isteniyor'],['The 7-day PRO trial can now be requested with one tap, without writing an email']],
  ['1.45','2027-01-02',['Tanıtım filminde ses artık tek bir hoparlör simgesiyle açılıp kapanıyor'],['The intro film now has a single speaker icon to turn sound on or off']],
  ['1.44','2027-01-02',['Tanıtım filmi izin veren tarayıcılarda sesli başlıyor; vermeyenlerde ilk dokunuşta ses açılıyor','Sesi kapatma düğmesi eklendi'],['The intro film starts with sound where the browser allows it; elsewhere the first tap turns it on','Added a button to turn the sound off']],
@@ -1291,7 +1292,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.46',FB_MAX=1500;
+const APP_VER='v1.47',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -1402,7 +1403,7 @@ function trialCard(){_lockAt=0;if(!Auth.user){proFlag(1);AV.tab='up';return acct
  :st==='used'?`<p class="note">${tr?'Bu hesap deneme hakkını kullandı. Yeniden istemek için bize yaz:':'This account has already used its trial. To ask again, write to us:'}${mail}</p>`
  :st==='pro'?`<p class="note acOk" role="status">${tr?'PRO hesabında zaten açık.':'PRO is already active on your account.'}</p>`
  :`<p>${tr?'İstersen şimdi <b>7 günlük tam PRO</b> deneyebilirsin. Ücret ve kart bilgisi istemiyoruz.':'You can try <b>7 days of full PRO</b> now. No payment or card details needed.'}</p>
- <div class="chips proAct"><button type="button" class="proBuy" id="trGo">${tr?'Deneme istiyorum':'I want a trial'}</button></div><p class="note" id="trEr" role="alert" hidden>${tr?'İstek gönderilemedi. Biraz sonra yeniden dene ya da bize yaz:':'The request could not be sent. Try again shortly or write to us:'}${mail}</p>`}
+ <div class="chips proAct"><button type="button" class="proBuy" id="trGo">${tr?'Deneme istiyorum':'I want a trial'}</button>${to?`<a href="mailto:${esc(to)}?subject=${encodeURIComponent(sb)}&body=${encodeURIComponent(bd)}">${tr?'E-posta ile yaz':'Write by email'}</a>`:''}</div><p class="note" id="trEr" role="alert" hidden>${tr?'İstek gönderilemedi. Biraz sonra yeniden dene ya da bize yaz:':'The request could not be sent. Try again shortly or write to us:'}${mail}</p>`}
  ${em?`<p class="note">${tr?'Hesap':'Account'}: <b>${esc(em)}</b></p>`:''}`);
  const g=$('trGo');if(g)g.onclick=async()=>{g.disabled=true;$('trEr').hidden=true;try{await Auth.requestTrial();if(cardKey==='trial')trialCard()}catch(e){g.disabled=false;const x=$('trEr');if(x)x.hidden=false}}})}
 function set(y,fromSlider){
