@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.49','2027-01-02',['Yönetim paneli: hesabı askıya alma düzeltildi, hesabı tamamen silme eklendi'],['Admin panel: suspending accounts fixed, full account deletion added']],
  ['1.48','2027-01-02',['PRO e-postasındaki bağlantı, giriş yapmamış kişiyi doğrudan giriş ekranına götürüyor'],['The link in the PRO email takes signed-out people straight to the sign-in form']],
  ['1.47','2027-01-02',['Yeni sürümler artık tarayıcıda beklemeden geliyor','Deneme kartına “E-posta ile yaz” düğmesi geri eklendi'],['New versions now arrive without waiting in the browser','The “Write by email” button is back on the trial card']],
  ['1.46','2027-01-02',['7 günlük PRO denemesi artık e-posta yazmadan, tek dokunuşla isteniyor'],['The 7-day PRO trial can now be requested with one tap, without writing an email']],
@@ -1293,7 +1294,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.48',FB_MAX=1500;
+const APP_VER='v1.49',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3344,7 +3345,8 @@ const Auth=(()=>{
     if(fn==='admin_audit_list')return d.audit||[];
     const q=(b.p_q||'').toLowerCase(),f=b.p_filter||'all';let r=all.map(full).filter(x=>(!q||x.email.includes(q)||(x.name||'').toLowerCase().includes(q))&&(f==='pro'?x.pro&&x.role==='user':f==='free'?!x.pro&&x.role==='user':f==='admin'?x.role!=='user':f==='banned'?x.banned:f==='trial'?x.trial_at:true));
     return {total:r.length,rows:r.sort((a,c)=>c.created<a.created?-1:1).slice(b.p_offset||0,(b.p_offset||0)+(b.p_limit||20))}}
-   if(fn==='admin_user_detail'||fn==='admin_set_ban'){if(me.role!=='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');
+   if(fn==='admin_delete_user'){if(me.role!=='owner'||u&&u.role==='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');delete d.users[u.email];d.notes=(d.notes||[]).filter(n=>n.body!==u.email);lg('delete_user',null);dm.put(d);return {deleted:true}}
+  if(fn==='admin_user_detail'||fn==='admin_set_ban'){if(me.role!=='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');
     if(fn==='admin_set_ban'){if(u.role==='owner')throw new AErr('forbidden');u.banned=!!b.p_ban;lg(b.p_ban?'ban':'unban',u.email);dm.put(d)}return full(u)}
    if(!u)throw new AErr('not_found');
    if(fn==='admin_set_plan'){if(u.role==='owner'&&me.role!=='owner')throw new AErr('forbidden');if(u.trial)u.trial='used';u.plan=b.p_plan;u.until=b.p_plan==='pro'&&b.p_days?new Date(Date.now()+b.p_days*864e5).toISOString():null;lg(b.p_plan==='pro'?'grant_pro':'revoke_pro',u.email,{days:b.p_days||null})}
@@ -3363,11 +3365,13 @@ const Auth=(()=>{
    try{const j=norm(await P.refresh(sess.refresh_token));if(!j.user)j.user=sess.user;save(j);return j.access_token}
    catch(e){if(e.code==='network'||e.status>=500||e.status===429)return sess.access_token;save(null);acc=null;jset(AK,null);emit();return null}   // çevrimdışıyken oturum korunur; sunucu reddederse kapanır
   })().finally(()=>{refreshing=null}))}
+ let lastLoad=0;
  async function load(){
+  lastLoad=Date.now();
   if(!sess){acc=null;loading=false;window.PRE?.setKey?.(null);emit();return}
   loading=true;emit();
   const t=await fresh();if(!t){loading=false;window.PRE?.setKey?.(null);emit();return}
-  try{acc=await P.access(t);jset(AK,{uid:sess.user&&sess.user.id,acc,at:Date.now()})}
+  try{acc=await P.access(t);if(acc&&(acc.banned||acc.gone)){const w=acc.banned?'user_banned':'user_gone';save(null);acc=null;jset(AK,null);loading=false;window.PRE?.setKey?.(null);emit();setTimeout(()=>{if(typeof acctCard!=='function')return;AV.pro=false;AV.tab='in';acctCard();AV.err=AU[L].e[w];acctDraw()},0);return}jset(AK,{uid:sess.user&&sess.user.id,acc,at:Date.now()})}
   catch(e){const c=jget(AK);acc=c&&sess.user&&c.uid===sess.user.id&&Date.now()-c.at<7*864e5?c.acc:{role:'user',pro:false}}   // çevrimdışı: son bilinen erişim en çok 7 gün
   await syncKey(t);loading=false;emit()}
  // PRO/yönetici/sahip: şifreli veri anahtarını sunucudan al; diğerleri için anahtar yok (veri açılmaz)
@@ -3412,7 +3416,7 @@ const Auth=(()=>{
   async requestDelete(){const e=sess&&sess.user&&sess.user.email;if(!e)throw new AErr('forbidden');if(mode==='supabase')await sb.otp(e);try{localStorage.setItem('za2_delreq',String(Date.now()))}catch(_){}},
   progress:{get:async()=>P.progGet(await tok()),put:async d=>P.progPut(await tok(),d)},
   async requestTrial(){const r=await P.trial(await tok());const s=(r&&r.trial)||'wait';if(acc)acc={...acc,trial:s};return s},
-  refresh:()=>load(),
+  refresh:()=>load(),get lastLoad(){return lastLoad},
   async setFrame(f){const t=await tok();await P.setFrame(t,f);if(acc){acc={...acc,frame:f||null};jset(AK,{uid:sess.user&&sess.user.id,acc,at:Date.now()})}emit()},
   async del(){await P.del(await tok());save(null);acc=null;jset(AK,null);emit()},
   admin:{
@@ -3425,6 +3429,7 @@ const Auth=(()=>{
    notesRead:async()=>P.adm(await tok(),'admin_notifications_read',{}),
    list:async(q,f,off,lim)=>P.adm(await tok(),'admin_list_users',{p_q:q||null,p_filter:f||'all',p_limit:lim||20,p_offset:off||0}),
    detail:async email=>P.adm(await tok(),'admin_user_detail',{p_email:email}),
+   remove:async email=>P.adm(await tok(),'admin_delete_user',{p_email:email}),
    ban:async(email,on)=>P.adm(await tok(),'admin_set_ban',{p_email:email,p_ban:!!on}),
    audit:async()=>P.adm(await tok(),'admin_audit_list',{p_limit:60})}};
 })();
@@ -3445,7 +3450,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  until:d=>`PRO bitiş tarihi: ${d}`,loading:'Hesap bilgisi alınıyor…',
  adm:'Yönetim',admStats:(u,p)=>`${u} kullanıcı, ${p} PRO`,statU:'Kullanıcı',statP:'PRO',admFind:'Kullanıcı e-postası',find:'Bul',days:'PRO süresi (gün; boş = süresiz)',grant:'PRO ver',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',
  role:{user:'Kullanıcı',admin:'Yönetici',owner:'Sahip'},done:'Yapıldı.',created:'Kayıt',resend:'Doğrulama e-postasını yeniden gönder',resent:'Doğrulama e-postası yeniden gönderildi.',verifyH:'E-postanı doğrula',verifyTo:e=>`${e} adresine bir doğrulama bağlantısı gönderdik.`,verifySteps:['E-postandaki bağlantıya dokun.','Gelmediyse istenmeyen (spam) klasörüne bak.','Doğruladıktan sonra buraya dönüp giriş yap.'],toSignIn:'Giriş yap',show:'Göster',hide:'Gizle',strength:['Çok zayıf','Zayıf','Orta','Güçlü','Çok güçlü'],pwHint:'En az 8 karakter; harf, rakam ve simge karıştır.',noOauth:'Google ve Apple ile giriş şu an kapalı; e-postayla devam edebilirsin.',rPlan:'Üyelik',rAccess:'Erişim',rEnds:'PRO bitişi',rJoined:'Üye olma',rEmail:'E-posta',forever:'Süresiz',secH:'Güvenlik',dangerH:'Tehlikeli bölge',statF:'Ücretsiz',quick:'Hızlı süre',d30:'30 gün',d90:'90 gün',d365:'1 yıl',dInf:'Süresiz',admHint:'Kullanıcıyı e-postayla bul; PRO süresi ver veya kaldır.',
- e:{captcha_failed:'Doğrulama tamamlanamadı. Kutuyu işaretleyip tekrar dene.',mail_down:'E-posta servisi şu an çalışmıyor. Yukarıdaki şifre ile onay yöntemini kullan.',reauth_required:'Silmek için e-posta onayı gerekli ya da süresi doldu. Onay e-postasını yeniden iste.',invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
+ e:{user_banned:'Bu hesap askıya alındı. Bir yanlışlık olduğunu düşünüyorsan canliatlas.destek@gmail.com adresine yaz.',user_gone:'Bu hesap silinmiş. İstersen aynı e-postayla yeniden üye olabilirsin.',captcha_failed:'Doğrulama tamamlanamadı. Kutuyu işaretleyip tekrar dene.',mail_down:'E-posta servisi şu an çalışmıyor. Yukarıdaki şifre ile onay yöntemini kullan.',reauth_required:'Silmek için e-posta onayı gerekli ya da süresi doldu. Onay e-postasını yeniden iste.',invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
   weak_password:'Şifre çok zayıf; en az 8 karakter kullan.',short:'Şifre en az 8 karakter olmalı.',mismatch:'Şifreler aynı değil.',bad_email:'Geçerli bir e-posta yaz.',need_consent:'Devam etmek için kutuyu işaretle.',
   over_request_rate_limit:'Çok fazla deneme yapıldı; biraz bekleyip yeniden dene.',over_email_send_rate_limit:'Kısa sürede çok fazla e-posta istendi; biraz bekle.',signup_disabled:'Yeni hesap açma şu an kapalı.',same_password:'Yeni şifre eskisiyle aynı olamaz.',
   otp_expired:'Bağlantının süresi dolmuş; yenisini iste.',network:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',forbidden:'Bu işlem için yetkin yok.',not_found:'Bu e-posta ile kayıtlı kullanıcı bulunamadı.',provider_disabled:'Bu giriş yöntemi henüz etkin değil.',last_owner:'Sahip hesabı uygulamadan silinemez.',generic:'İşlem tamamlanamadı; biraz sonra yeniden dene.'}},
@@ -3464,11 +3469,11 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  until:d=>`PRO ends on ${d}`,loading:'Loading account…',
  adm:'Management',admStats:(u,p)=>`${u} users, ${p} PRO`,statU:'Users',statP:'PRO',admFind:'User email',find:'Find',days:'PRO length (days; empty = no end)',grant:'Grant PRO',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',
  role:{user:'User',admin:'Admin',owner:'Owner'},done:'Done.',created:'Joined',resend:'Resend verification email',resent:'Verification email sent again.',verifyH:'Verify your email',verifyTo:e=>`We sent a verification link to ${e}.`,verifySteps:['Tap the link in the email.','If it is missing, check your spam folder.','After verifying, come back here and sign in.'],toSignIn:'Sign in',show:'Show',hide:'Hide',strength:['Very weak','Weak','Fair','Strong','Very strong'],pwHint:'At least 8 characters; mix letters, numbers and symbols.',noOauth:'Google and Apple sign-in are not available right now; continue with email.',rPlan:'Membership',rAccess:'Access',rEnds:'PRO ends',rJoined:'Member since',rEmail:'Email',forever:'No end',secH:'Security',dangerH:'Danger zone',statF:'Free',quick:'Quick length',d30:'30 days',d90:'90 days',d365:'1 year',dInf:'No end',admHint:'Find a user by email; grant or remove PRO.',
- e:{captcha_failed:'Verification failed. Tick the box and try again.',mail_down:'The email service is unavailable right now. Use the password confirmation above.',reauth_required:'Email confirmation is required or has expired. Request a new confirmation email.',invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
+ e:{user_banned:'This account is suspended. If you think this is a mistake, write to canliatlas.destek@gmail.com.',user_gone:'This account was deleted. You can sign up again with the same email.',captcha_failed:'Verification failed. Tick the box and try again.',mail_down:'The email service is unavailable right now. Use the password confirmation above.',reauth_required:'Email confirmation is required or has expired. Request a new confirmation email.',invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
   over_request_rate_limit:'Too many attempts; wait a little and try again.',over_email_send_rate_limit:'Too many emails requested in a short time; wait a little.',signup_disabled:'New sign-ups are closed right now.',same_password:'The new password cannot be the same as the old one.',
   otp_expired:'The link has expired; request a new one.',network:'Could not connect. Check your internet and try again.',forbidden:'You do not have permission for this.',not_found:'No user found with this email.',provider_disabled:'This sign-in method is not enabled yet.',last_owner:'The owner account cannot be deleted from the app.',generic:'Could not complete that; try again in a moment.'}}};
-const AV={trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
+const AV={trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,rmAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
 const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
@@ -3476,16 +3481,16 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  search:'E-posta veya ad ara',fAll:'Hepsi',fTr:'Deneme isteyen',trB:'DENEME İSTEDİ',trH:'Deneme isteyenler',trGo:'7 gün PRO ver',trOk:e=>`${e} için 7 günlük PRO açıldı.`,fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
  joined:'Kayıt',seen:'Son görülme',never:'—',prov:'Giriş yöntemi',access:'Erişim',until:'PRO bitişi',forever:'Süresiz',verified:'E-posta',yes:'Doğrulandı',no:'Doğrulanmadı',
  grants:'PRO geçmişi',pays:'Ödemeler',noRec:'Kayıt yok',g30:'30 gün',g90:'90 gün',g365:'1 yıl',gInf:'Süresiz',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',ban:'Hesabı askıya al',unban:'Askıyı kaldır',
- banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',cancel:'Vazgeç',banned:'Askıda',
- lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',unban:'Askıyı kaldırdı'},
+ banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',rm:'Hesabı tamamen sil',rmAsk:'Hesap, PRO üyeliği, ilerleme, notlar ve istekler kalıcı olarak silinir. Geri alınamaz. Kişi isterse aynı e-postayla yeniden üye olabilir.',rmYes:'Evet, kalıcı olarak sil',rmOk:e=>`${e} hesabı ve verileri silindi.`,rmWho:'(silinmiş hesap)',cancel:'Vazgeç',banned:'Askıda',
+ lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',delete_user:'Hesabı kalıcı olarak sildi:',unban:'Askıyı kaldırdı'},
  badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
  en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
  sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO expiring',sUnv:'Unverified',sBan:'Suspended',
  search:'Search email or name',fAll:'All',fTr:'Trial requests',trB:'WANTS TRIAL',trH:'Trial requests',trGo:'Give 7 days',trOk:e=>`7 days of PRO opened for ${e}.`,fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
  joined:'Joined',seen:'Last seen',never:'—',prov:'Sign-in method',access:'Access',until:'PRO ends',forever:'No end',verified:'Email',yes:'Verified',no:'Not verified',
  grants:'PRO history',pays:'Payments',noRec:'No records',g30:'30 days',g90:'90 days',g365:'1 year',gInf:'No end',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',ban:'Suspend account',unban:'Lift suspension',
- banAsk:'All sessions of this account will close and it cannot sign in. Are you sure?',banYes:'Yes, suspend',cancel:'Cancel',banned:'Suspended',
- lgEmpty:'No activity yet.',act:{grant_pro:'granted PRO to',revoke_pro:'removed PRO from',set_admin:'made admin',remove_admin:'removed admin from',ban:'suspended',unban:'lifted suspension of'},
+ banAsk:'All sessions of this account will close and it cannot sign in. Are you sure?',banYes:'Yes, suspend',rm:'Delete account completely',rmAsk:'The account, PRO, progress, notes and requests are permanently deleted. This cannot be undone. The person may sign up again with the same email.',rmYes:'Yes, delete permanently',rmOk:e=>`${e} and its data were deleted.`,rmWho:'(deleted account)',cancel:'Cancel',banned:'Suspended',
+ lgEmpty:'No activity yet.',act:{grant_pro:'granted PRO to',revoke_pro:'removed PRO from',set_admin:'made admin',remove_admin:'removed admin from',ban:'suspended',delete_user:'permanently deleted:',unban:'lifted suspension of'},
  badge:{owner:'OWNER',admin:'ADMIN',pro:'PRO',free:'FREE'},frame:'Badge frame',frameHint:'Wear a badge you earned as a frame around your avatar. The frame upgrades as the badge levels up.',frameNone:'No frame',frameEmpty:'No badges yet. Open Badges in the atlas tools; once you earn one you can wear it here.',lvl:'Level',src:{grant:'Granted',promo:'Promo',payment:'Payment',purchase:'Purchase'},d:'days'}};
 const tcase=s=>String(s||'').trim().replace(/(^|[\s\-'’.])(\p{L})/gu,(m,p,c)=>p+c.toLocaleUpperCase(L==='tr'?'tr-TR':'en-US'));
 const tierOf=r=>r.role==='owner'?'owner':r.role==='admin'?'admin':r.pro?'pro':'free';
@@ -3516,20 +3521,21 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
   b=m?`<div class="acTiles"><div><b>${m.errors_total||0}</b><span>${p.moErr}</span></div><div><b>${(m.views||[]).reduce((s,x)=>s+x.n,0)}</b><span>${p.moViews}</span></div></div>
   <h4 class="acH4">${p.moTop}</h4>${(m.top||[]).length?`<ul class="acLog">${m.top.map(x=>`<li><b>${esc(kk[x.kind]||x.kind)}</b> ${esc(x.k)}<em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
   <h4 class="acH4">${p.moErrH}</h4>${(m.errors||[]).length?`<ul class="acLog acErr">${m.errors.map(x=>`<li><b>${esc(x.msg)}</b><span>${esc(x.src||'')}${x.line?':'+x.line:''} · ${x.n}×</span><em>${ago(x.last_at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNone}</p>`}`:`<p class="note">…</p>`}
- else{const lg=AV.audit;b=lg?(lg.length?`<ul class="acLog">${lg.map(x=>`<li><b>${esc(x.actor||'?')}</b> ${esc((p.act[x.action]||x.action))} <b>${esc(x.target||'')}</b>${x.detail&&x.detail.days?` · ${x.detail.days} ${p.d}`:''}<em>${ago(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.lgEmpty}</p>`):`<p class="note">…</p>`}
+ else{const lg=AV.audit;b=lg?(lg.length?`<ul class="acLog">${lg.map(x=>`<li><b>${esc(x.actor||'?')}</b> ${esc((p.act[x.action]||x.action))} <b>${esc(x.target||p.rmWho)}</b>${x.detail&&x.detail.days?` · ${x.detail.days} ${p.d}`:''}<em>${ago(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.lgEmpty}</p>`):`<p class="note">…</p>`}
  return `<details class="acSec acOwn" data-k="adm" ${AV.sec&&AV.sec.adm===false?'':'open'}><summary>${p.panel} <span class="acOnly">${ico('crown')}${p.own}</span></summary><div class="acTabs" role="tablist">${tabs}</div>${b}</details>`}
 function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV.det:null,dl=d=>d?new Date(d).toLocaleString(L==='tr'?'tr-TR':'en-GB',{dateStyle:'medium',timeStyle:'short'}):'—',t=tierOf(r),me=r.role==='owner';
  const rows=[[p.joined,dl(r.created)],[p.seen,ago(r.last_seen)],[p.verified,r.confirmed?p.yes:p.no],[p.prov,esc(r.provider||'email')],[p.access,r.pro&&r.role==='user'?`PRO · ${r.until?dl(r.until):p.forever}`:esc(p.badge[t])]];
  let h=`<div class="acUD"><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
  if(!me){h+=`${r.role==='user'?`<div class="acQuick" role="group">${[['7',L==='tr'?'7 gün':'7 days'],['30',p.g30],['90',p.g90],['365',p.g365],['0',p.gInf]].map(([v,l])=>`<button type="button" data-ac="ug:${v}">${l}</button>`).join('')}</div>`:''}<div class="row2">${r.pro&&r.role==='user'?`<button type="button" data-ac="ug:free">${p.revoke}</button>`:''}${r.role==='admin'?`<button type="button" data-ac="urole:user">${p.rmAdmin}</button>`:`<button type="button" data-ac="urole:admin">${p.mkAdmin}</button>`}</div>
-  <div class="row2">${AV.banAsk===r.email?`<span class="note acErr">${p.banAsk}</span><button type="button" class="danger" data-ac="ban:1">${p.banYes}</button><button type="button" data-ac="ban:ask0">${p.cancel}</button>`:r.banned?`<button type="button" data-ac="ban:0">${p.unban}</button>`:`<button type="button" class="acDel" data-ac="ban:ask">${p.ban}</button>`}</div>`}
+  <div class="row2">${AV.banAsk===r.email?`<span class="note acErr">${p.banAsk}</span><button type="button" class="danger" data-ac="ban:1">${p.banYes}</button><button type="button" data-ac="ban:ask0">${p.cancel}</button>`:r.banned?`<button type="button" data-ac="ban:0">${p.unban}</button>`:`<button type="button" class="acDel" data-ac="ban:ask">${p.ban}</button>`}</div>
+  <div class="row2">${AV.rmAsk===r.email?`<span class="note acErr">${p.rmAsk}</span><button type="button" class="danger" data-ac="rm:1">${p.rmYes}</button><button type="button" data-ac="rm:no">${p.cancel}</button>`:`<button type="button" class="acDel" data-ac="rm:ask">${p.rm}</button>`}</div>`}
  if(f){const g=f.grants||[],py=f.payments||[];h+=`<h4>${p.grants}</h4>${g.length?`<ul class="acLog">${g.map(x=>`<li>${esc(p.src[x.source]||x.source)} · ${dl(x.starts)} → ${x.expires?dl(x.expires):p.forever}${x.revoked?' · ✕':''}</li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}<h4>${p.pays}</h4>${py.length?`<ul class="acLog">${py.map(x=>`<li>${esc(x.provider)} · ${x.amount} ${esc(x.currency||'')} · ${x.days||''} ${p.d} <em>${dl(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}`}
  return h+`</div>`}
 function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;AV.delStep='';openCard('acct',acctDraw)}
 async function loadNotes(){try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
 // deneme isteği bekleyen kullanıcı atlasa dönünce erişimi yeniden sorulur
-document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&Auth.user&&Auth.access&&Auth.access.trial==='wait')Auth.refresh()}catch(e){}});
+document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&Auth.user&&(Auth.access&&Auth.access.trial==='wait'||Date.now()-Auth.lastLoad>6e5&&cardKey!=='acct'))Auth.refresh()}catch(e){}});
 function pwSave(e,p,fresh){try{if(!e||!p)return;let f=document.getElementById('pwSink');if(f)f.remove();let fr=document.getElementById('pwFrame');if(!fr){fr=document.createElement('iframe');fr.id='pwFrame';fr.name='pwFrame';fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.style.cssText='position:fixed;left:-9999px;width:1px;height:1px;border:0';document.body.appendChild(fr)}
  f=document.createElement('form');f.id='pwSink';f.method='post';f.action='about:blank';f.target='pwFrame';f.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;width:200px';
  const u=document.createElement('input');u.type='text';u.name='username';u.value=e;u.setAttribute('autocomplete','username');const w=document.createElement('input');w.type='password';w.name='password';w.value=p;w.setAttribute('autocomplete',fresh?'new-password':'current-password');f.append(u,w);document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),1500)}catch(_){}}
@@ -3640,9 +3646,12 @@ async function acAct(act){
  if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
  const reload=async()=>{const n=Math.min(100,Math.max(20,(AV.list&&AV.list.rows.length)||20));AV.list=await Auth.admin.list(AV.pq,AV.pf,0,n);AV.stats=null;AV.audit=null};
  if(act==='more')return run(async()=>{const r=await Auth.admin.list(AV.pq,AV.pf,AV.list.rows.length);AV.list={total:r.total,rows:AV.list.rows.concat(r.rows)}});
- if(act.startsWith('ur:')){const e=act.slice(3);AV.banAsk=null;if(AV.open===e){AV.open=null;return acctDraw()}AV.open=e;AV.det=null;acctDraw();return run(async()=>{AV.det=await Auth.admin.detail(e)})}
+ if(act.startsWith('ur:')){const e=act.slice(3);AV.banAsk=null;AV.rmAsk=null;if(AV.open===e){AV.open=null;return acctDraw()}AV.open=e;AV.det=null;acctDraw();return run(async()=>{AV.det=await Auth.admin.detail(e)})}
+ if(act.startsWith('rm:')){const e=AV.open;if(!e)return;if(act!=='rm:1'){AV.rmAsk=act==='rm:ask'?e:null;AV.banAsk=null;return acctDraw()}
+  if(AV.rmAsk!==e)return;
+  return run(async()=>{AV.rmAsk=null;await Auth.admin.remove(e);AV.open=null;AV.det=null;AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].rmOk(e);await loadNotes()})}
  if(act.startsWith('ug:')||act.startsWith('urole:')||act.startsWith('ban:')){const e=AV.open;if(!e)return;
-  if(act==='ban:ask'){AV.banAsk=e;return acctDraw()}if(act==='ban:ask0'){AV.banAsk=null;return acctDraw()}
+  if(act==='ban:ask'){AV.rmAsk=null;AV.banAsk=e;return acctDraw()}if(act==='ban:ask0'){AV.banAsk=null;return acctDraw()}
   return run(async()=>{AV.banAsk=null;
    if(act.startsWith('ug:')){const v=act.slice(3);await Auth.admin.setPlan(e,v==='free'?'free':'pro',v==='free'?0:parseInt(v,10)||0)}
    else if(act.startsWith('urole:'))await Auth.admin.setRole(e,act.slice(6));
