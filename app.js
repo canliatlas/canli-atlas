@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.55','2027-01-02',['Yönetim paneli: sahibin cihazları sayım dışında bırakılabiliyor'],['Admin panel: the owner’s devices can be left out of the visitor count']],
  ['1.54','2027-01-02',['Karanlık modda ekranın en üstündeki şerit de koyulaştı','Ses açılamadığında oluşan gereksiz hata giderildi','Açılış dosyası küçültüldü'],['In dark mode the strip at the very top is now dark too','Fixed a needless error when sound cannot start','Smaller start page']],
  ['1.53','2027-01-02',['Yönetim paneli: günlük kişi sayısı ve ziyaretçilerin nereden geldiği eklendi; sahibin girişleri artık sayılmıyor'],['Admin panel: daily visitor count and traffic sources added; the owner’s own visits are no longer counted']],
  ['1.52','2027-01-02',['Hesap ekranı yeni, modern tasarımıyla yenilendi'],['Account screen has a new, modern design']],
@@ -1299,7 +1300,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.54',FB_MAX=1500;
+const APP_VER='v1.55',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3483,7 +3484,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
 const AV={push:null,trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,rmAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
-const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moToU:'Bugün gelen kişi',moToV:'Bugün ziyaret',moDays:'Günlere göre',moP:'kişi',moV:'ziyaret',moSrcH:'Nereden geldiler (7 gün)',moNote:'Senin girişlerin sayılmaz. Kişi sayısı cihaz ve tarayıcıya göredir.',moS:{app:'Ana ekrandaki uygulama',direct:'Doğrudan / bilinmiyor',other:'Başka site',mail:'E-posta',x:'X'},moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
+const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moToU:'Bugün gelen kişi',moToV:'Bugün ziyaret',moDays:'Günlere göre',moP:'kişi',moV:'ziyaret',moSrcH:'Nereden geldiler (7 gün)',moNote:'Bu cihaz sayılmıyor ✓ Kişi sayısı cihaz ve tarayıcıya göredir.',moS:{app:'Ana ekrandaki uygulama',direct:'Doğrudan / bilinmiyor',other:'Başka site',mail:'E-posta',x:'X'},moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
  sUsers:'Kullanıcı',sPro:'PRO',sFree:'Ücretsiz',sAdm:'Yönetici',sNew:'Son 7 gün yeni',sAct:'Son 7 gün aktif',sExp:'PRO bitiyor',sUnv:'Doğrulanmamış',sBan:'Askıda',
  search:'E-posta veya ad ara',fAll:'Hepsi',fTr:'Deneme isteyen',trB:'DENEME İSTEDİ',trH:'Deneme isteyenler',trGo:'7 gün PRO ver',trOk:e=>`${e} için 7 günlük PRO açıldı.`,fPro:'PRO',fFree:'Ücretsiz',fAdm:'Yönetici',fUnv:'Doğrulanmamış',fBan:'Askıda',none:'Kullanıcı bulunamadı.',more:'Daha fazla göster',total:n=>n+' kullanıcı',
  joined:'Kayıt',seen:'Son görülme',never:'—',prov:'Giriş yöntemi',access:'Erişim',until:'PRO bitişi',forever:'Süresiz',verified:'E-posta',yes:'Doğrulandı',no:'Doğrulanmadı',
@@ -3491,7 +3492,7 @@ const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullan
  banAsk:'Bu hesabın tüm oturumları kapanır ve giriş yapamaz. Emin misin?',banYes:'Evet, askıya al',rm:'Hesabı tamamen sil',rmAsk:'Hesap, PRO üyeliği, ilerleme, notlar ve istekler kalıcı olarak silinir. Geri alınamaz. Kişi isterse aynı e-postayla yeniden üye olabilir.',rmYes:'Evet, kalıcı olarak sil',rmOk:e=>`${e} hesabı ve verileri silindi.`,rmWho:'(silinmiş hesap)',cancel:'Vazgeç',banned:'Askıda',
  lgEmpty:'Henüz işlem kaydı yok.',act:{grant_pro:'PRO verdi',revoke_pro:'PRO’yu kaldırdı',set_admin:'Yönetici yaptı',remove_admin:'Yöneticiliği kaldırdı',ban:'Hesabı askıya aldı',delete_user:'Hesabı kalıcı olarak sildi:',unban:'Askıyı kaldırdı'},
  badge:{owner:'SAHİP',admin:'YÖNETİCİ',pro:'PRO',free:'ÜCRETSİZ'},frame:'Rozet çerçevesi',frameHint:'Kazandığın bir rozeti avatarına çerçeve olarak tak. Rozet seviyesi yükseldikçe çerçeve de değişir.',frameNone:'Çerçevesiz',frameEmpty:'Henüz rozet kazanmadın. Atlas araçlarından rozetleri aç; kazandıkça buradan çerçeve olarak seçebilirsin.',lvl:'Seviye',src:{grant:'Elle verildi',promo:'Promosyon',payment:'Ödeme',purchase:'Satın alma'},d:'gün'},
- en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moToU:'People today',moToV:'Visits today',moDays:'By day',moP:'people',moV:'visits',moSrcH:'Where they came from (7 days)',moNote:'Your own visits are not counted. People are counted per device and browser.',moS:{app:'Home screen app',direct:'Direct / unknown',other:'Another site',mail:'Email',x:'X'},moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
+ en:{panel:'Management panel',own:'Owner only',tOv:'Overview',tUs:'Users',tLg:'Activity',tMo:'Monitoring',moErr:'Errors (7 days)',moViews:'Visits (7 days)',moToU:'People today',moToV:'Visits today',moDays:'By day',moP:'people',moV:'visits',moSrcH:'Where they came from (7 days)',moNote:'This device is not counted ✓ People are counted per device and browser.',moS:{app:'Home screen app',direct:'Direct / unknown',other:'Another site',mail:'Email',x:'X'},moTop:'Most used',moNone:'No errors logged.',moNoUse:'No usage data yet.',moErrH:'Recent errors',moDev:'Device',moLang:'Language',moFeat:'Feature',
  sUsers:'Users',sPro:'PRO',sFree:'Free',sAdm:'Admins',sNew:'New in 7 days',sAct:'Active in 7 days',sExp:'PRO expiring',sUnv:'Unverified',sBan:'Suspended',
  search:'Search email or name',fAll:'All',fTr:'Trial requests',trB:'WANTS TRIAL',trH:'Trial requests',trGo:'Give 7 days',trOk:e=>`7 days of PRO opened for ${e}.`,fPro:'PRO',fFree:'Free',fAdm:'Admins',fUnv:'Unverified',fBan:'Suspended',none:'No users found.',more:'Show more',total:n=>n+' users',
  joined:'Joined',seen:'Last seen',never:'—',prov:'Sign-in method',access:'Access',until:'PRO ends',forever:'No end',verified:'Email',yes:'Verified',no:'Not verified',
@@ -3767,6 +3768,9 @@ function monCall(fn,body){try{fetch(ACFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+f
 // Sahibin cihazı sayılmaz: bir kez sahip olarak giriş yapılan tarayıcı işaretlenir.
 function monMine(){try{if(localStorage.getItem('za2_own'))return true;if(Auth.tier()==='owner'){localStorage.setItem('za2_own','1');return true}}catch(e){}return false}
 try{Auth.sub(monMine)}catch(e){}
+// ?sayma=1 bağlantısı: giriş yapmadan da bu tarayıcıyı sayım dışında bırakır
+try{const u=new URL(location.href);if(u.searchParams.has('sayma')){localStorage.setItem('za2_own','1');u.searchParams.delete('sayma');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
+  const d=document.createElement('div');d.setAttribute('role','status');d.textContent=(typeof L!=='undefined'&&L==='en')?'This device is no longer counted ✓':'Bu cihaz artık sayılmıyor ✓';d.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);z-index:2147483647;background:#1F4650;color:#FFF6DF;font:600 15px var(--body);padding:13px 20px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap';document.body.append(d);setTimeout(()=>d.remove(),9000)}}catch(e){}
 // Ziyaretin geldiği yer: yalnızca sitenin türü gönderilir, tam adres gönderilmez.
 function monSrc(){try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return 'app';
   const ua=navigator.userAgent,q=new URLSearchParams(location.search);if(q.get('pro'))return 'mail';
