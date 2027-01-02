@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.51','2027-01-02',['Yönetim paneli: deneme bildirimi düğmesi kaldırıldı'],['Admin panel: test notification button removed']],
  ['1.50','2027-01-02',['Yönetim paneli: yeni kayıt ve deneme isteği sahibin telefonuna bildirilebiliyor'],['Admin panel: sign-ups and trial requests can be sent to the owner’s phone']],
  ['1.49','2027-01-02',['Yönetim paneli: hesabı askıya alma düzeltildi, hesabı tamamen silme eklendi'],['Admin panel: suspending accounts fixed, full account deletion added']],
  ['1.48','2027-01-02',['PRO e-postasındaki bağlantı, giriş yapmamış kişiyi doğrudan giriş ekranına götürüyor'],['The link in the PRO email takes signed-out people straight to the sign-in form']],
@@ -1295,7 +1296,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.50',FB_MAX=1500;
+const APP_VER='v1.51',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3550,7 +3551,7 @@ async function apSet(on){const reg=await navigator.serviceWorker.ready;let s=awa
 function apHTML(){const tr=L==='tr',v=AV.push;if(Auth.tier()!=='owner'||v==null)return '';
  if(v==='ios')return `<div class="persBox"><b>${tr?'Telefon bildirimi':'Phone notifications'}</b><p class="note">${tr?'iPhone, bildirime yalnızca ana ekrana eklenen atlasta izin verir. Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun. Atlası oradaki simgeden açıp bu panele gel.':'iPhone allows notifications only for an atlas added to the Home Screen. In Safari tap Share, then “Add to Home Screen”. Open the atlas from that icon and come back here.'}</p></div>`;
  if(v==='no')return `<p class="note">${tr?'Bu tarayıcı telefon bildirimini desteklemiyor.':'This browser does not support notifications.'}</p>`;
- return `<div class="persBox"><div class="persRow"><span>${tr?'Yeni kayıt ve deneme isteği bu cihaza bildirilsin':'Notify this device about sign-ups and trial requests'}</span><button type="button" class="egsw${v?' on':''}" role="switch" aria-checked="${!!v}" data-ac="ap:${v?'off':'on'}" aria-label="${tr?'Telefon bildirimi':'Phone notifications'}"></button></div>${v?`<button type="button" class="inl" data-ac="ap:test">${tr?'Deneme bildirimi gönder':'Send a test notification'}</button>`:''}</div>`}
+ return `<div class="persBox"><div class="persRow"><span>${tr?'Yeni kayıt ve deneme isteği bu cihaza bildirilsin':'Notify this device about sign-ups and trial requests'}</span><button type="button" class="egsw${v?' on':''}" role="switch" aria-checked="${!!v}" data-ac="ap:${v?'off':'on'}" aria-label="${tr?'Telefon bildirimi':'Phone notifications'}"></button></div></div>`}
 function admOpen(k=0){if(Auth.tier()!=='owner'){if(Auth.user&&k<16)setTimeout(()=>admOpen(k+1),600);return}AV.pt='ov';AV.trials=null;AV.stats=null;acctCard();loadNotes();setTimeout(()=>{const e=document.querySelector('.acOwn');if(e)e.scrollIntoView({block:'start'})},500)}
 async function loadNotes(){if(Auth.tier()==='owner'&&AV.push==null)await apCheck();try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
@@ -3668,9 +3669,8 @@ async function acAct(act){
  if(act==='more')return run(async()=>{const r=await Auth.admin.list(AV.pq,AV.pf,AV.list.rows.length);AV.list={total:r.total,rows:AV.list.rows.concat(r.rows)}});
  if(act.startsWith('ur:')){const e=act.slice(3);AV.banAsk=null;AV.rmAsk=null;if(AV.open===e){AV.open=null;return acctDraw()}AV.open=e;AV.det=null;acctDraw();return run(async()=>{AV.det=await Auth.admin.detail(e)})}
  if(act.startsWith('ap:')){const w=act.slice(3),tr=L==='tr',pr=w==='on'?Notification.requestPermission():null;   // izin, dokunuş anında istenir
-  return run(async()=>{if(w==='test'){const reg=await navigator.serviceWorker.ready;await Auth.admin.push('test',await reg.pushManager.getSubscription());AV.info=tr?'Gönderildi, birkaç saniye içinde gelmeli.':'Sent, it should arrive in a few seconds.';return}
-   if(pr&&(await pr)!=='granted'){AV.info=tr?'Bildirim izni verilmedi. Telefon ayarlarından atlas için bildirimlere izin ver.':'Permission was not granted. Allow notifications for the atlas in your phone settings.';return}
-   await apSet(w==='on');AV.info=AV.push?(tr?'Açıldı. Denemek için “Deneme bildirimi gönder”e dokun.':'On. Tap “Send a test notification” to try it.'):(tr?'Kapatıldı.':'Turned off.')})}
+  return run(async()=>{   if(pr&&(await pr)!=='granted'){AV.info=tr?'Bildirim izni verilmedi. Telefon ayarlarından atlas için bildirimlere izin ver.':'Permission was not granted. Allow notifications for the atlas in your phone settings.';return}
+   await apSet(w==='on');AV.info=AV.push?(tr?'Telefon bildirimi açıldı.':'Phone notifications are on.'):(tr?'Kapatıldı.':'Turned off.')})}
  if(act.startsWith('rm:')){const e=AV.open;if(!e)return;if(act!=='rm:1'){AV.rmAsk=act==='rm:ask'?e:null;AV.banAsk=null;return acctDraw()}
   if(AV.rmAsk!==e)return;
   return run(async()=>{AV.rmAsk=null;await Auth.admin.remove(e);AV.open=null;AV.det=null;AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].rmOk(e);await loadNotes()})}
