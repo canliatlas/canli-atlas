@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.56','2027-01-02',['Yönetim paneli: sahibin cihazları yalnızca giriş yapılınca sayım dışı kalıyor; kullanılmayan kod temizlendi'],['Admin panel: the owner’s devices are left out of the count by signing in only; unused code removed']],
  ['1.55','2027-01-02',['Yönetim paneli: sahibin cihazları sayım dışında bırakılabiliyor'],['Admin panel: the owner’s devices can be left out of the visitor count']],
  ['1.54','2027-01-02',['Karanlık modda ekranın en üstündeki şerit de koyulaştı','Ses açılamadığında oluşan gereksiz hata giderildi','Açılış dosyası küçültüldü'],['In dark mode the strip at the very top is now dark too','Fixed a needless error when sound cannot start','Smaller start page']],
  ['1.53','2027-01-02',['Yönetim paneli: günlük kişi sayısı ve ziyaretçilerin nereden geldiği eklendi; sahibin girişleri artık sayılmıyor'],['Admin panel: daily visitor count and traffic sources added; the owner’s own visits are no longer counted']],
@@ -1300,7 +1301,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.55',FB_MAX=1500;
+const APP_VER='v1.56',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3768,9 +3769,6 @@ function monCall(fn,body){try{fetch(ACFG.url.replace(/\/$/,'')+'/rest/v1/rpc/'+f
 // Sahibin cihazı sayılmaz: bir kez sahip olarak giriş yapılan tarayıcı işaretlenir.
 function monMine(){try{if(localStorage.getItem('za2_own'))return true;if(Auth.tier()==='owner'){localStorage.setItem('za2_own','1');return true}}catch(e){}return false}
 try{Auth.sub(monMine)}catch(e){}
-// ?sayma=1 bağlantısı: giriş yapmadan da bu tarayıcıyı sayım dışında bırakır
-try{const u=new URL(location.href);if(u.searchParams.has('sayma')){localStorage.setItem('za2_own','1');u.searchParams.delete('sayma');history.replaceState(history.state,'',u.pathname+u.search+u.hash);
-  const d=document.createElement('div');d.setAttribute('role','status');d.textContent=(typeof L!=='undefined'&&L==='en')?'This device is no longer counted ✓':'Bu cihaz artık sayılmıyor ✓';d.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);z-index:2147483647;background:#1F4650;color:#FFF6DF;font:600 15px var(--body);padding:13px 20px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap';document.body.append(d);setTimeout(()=>d.remove(),9000)}}catch(e){}
 // Ziyaretin geldiği yer: yalnızca sitenin türü gönderilir, tam adres gönderilmez.
 function monSrc(){try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return 'app';
   const ua=navigator.userAgent,q=new URLSearchParams(location.search);if(q.get('pro'))return 'mail';
