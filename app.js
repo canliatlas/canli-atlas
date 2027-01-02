@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.48','2027-01-02',['PRO e-postasındaki bağlantı, giriş yapmamış kişiyi doğrudan giriş ekranına götürüyor'],['The link in the PRO email takes signed-out people straight to the sign-in form']],
  ['1.47','2027-01-02',['Yeni sürümler artık tarayıcıda beklemeden geliyor','Deneme kartına “E-posta ile yaz” düğmesi geri eklendi'],['New versions now arrive without waiting in the browser','The “Write by email” button is back on the trial card']],
  ['1.46','2027-01-02',['7 günlük PRO denemesi artık e-posta yazmadan, tek dokunuşla isteniyor'],['The 7-day PRO trial can now be requested with one tap, without writing an email']],
  ['1.45','2027-01-02',['Tanıtım filminde ses artık tek bir hoparlör simgesiyle açılıp kapanıyor'],['The intro film now has a single speaker icon to turn sound on or off']],
@@ -1292,7 +1293,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.47',FB_MAX=1500;
+const APP_VER='v1.48',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3555,13 +3556,13 @@ function acctDraw(){
  if(mode==='off')h=`<p>${a.off}</p>`;
  else{
   if(mode==='demo')h+=`<p class="note demo">${a.demo}</p>`;
-  if(t!=='owner'&&t!=='admin')h+=`<p class="note demo">${L==='tr'?'Canlı Atlas test ve geliştirme aşamasında. Testler tamamlanınca platformlarda yayınlanacak.':'Canlı Atlas is in testing and development. It will be released on app platforms once testing is complete.'} <button type="button" class="inl" data-fb="oth">${L==='tr'?'Görüşünü yaz':'Send feedback'}</button></p>`;
+  if(t!=='owner'&&t!=='admin'&&!(AV.pro&&!u))h+=`<p class="note demo">${L==='tr'?'Canlı Atlas test ve geliştirme aşamasında. Testler tamamlanınca platformlarda yayınlanacak.':'Canlı Atlas is in testing and development. It will be released on app platforms once testing is complete.'} <button type="button" class="inl" data-fb="oth">${L==='tr'?'Görüşünü yaz':'Send feedback'}</button></p>`;
   if(Auth.pending)h+=`<h3>${a.resetTitle}</h3><p class="note">${a.resetHint}</p><form data-sub="recovery" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('recovery',a.savePw)}${btn('recno',a.cancel)}</div></form>${msgs}`;
   else if(!u){
    if(AV.view==='verify')h+=`<h3>${a.verifyH}</h3><p>${a.verifyTo(`<b>${esc(AV.verifyEmail||'')}</b>`)}</p><ol class="acSteps">${a.verifySteps.map(x=>`<li>${x}</li>`).join('')}</ol>${msgs}<div class="row2 col">${btn('resend',a.resend,'big')}${btn('toSignIn',a.toSignIn,'big prim')}</div>`;
    else if(AV.view==='forgot')h+=`<h3>${a.forgot}</h3><form data-sub="forgot" novalidate>${fld('email',a.email,'email',AV.email,'email')}${ACFG.turnstile?'<div id="ac_ts" class="acTs"></div>':''}<div class="row2">${sub('forgot',a.send)}${btn('back',a.back)}</div></form>${msgs}`;
    else{const up=AV.tab==='up';
-    h+=`<p class="note">${a.intro}</p><div class="chips" role="tablist">${btn('tab:in',a.tIn).replace('<button','<button role="tab" aria-pressed="'+!up+'"')}${btn('tab:up',a.tUp).replace('<button','<button role="tab" aria-pressed="'+up+'"')}</div>
+    h+=`${AV.pro?`<p class="acTr" role="status"><b>${L==='tr'?'PRO üyeliğin hazır.':'Your PRO is ready.'}</b> ${L==='tr'?'E-postanla giriş yap, atlasın tamamı açılsın.':'Sign in with your email to open the whole atlas.'}</p>`:`<p class="note">${a.intro}</p>`}<div class="chips" role="tablist">${btn('tab:in',a.tIn).replace('<button','<button role="tab" aria-pressed="'+!up+'"')}${btn('tab:up',a.tUp).replace('<button','<button role="tab" aria-pressed="'+up+'"')}</div>
     <form data-sub="${up?'up':'in'}" method="post" action="about:blank" target="pwFrame" novalidate>${up?fld('name',a.name,'text',AV.name,'name'):''}${fld('email',a.email,'email',AV.email,'username')}${pwf('acPw',a.pw,up?'new-password':'current-password',up)}${up?pwf('acPw2',a.pw2,'new-password',false)+consent:`<label class="rmRow"><input type="checkbox" id="acRm" ${localStorage.getItem('za2_rm')!=='0'?'checked':''}> ${a.remember}</label>`}
     ${ACFG.turnstile?'<div id="ac_ts" class="acTs"></div>':''}<div class="row2">${sub(up?'up':'in',up?a.make:a.go,'prim big')}</div></form>${msgs}
     ${AV.unconf&&!up?`<div class="row2">${btn('resend',a.resend,'inl')}</div>`:''}${up?'':`<p class="fbLink">${btn('toForgot',a.forgot,'inl')}</p>`}
@@ -3653,7 +3654,11 @@ async function acAct(act){
 }
 {const b=$('acct');if(b)b.onclick=acctCard}
 Auth.sub(()=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(cardKey==='acct'&&!$('card').hidden)acctDraw();proNext()});
-Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';if(f.delFinal)AV.delStep='final';acctDraw()}proNext()});
+Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';if(f.delFinal)AV.delStep='final';acctDraw()}
+ // PRO e-postasındaki bağlantı (?pro=1): girişsizse giriş formu, girişliyse hangi hesabın açık olduğu
+ if(/[?&]pro=1/.test(location.search)){const q=new URLSearchParams(location.search);q.delete('pro');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  if(!f){const tr=L==='tr',u=Auth.user;AV.tab='in';AV.pro=!u;acctCard();AV.info=!u?'':Auth.tier()==='free'?(tr?'Bu hesapta PRO yok. PRO üyeliğin başka bir hesaptaysa çıkış yapıp onunla gir.':'This account has no PRO. If your PRO is on another account, sign out and use that one.'):(tr?'PRO bu hesapta açık. İyi yolculuklar!':'PRO is active on this account. Enjoy!');acctDraw()}}
+ proNext()});
 
 // ücretsiz plan / misafir: atlas araçları ve uygulama içi etkinlikler kapalı (yalnızca freeYears’ta gezinme açık)
 function toolGate(){try{if(Auth.can('tools'))return false}catch(e){return false}try{ekClose()}catch(e){}try{zirClose()}catch(e){}gateNote(null,true);return true}
