@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.50','2027-01-02',['Yönetim paneli: yeni kayıt ve deneme isteği sahibin telefonuna bildirilebiliyor'],['Admin panel: sign-ups and trial requests can be sent to the owner’s phone']],
  ['1.49','2027-01-02',['Yönetim paneli: hesabı askıya alma düzeltildi, hesabı tamamen silme eklendi'],['Admin panel: suspending accounts fixed, full account deletion added']],
  ['1.48','2027-01-02',['PRO e-postasındaki bağlantı, giriş yapmamış kişiyi doğrudan giriş ekranına götürüyor'],['The link in the PRO email takes signed-out people straight to the sign-in form']],
  ['1.47','2027-01-02',['Yeni sürümler artık tarayıcıda beklemeden geliyor','Deneme kartına “E-posta ile yaz” düğmesi geri eklendi'],['New versions now arrive without waiting in the browser','The “Write by email” button is back on the trial card']],
@@ -1294,7 +1295,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.49',FB_MAX=1500;
+const APP_VER='v1.50',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2683,7 +2684,7 @@ async function egPush(on){try{const reg=await navigator.serviceWorker?.ready;if(
   if(sub){const cur=sub.options?.applicationServerKey;if(cur&&b64cmp(cur,k)===false){await sub.unsubscribe();sub=null}}
   sub=sub||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:egU8(k)});
   const r=await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),lang:L})});return r.ok}
- const sub=await reg.pushManager.getSubscription();if(sub){try{await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,unsubscribe:true})})}catch(e){}await sub.unsubscribe()}return true}catch(e){return false}}
+ const sub=await reg.pushManager.getSubscription();if(sub){try{await fetch(egPushUrl(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint,unsubscribe:true})})}catch(e){}if(localStorage.getItem('za2_ap')!=='1')await sub.unsubscribe()}return true}catch(e){return false}}   // yönetim bildirimi aynı aboneliği kullanır, açıksa bozulmaz
 const b64cmp=(buf,k)=>{try{const a=new Uint8Array(buf),b=egU8(k);return a.length===b.length&&a.every((v,i)=>v===b[i])}catch(e){return null}};
 const egNotifSync=()=>{try{syTouch('notif');syPush()}catch(e){}};
 async function egToggleNotif(on){const s=egNotifS();
@@ -2827,8 +2828,8 @@ function egImportOpen(d){let o;try{o=JSON.parse(egUnB64(d))}catch(e){return}if(!
   for(const q of p){if(!pa.some(x=>x.lon===q[0]&&x.lat===q[1]&&x.t===q[3]))pa.push({id:'p'+Math.random().toString(36).slice(2,8),lon:q[0],lat:q[1],y:q[2],t:q[3],note:q[4]||''})}
   ekSave('favs',fa);egPinSave(pa);history.replaceState(null,'',location.pathname+location.search);ekClose();egMy()}}
 function egOtdOpen(y){if(y==='day'){try{ekClose()}catch(e){}setTimeout(()=>ekToday(),300);return}y=+y;if(isNaN(y))return;try{ekClose()}catch(e){}if(!gateOK(y)){gateNote(y);return}try{stop()}catch(e){}set(y);yTab=null;setTimeout(()=>showYear(),700)}
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='otd')egOtdOpen(e.data.day?'day':e.data.y)});
-function egCheckHash(){const o=/#otd=(day|-?\d+)/.exec(location.hash);if(o){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>egOtdOpen(o[1]),1800)}const m=/#atlas=([\w-]+)/.exec(location.hash);if(m)setTimeout(()=>egImportOpen(m[1]),1500)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='adm')return admOpen();if(e.data?.type==='otd')egOtdOpen(e.data.day?'day':e.data.y)});
+function egCheckHash(){if(/#yonetim/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>admOpen(),1500)}const o=/#otd=(day|-?\d+)/.exec(location.hash);if(o){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>egOtdOpen(o[1]),1800)}const m=/#atlas=([\w-]+)/.exec(location.hash);if(m)setTimeout(()=>egImportOpen(m[1]),1500)}
 egCheckHash();
 function egMy(){const fa=favs(),pa=egPins(),n=egEarned()[0];
  const lst=[...pa.map((p,i)=>({k:'p',i,p})),...fa.map((f,i)=>({k:'f',i,f}))];
@@ -3345,7 +3346,8 @@ const Auth=(()=>{
     if(fn==='admin_audit_list')return d.audit||[];
     const q=(b.p_q||'').toLowerCase(),f=b.p_filter||'all';let r=all.map(full).filter(x=>(!q||x.email.includes(q)||(x.name||'').toLowerCase().includes(q))&&(f==='pro'?x.pro&&x.role==='user':f==='free'?!x.pro&&x.role==='user':f==='admin'?x.role!=='user':f==='banned'?x.banned:f==='trial'?x.trial_at:true));
     return {total:r.length,rows:r.sort((a,c)=>c.created<a.created?-1:1).slice(b.p_offset||0,(b.p_offset||0)+(b.p_limit||20))}}
-   if(fn==='admin_delete_user'){if(me.role!=='owner'||u&&u.role==='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');delete d.users[u.email];d.notes=(d.notes||[]).filter(n=>n.body!==u.email);lg('delete_user',null);dm.put(d);return {deleted:true}}
+   if(fn==='admin_push')return {on:b.p_action!=='off'};
+  if(fn==='admin_delete_user'){if(me.role!=='owner'||u&&u.role==='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');delete d.users[u.email];d.notes=(d.notes||[]).filter(n=>n.body!==u.email);lg('delete_user',null);dm.put(d);return {deleted:true}}
   if(fn==='admin_user_detail'||fn==='admin_set_ban'){if(me.role!=='owner')throw new AErr('forbidden');if(!u)throw new AErr('not_found');
     if(fn==='admin_set_ban'){if(u.role==='owner')throw new AErr('forbidden');u.banned=!!b.p_ban;lg(b.p_ban?'ban':'unban',u.email);dm.put(d)}return full(u)}
    if(!u)throw new AErr('not_found');
@@ -3429,6 +3431,7 @@ const Auth=(()=>{
    notesRead:async()=>P.adm(await tok(),'admin_notifications_read',{}),
    list:async(q,f,off,lim)=>P.adm(await tok(),'admin_list_users',{p_q:q||null,p_filter:f||'all',p_limit:lim||20,p_offset:off||0}),
    detail:async email=>P.adm(await tok(),'admin_user_detail',{p_email:email}),
+   push:async(act,s)=>{const j=s.toJSON();return P.adm(await tok(),'admin_push',{p_action:act,p_endpoint:j.endpoint,p_p256dh:j.keys&&j.keys.p256dh||null,p_auth:j.keys&&j.keys.auth||null})},
    remove:async email=>P.adm(await tok(),'admin_delete_user',{p_email:email}),
    ban:async(email,on)=>P.adm(await tok(),'admin_set_ban',{p_email:email,p_ban:!!on}),
    audit:async()=>P.adm(await tok(),'admin_audit_list',{p_limit:60})}};
@@ -3473,7 +3476,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
   over_request_rate_limit:'Too many attempts; wait a little and try again.',over_email_send_rate_limit:'Too many emails requested in a short time; wait a little.',signup_disabled:'New sign-ups are closed right now.',same_password:'The new password cannot be the same as the old one.',
   otp_expired:'The link has expired; request a new one.',network:'Could not connect. Check your internet and try again.',forbidden:'You do not have permission for this.',not_found:'No user found with this email.',provider_disabled:'This sign-in method is not enabled yet.',last_owner:'The owner account cannot be deleted from the app.',generic:'Could not complete that; try again in a moment.'}}};
-const AV={trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,rmAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
+const AV={push:null,trials:null,pt:'ov',pf:'all',pq:'',list:null,audit:null,det:null,open:null,banAsk:null,rmAsk:null,delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
 const AP={tr:{panel:'Yönetim paneli',own:'Sahibe özel',tOv:'Özet',tUs:'Kullanıcılar',tLg:'İşlemler',tMo:'İzleme',moErr:'Hata (7 gün)',moViews:'Ziyaret (7 gün)',moTop:'En çok kullanılanlar',moNone:'Kayıtlı hata yok.',moNoUse:'Henüz kullanım verisi yok.',moErrH:'Son hatalar',moDev:'Cihaz',moLang:'Dil',moFeat:'Özellik',
@@ -3512,7 +3515,7 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
  let b='';
  if(tab==='ov'){const n=(v)=>st?v:'–',tiles=[[st&&st.users,p.sUsers],[st&&st.pro,p.sPro],[st&&Math.max(0,st.users-st.pro-(st.admins||0)),p.sFree],[st&&st.admins,p.sAdm],[st&&st.new7,p.sNew],[st&&st.active7,p.sAct],[st&&st.expiring7,p.sExp],[st&&(st.users-st.verified),p.sUnv],[st&&st.banned,p.sBan]];
   b=`${AV.trials&&AV.trials.length?`<div class="acTr"><b>${p.trH} <i class="acDot">${AV.trials.length}</i></b><ul>${AV.trials.map(r=>`<li><span><b>${esc(r.name?tcase(r.name):r.email)}</b><small>${r.name?esc(r.email)+' · ':''}${ago(r.trial_at)}</small></span><button type="button" class="prim" data-ac="tg:${esc(r.email)}">${p.trGo}</button></li>`).join('')}</ul></div>`:''}<div class="acTiles">${tiles.map(([v,l])=>`<div><b>${st?(v??0):'–'}</b><span>${l}</span></div>`).join('')}</div>
-  <div class="acNotes">${(()=>{const L2=AV.notes||[],un=L2.filter(n=>!n.read_at).length;return L2.length?`<div class="acNH"><b>${a.notes}${un?` <i class="acDot">${un}</i>`:''}</b>${un?`<button type="button" data-ac="notesRead" class="inl">${a.markRead}</button>`:''}</div><ul>${L2.slice(0,8).map(n=>`<li class="${n.read_at?'':'unr'}"><b>${esc(n.title)}</b><span>${esc(n.body||'')}</span><em>${dl(n.created_at)}</em></li>`).join('')}</ul>`:''})()}</div>`}
+  ${apHTML()}<div class="acNotes">${(()=>{const L2=AV.notes||[],un=L2.filter(n=>!n.read_at).length;return L2.length?`<div class="acNH"><b>${a.notes}${un?` <i class="acDot">${un}</i>`:''}</b>${un?`<button type="button" data-ac="notesRead" class="inl">${a.markRead}</button>`:''}</div><ul>${L2.slice(0,8).map(n=>`<li class="${n.read_at?'':'unr'}"><b>${esc(n.title)}</b><span>${esc(n.body||'')}</span><em>${ago(n.created_at)}</em></li>`).join('')}</ul>`:''})()}</div>`}
  else if(tab==='us'){const ls=AV.list,fl=[['all',p.fAll],['trial',p.fTr],['pro',p.fPro],['free',p.fFree],['admin',p.fAdm],['banned',p.fBan]];
   b=`<form data-sub="usq" class="acFind" novalidate><input id="ac_pq" name="pq" type="search" placeholder="${esc(p.search)}" aria-label="${esc(p.search)}" value="${esc(AV.pq||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit" data-ac="usq" class="prim">${a.find}</button></form>
   <div class="acChips" role="group">${fl.map(([k,l])=>`<button type="button" data-ac="pf:${k}" aria-pressed="${(AV.pf||'all')===k}">${l}</button>`).join('')}</div>
@@ -3532,7 +3535,24 @@ function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV
  if(f){const g=f.grants||[],py=f.payments||[];h+=`<h4>${p.grants}</h4>${g.length?`<ul class="acLog">${g.map(x=>`<li>${esc(p.src[x.source]||x.source)} · ${dl(x.starts)} → ${x.expires?dl(x.expires):p.forever}${x.revoked?' · ✕':''}</li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}<h4>${p.pays}</h4>${py.length?`<ul class="acLog">${py.map(x=>`<li>${esc(x.provider)} · ${x.amount} ${esc(x.currency||'')} · ${x.days||''} ${p.d} <em>${dl(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}`}
  return h+`</div>`}
 function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;AV.delStep='';openCard('acct',acctDraw)}
-async function loadNotes(){try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
+// ---- sahibe özel telefon bildirimi: yeni kayıt ve deneme isteği
+const apSup=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const apIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+const apMark=v=>{try{v?localStorage.setItem('za2_ap','1'):localStorage.removeItem('za2_ap')}catch(e){}};
+async function apCheck(){if(!apSup()){AV.push=apIOS()?'ios':'no';return}
+ try{const reg=await navigator.serviceWorker.getRegistration(),s=reg&&await reg.pushManager.getSubscription();AV.push=!!(s&&Notification.permission==='granted'&&(await Auth.admin.push('check',s)).on)}catch(e){AV.push=false}apMark(AV.push===true)}
+async function apSet(on){const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+ if(!on){if(s)await Auth.admin.push('off',s);apMark(false);AV.push=false;if(s&&!egNotifS().on)await s.unsubscribe().catch(()=>{});return}
+ const k=(await (await fetch(egPushUrl())).json()).key;
+ if(s){const c=s.options&&s.options.applicationServerKey;if(c&&b64cmp(c,k)===false){await s.unsubscribe();s=null}}
+ s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:egU8(k)});
+ AV.push=!!(await Auth.admin.push('on',s)).on;apMark(AV.push)}
+function apHTML(){const tr=L==='tr',v=AV.push;if(Auth.tier()!=='owner'||v==null)return '';
+ if(v==='ios')return `<div class="persBox"><b>${tr?'Telefon bildirimi':'Phone notifications'}</b><p class="note">${tr?'iPhone, bildirime yalnızca ana ekrana eklenen atlasta izin verir. Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun. Atlası oradaki simgeden açıp bu panele gel.':'iPhone allows notifications only for an atlas added to the Home Screen. In Safari tap Share, then “Add to Home Screen”. Open the atlas from that icon and come back here.'}</p></div>`;
+ if(v==='no')return `<p class="note">${tr?'Bu tarayıcı telefon bildirimini desteklemiyor.':'This browser does not support notifications.'}</p>`;
+ return `<div class="persBox"><div class="persRow"><span>${tr?'Yeni kayıt ve deneme isteği bu cihaza bildirilsin':'Notify this device about sign-ups and trial requests'}</span><button type="button" class="egsw${v?' on':''}" role="switch" aria-checked="${!!v}" data-ac="ap:${v?'off':'on'}" aria-label="${tr?'Telefon bildirimi':'Phone notifications'}"></button></div>${v?`<button type="button" class="inl" data-ac="ap:test">${tr?'Deneme bildirimi gönder':'Send a test notification'}</button>`:''}</div>`}
+function admOpen(k=0){if(Auth.tier()!=='owner'){if(Auth.user&&k<16)setTimeout(()=>admOpen(k+1),600);return}AV.pt='ov';AV.trials=null;AV.stats=null;acctCard();loadNotes();setTimeout(()=>{const e=document.querySelector('.acOwn');if(e)e.scrollIntoView({block:'start'})},500)}
+async function loadNotes(){if(Auth.tier()==='owner'&&AV.push==null)await apCheck();try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
 // deneme isteği bekleyen kullanıcı atlasa dönünce erişimi yeniden sorulur
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&Auth.user&&(Auth.access&&Auth.access.trial==='wait'||Date.now()-Auth.lastLoad>6e5&&cardKey!=='acct'))Auth.refresh()}catch(e){}});
@@ -3647,6 +3667,10 @@ async function acAct(act){
  const reload=async()=>{const n=Math.min(100,Math.max(20,(AV.list&&AV.list.rows.length)||20));AV.list=await Auth.admin.list(AV.pq,AV.pf,0,n);AV.stats=null;AV.audit=null};
  if(act==='more')return run(async()=>{const r=await Auth.admin.list(AV.pq,AV.pf,AV.list.rows.length);AV.list={total:r.total,rows:AV.list.rows.concat(r.rows)}});
  if(act.startsWith('ur:')){const e=act.slice(3);AV.banAsk=null;AV.rmAsk=null;if(AV.open===e){AV.open=null;return acctDraw()}AV.open=e;AV.det=null;acctDraw();return run(async()=>{AV.det=await Auth.admin.detail(e)})}
+ if(act.startsWith('ap:')){const w=act.slice(3),tr=L==='tr',pr=w==='on'?Notification.requestPermission():null;   // izin, dokunuş anında istenir
+  return run(async()=>{if(w==='test'){const reg=await navigator.serviceWorker.ready;await Auth.admin.push('test',await reg.pushManager.getSubscription());AV.info=tr?'Gönderildi, birkaç saniye içinde gelmeli.':'Sent, it should arrive in a few seconds.';return}
+   if(pr&&(await pr)!=='granted'){AV.info=tr?'Bildirim izni verilmedi. Telefon ayarlarından atlas için bildirimlere izin ver.':'Permission was not granted. Allow notifications for the atlas in your phone settings.';return}
+   await apSet(w==='on');AV.info=AV.push?(tr?'Açıldı. Denemek için “Deneme bildirimi gönder”e dokun.':'On. Tap “Send a test notification” to try it.'):(tr?'Kapatıldı.':'Turned off.')})}
  if(act.startsWith('rm:')){const e=AV.open;if(!e)return;if(act!=='rm:1'){AV.rmAsk=act==='rm:ask'?e:null;AV.banAsk=null;return acctDraw()}
   if(AV.rmAsk!==e)return;
   return run(async()=>{AV.rmAsk=null;await Auth.admin.remove(e);AV.open=null;AV.det=null;AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].rmOk(e);await loadNotes()})}
